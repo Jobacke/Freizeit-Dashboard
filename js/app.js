@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 const APP_BUILD_DATE = '03.12.2026';
 
 const STORAGE = {
@@ -22,8 +22,8 @@ const DEFAULT_APPS = [
   {
     id: 'entdecker',
     title: 'Wohin heute?',
-    domain: 'localhost:5173',
-    url: 'http://localhost:5173/',
+    domain: 'entdeckung.vjbackhaus.de',
+    url: 'https://entdeckung.vjbackhaus.de/',
     icon: 'icons/entdecker.svg',
     category: 'unterwegs',
     categoryLabel: 'Ausflug · Entdecker-Karte',
@@ -31,11 +31,11 @@ const DEFAULT_APPS = [
     glow: 'rgba(16, 185, 129, 0.24)',
     border: 'rgba(16, 185, 129, 0.5)',
     description: 'Spontan-Ausflugs-Glücksrad & „Nebel des Krieges“-Entdecker-Karte mit Live-Wetter, Apple/Google Maps Direkt-Start und Sammelbuch.',
-    telemetry: 'Live-Wetter · Glücksrad · Nebel-Karte · Sammelbuch',
+    telemetry: 'entdeckung.vjbackhaus.de · Live-Wetter · Glücksrad',
     quickActions: [
-      { label: '🧭 Spontan-Planer', url: 'http://localhost:5173/' },
-      { label: '🎡 Glücksrad', url: 'http://localhost:5173/' },
-      { label: '🗺️ Entdecker-Karte', url: 'http://localhost:5173/' }
+      { label: '🧭 Spontan-Planer', url: 'https://entdeckung.vjbackhaus.de/' },
+      { label: '🎡 Glücksrad', url: 'https://entdeckung.vjbackhaus.de/?tab=gluecksrad' },
+      { label: '🗺️ Entdecker-Karte', url: 'https://entdeckung.vjbackhaus.de/?tab=karte' }
     ]
   },
   {
