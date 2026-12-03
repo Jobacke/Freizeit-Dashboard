@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.0.4';
+const APP_VERSION = '1.0.5';
 const APP_BUILD_DATE = '03.12.2026';
 
 const STORAGE = {
@@ -226,6 +226,27 @@ document.addEventListener('DOMContentLoaded', () => {
     triggerAppLaunch('entdecker');
   });
   registerServiceWorker();
+
+  /* Falls Strava OAuth ans Freizeit-Board zurückkehrt (#strava_auth=...), Token sichern & Analytics im Cockpit öffnen */
+  try {
+    if (window.location.hash && window.location.hash.includes('strava_auth=')) {
+      const m = window.location.hash.match(/strava_auth=([^&]+)/);
+      if (m && m[1]) {
+        const rawJson = decodeURIComponent(escape(atob(decodeURIComponent(m[1]))));
+        localStorage.setItem('board_vault_strava_pulse_auth', rawJson);
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        setTimeout(() => {
+          const analyticsApp = getOrderedApps().find((a) => a.id === 'analytics');
+          if (analyticsApp) {
+            openCockpit(analyticsApp, analyticsApp.url);
+            showToast('Strava erfolgreich mit Analytics im Freizeit-Board verbunden!');
+          }
+        }, 120);
+      }
+    }
+  } catch (e) {
+    console.warn('Strava Handoff Fehler:', e);
+  }
 });
 
 /* ==========================================================================
@@ -680,6 +701,14 @@ function triggerAppLaunch(appId, customUrl) {
   }
 }
 
+function isStandalonePWA() {
+  try {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  } catch {
+    return false;
+  }
+}
+
 function openCockpit(app, url) {
   const drawer = document.getElementById('cockpit-drawer');
   const backdrop = document.getElementById('cockpit-backdrop');
@@ -689,6 +718,22 @@ function openCockpit(app, url) {
   const urlEl = document.getElementById('cockpit-url');
   const iconEl = document.getElementById('cockpit-icon');
   const extBtn = document.getElementById('cockpit-open-external');
+
+  let finalUrl = url;
+  try {
+    if (app.id === 'analytics') {
+      if (!finalUrl.includes('board_strava=')) {
+        const stravaRaw = localStorage.getItem('board_vault_strava_pulse_auth');
+        if (stravaRaw) {
+          const b64 = btoa(unescape(encodeURIComponent(stravaRaw)));
+          finalUrl += (finalUrl.includes('#') ? '&' : '#') + 'board_strava=' + encodeURIComponent(b64);
+        }
+      }
+      if (isStandalonePWA() && !finalUrl.includes('board_standalone=')) {
+        finalUrl += (finalUrl.includes('#') ? '&' : '#') + 'board_standalone=1';
+      }
+    }
+  } catch {}
 
   state.activeCockpitAppId = app.id;
   if (titleEl) titleEl.textContent = app.title;
@@ -701,7 +746,7 @@ function openCockpit(app, url) {
     iframe.onload = () => {
       if (loader) loader.hidden = true;
     };
-    iframe.src = url;
+    iframe.src = finalUrl;
   }
 
   if (backdrop) backdrop.hidden = false;
@@ -727,6 +772,37 @@ function initCockpitControls() {
   });
   document.getElementById('cockpit-expand')?.addEventListener('click', () => {
     document.getElementById('cockpit-drawer')?.classList.toggle('expanded');
+  });
+
+  const TRUSTED_ORIGINS = new Set([
+    'https://analytics.vjbackhaus.de',
+    'https://tagebuch.vjbackhaus.de',
+    'https://entdeckung.vjbackhaus.de',
+    'https://kurven.vjbackhaus.de'
+  ]);
+  window.addEventListener('message', (e) => {
+    if (!TRUSTED_ORIGINS.has(e.origin)) return;
+    if (!e.data || typeof e.data !== 'object') return;
+    if (e.data.type === 'zna-open-url' && e.data.url) {
+      window.location.href = e.data.url;
+    } else if (e.data.type === 'board-close-cockpit') {
+      closeCockpit();
+    } else if (e.data.type === 'board-storage-set' && e.data.key && e.data.value !== undefined) {
+      try {
+        localStorage.setItem('board_vault_' + e.data.key, String(e.data.value));
+      } catch {}
+    } else if (e.data.type === 'board-storage-remove' && e.data.key) {
+      try {
+        localStorage.removeItem('board_vault_' + e.data.key);
+      } catch {}
+    } else if (e.data.type === 'board-storage-get' && e.data.key) {
+      try {
+        const val = localStorage.getItem('board_vault_' + e.data.key);
+        if (val && e.source && typeof e.source.postMessage === 'function') {
+          e.source.postMessage({ type: 'board-storage-value', key: e.data.key, value: val }, e.origin);
+        }
+      } catch {}
+    }
   });
 }
 
