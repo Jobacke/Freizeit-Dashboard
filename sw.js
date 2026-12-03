@@ -1,4 +1,4 @@
-const CACHE_NAME = 'freizeit-dashboard-v1.0.2';
+const CACHE_NAME = 'freizeit-dashboard-v1.0.3';
 const ASSETS = [
   './',
   './index.html',
@@ -6,11 +6,15 @@ const ASSETS = [
   './css/style.css',
   './js/app.js',
   './manifest.webmanifest',
+  './apple-touch-icon.png',
+  './icons/apple-touch-icon.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
   './icons/freizeit-board.svg',
   './icons/aufgaben-board.svg',
   './icons/entdecker.svg',
-  './icons/mopped.svg',
-  './icons/analytics.svg',
+  './icons/mopped.png',
+  './icons/analytics.png',
   './icons/kurvenchronik.svg',
   './icons/custom-app.svg'
 ];

@@ -1,13 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Wohin heute?">
   <defs>
-    <linearGradient id="eBg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#1f4e3d"/>
-      <stop offset="100%" stop-color="#112b22"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e4b3b"/>
+      <stop offset="0.55" stop-color="#122c23"/>
+      <stop offset="1" stop-color="#0a1914"/>
     </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff0a8"/>
+      <stop offset="0.5" stop-color="#f5b82e"/>
+      <stop offset="1" stop-color="#b4690e"/>
+    </linearGradient>
+    <linearGradient id="terra" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffba93"/>
+      <stop offset="0.5" stop-color="#ea7a45"/>
+      <stop offset="1" stop-color="#9a3412"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
   </defs>
-  <rect width="128" height="128" rx="28" fill="url(#eBg)"/>
-  <circle cx="64" cy="64" r="40" fill="#faf7f2" stroke="#f1c76a" stroke-width="4"/>
-  <path d="M64 31 L76 64 L64 57 L52 64 Z" fill="#c86d3b"/>
-  <path d="M64 97 L76 64 L64 71 L52 64 Z" fill="#1f4e3d"/>
-  <circle cx="64" cy="64" r="7" fill="#f1c76a" stroke="#1f4e3d" stroke-width="2.5"/>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="url(#gold)" stroke-width="12" stroke-dasharray="14 10" opacity="0.55"/>
+  <circle cx="256" cy="256" r="158" fill="#0d1e18" stroke="url(#gold)" stroke-width="14"/>
+  <path d="M256 116 L300 256 L256 226 L212 256 Z" fill="#ea7a45" filter="url(#glow)" opacity="0.8"/>
+  <path d="M256 116 L300 256 L256 226 L212 256 Z" fill="url(#terra)"/>
+  <path d="M256 396 L300 256 L256 286 L212 256 Z" fill="#10b981"/>
+  <circle cx="256" cy="256" r="28" fill="#0d1e18" stroke="url(#gold)" stroke-width="9"/>
+  <circle cx="256" cy="256" r="9" fill="#fef3c7"/>
 </svg>

@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.0.3';
 const APP_BUILD_DATE = '03.12.2026';
 
 const STORAGE = {
@@ -43,7 +43,7 @@ const DEFAULT_APPS = [
     title: 'Mopped',
     domain: 'tagebuch.vjbackhaus.de',
     url: 'https://tagebuch.vjbackhaus.de/',
-    icon: 'icons/mopped.svg',
+    icon: 'icons/mopped.png',
     category: 'unterwegs',
     categoryLabel: 'Bike · Tagebuch',
     accent: '#38bdf8',
@@ -61,7 +61,7 @@ const DEFAULT_APPS = [
     title: 'Analytics & Rad',
     domain: 'analytics.vjbackhaus.de',
     url: 'https://analytics.vjbackhaus.de/',
-    icon: 'icons/analytics.svg',
+    icon: 'icons/analytics.png',
     category: 'sport',
     categoryLabel: 'Sport · Zwift & Strava',
     accent: '#fb923c',
@@ -92,10 +92,19 @@ const DEFAULT_APPS = [
 ];
 
 const DEFAULT_CITY = {
-  name: 'Freiburg im Breisgau',
-  lat: 47.999,
-  lon: 7.8421
+  name: '85579 Neubiberg',
+  lat: 48.0771,
+  lon: 11.65812
 };
+
+function loadInitialWeatherCity() {
+  const saved = safeJsonParse(localStorage.getItem(STORAGE.weatherCity), null);
+  if (!saved || saved.name === 'Freiburg im Breisgau') {
+    localStorage.setItem(STORAGE.weatherCity, JSON.stringify(DEFAULT_CITY));
+    return DEFAULT_CITY;
+  }
+  return saved;
+}
 
 const state = {
   launchMode: localStorage.getItem(STORAGE.launchMode) || 'tab',
@@ -109,7 +118,7 @@ const state = {
     { id: 'i1', text: 'Dienstags um 10 Uhr einfach losfahren', done: false },
     { id: 'i2', text: 'Neues Hofcafé im Nachbar-Landkreis testen', done: false }
   ]),
-  weatherCity: safeJsonParse(localStorage.getItem(STORAGE.weatherCity), DEFAULT_CITY),
+  weatherCity: loadInitialWeatherCity(),
   appOrder: [],
   visibleApps: [],
   activeCockpitAppId: null
