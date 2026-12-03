@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Freizeit-Board</title>
+  <meta name="description" content="Zentrales Freizeit-Dashboard für spontane Ausflüge, Entdecker-Karte, Mopped-Touren, Rad/Analytics und neue Freizeit-Ideen." />
+  <meta name="theme-color" content="#070d0b" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Freizeit" />
+  <link rel="manifest" href="manifest.webmanifest?v=1" />
+  <link rel="icon" type="image/svg+xml" href="icons/freizeit-board.svg" />
+  <link rel="apple-touch-icon" href="icons/freizeit-board.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=1" />
+  <script>
+    try {
+      const savedTheme = localStorage.getItem('freizeit_board_theme') || 'dark';
+      document.documentElement.dataset.theme = savedTheme;
+      document.getElementById('meta-theme-color')?.setAttribute('content', savedTheme === 'light' ? '#f2f6f3' : '#070d0b');
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <!-- Ambient Emerald & Gold Background Mesh -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="brand">
+        <div class="brand-logo-wrap">
+          <img src="icons/freizeit-board.svg" alt="Freizeit-Board Logo" class="brand-logo" />
+          <span class="brand-pulse"></span>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <span class="brand-title">Freizeit-Board</span>
+            <span class="version-badge" id="app-version-badge" role="button" tabindex="0" title="Installierte Version (Tippen zum Prüfen auf Updates)">v1.0.0</span>
+          </div>
+          <span class="brand-subtitle">Freizeit &amp; Entdecken · vjbackhaus.de</span>
+        </div>
+      </div>
+
+      <!-- Center Live Clock & Quick Switch to Board 1 -->
+      <div class="header-clock-card">
+        <span class="clock-date" id="live-date">Donnerstag, 03. Dez. 2026</span>
+        <div class="clock-main-row">
+          <span class="kw-badge" id="kw-badge">KW 49</span>
+          <div class="clock-time-wrap">
+            <span class="clock-time" id="live-time">--:--</span>
+            <span class="clock-seconds" id="live-seconds">:00</span>
+          </div>
+          <a href="https://board.vjbackhaus.de/" target="_blank" rel="noopener" class="board-switch-link" title="Zum 1. App-Dashboard (RD &amp; Alltag) wechseln">
+            ↗ Board 1
+          </a>
+        </div>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="top-actions">
+        <button type="button" class="status-pill" id="ping-all-btn" title="Live-Erreichbarkeit der Freizeit-Apps prüfen">
+          <span class="status-dot" id="global-status-dot"></span>
+          <span class="status-label" id="global-status-text">Bereit</span>
+        </button>
+
+        <div class="segmented-control" role="group" aria-label="Öffnungsmodus">
+          <button type="button" class="seg-btn active" data-launch-mode="tab" title="Apps in neuem Browser-Tab öffnen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            <span>Tab</span>
+          </button>
+          <button type="button" class="seg-btn" data-launch-mode="cockpit" title="Apps direkt im integrierten Split-Cockpit öffnen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+            <span>Cockpit</span>
+          </button>
+        </div>
+
+        <!-- Visible Apps Filter Popover -->
+        <div class="filter-popover-wrap" id="filter-popover-wrap">
+          <button type="button" class="filter-trigger-btn" id="filter-popover-btn" title="Sichtbare Apps auswählen" aria-expanded="false" aria-haspopup="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+              <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+              <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+            </svg>
+            <span id="filter-trigger-count">4/4</span>
+          </button>
+
+          <div class="filter-popover glass-panel" id="filter-popover" hidden role="dialog" aria-label="Sichtbare Apps filtern">
+            <div class="filter-popover-header">
+              <span class="filter-popover-title">Sichtbare Apps</span>
+              <button type="button" class="filter-mini-link" id="filter-select-all">Alle</button>
+            </div>
+            <div class="filter-popover-list" id="filter-popover-list"></div>
+          </div>
+        </div>
+
+        <button type="button" class="icon-btn" id="theme-toggle" title="Design wechseln (Dark / Light)" aria-label="Design wechseln">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Update Banner -->
+  <button type="button" id="update-banner" class="update-banner" hidden>
+    🔄 Neue Version <strong id="update-version-text"></strong> verfügbar <span id="update-notes-text"></span> – <u>hier klicken zum Laden</u>
+  </button>
+
+  <!-- Main Content -->
+  <main class="dashboard-main">
+    <!-- Top Leisure Widgets: Live Ausflugs-Lage + Freizeit-Ideen Merkliste -->
+    <section class="top-widgets-grid">
+      <article class="ausflugs-lage-card glass-panel" id="ausflugs-lage-card" aria-label="Live Ausflugswetter">
+        <div class="lage-top-row">
+          <div class="lage-title-group">
+            <span class="lage-badge">🌤️ Ausflugs-Lage</span>
+            <span class="lage-ampel" id="lage-ampel">Prüfe Wetter…</span>
+          </div>
+          <button type="button" class="lage-city-btn" id="lage-city-btn" title="Standort für Ausflugswetter ändern">
+            <span>📍</span>
+            <span id="lage-city-name">Freiburg im Breisgau</span>
+          </button>
+        </div>
+
+        <div class="lage-metrics">
+          <div class="lage-temp-main">
+            <span class="lage-temp" id="lage-temp">--°C</span>
+            <span class="lage-desc" id="lage-desc">Lade Wetterdaten…</span>
+          </div>
+          <div class="lage-pills">
+            <span class="lage-metric-pill">☂️ Regen: <strong id="lage-rain">--%</strong></span>
+            <span class="lage-metric-pill">💨 Wind: <strong id="lage-wind">-- km/h</strong></span>
+            <span class="lage-metric-pill">🌅 Sonne bis: <strong id="lage-sunset">--:--</strong></span>
+          </div>
+        </div>
+
+        <div class="lage-footer-row">
+          <span id="lage-tip">Einfach mal spontan losziehen – auch dienstags um 10 Uhr.</span>
+          <button type="button" class="lage-go-btn" id="lage-open-entdecker">
+            🧭 Wohin heute? starten
+          </button>
+        </div>
+      </article>
+
+      <article class="ideas-card glass-panel" aria-label="Freizeit-Ideen Merkliste">
+        <div class="ideas-header">
+          <span class="ideas-title">✨ Spontane Ausflugs- &amp; Freizeit-Ideen</span>
+          <span class="ideas-saved" id="ideas-count">Lokal gespeichert</span>
+        </div>
+        <form class="ideas-form" id="ideas-form">
+          <input type="text" id="ideas-input" class="ideas-input" placeholder="Idee merken (z. B. Kaffee am Titisee, Schwarzwald-Runde…)" autocomplete="off" />
+          <button type="submit" class="ideas-add-btn">Merken</button>
+        </form>
+        <div class="ideas-chips" id="ideas-chips"></div>
+      </article>
+    </section>
+
+    <!-- Bento App Grid Section -->
+    <section class="apps-section" aria-label="Deine Freizeit-Apps">
+      <div class="apps-toolbar">
+        <div class="apps-cat-tabs" role="tablist" aria-label="Freizeit-Kategorien">
+          <button type="button" class="apps-cat-tab active" data-bar-cat="all">
+            <span class="apps-cat-dot dot-all"></span><span>Alle</span>
+          </button>
+          <button type="button" class="apps-cat-tab" data-bar-cat="unterwegs">
+            <span class="apps-cat-dot dot-unterwegs"></span><span>Unterwegs &amp; Touren</span>
+          </button>
+          <button type="button" class="apps-cat-tab" data-bar-cat="sport">
+            <span class="apps-cat-dot dot-sport"></span><span>Sport &amp; Outdoor</span>
+          </button>
+          <button type="button" class="apps-cat-tab" data-bar-cat="ideen">
+            <span class="apps-cat-dot dot-ideen"></span><span>In Planung</span>
+          </button>
+        </div>
+
+        <div class="toolbar-right-btns">
+          <button type="button" class="apps-sort-btn" id="toggle-reorder-btn" aria-pressed="false" title="Reihenfolge der Apps ändern">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="17 8 21 12 17 16"/><line x1="3" y1="12" x2="21" y2="12"/><polyline points="7 8 3 12 7 16"/>
+            </svg>
+            <span class="sort-label">Sortieren</span>
+          </button>
+
+          <button type="button" class="apps-add-btn" id="add-app-btn" title="Neue Freizeit-App oder Link hinzufügen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>App hinzufügen</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bento-grid" id="apps-grid"></div>
+    </section>
+
+    <!-- Footer with visible Version -->
+    <footer class="dashboard-footer">
+      <span>Freizeit-Board · <strong id="footer-version">Version 1.0.0</strong></span>
+      <span>·</span>
+      <span id="footer-date">Stand 03.12.2026</span>
+      <span>·</span>
+      <a href="https://board.vjbackhaus.de/" target="_blank" rel="noopener" class="footer-check-btn" style="text-decoration:none;">Board 1 öffnen ↗</a>
+      <span>·</span>
+      <button type="button" class="footer-check-btn" id="footer-update-check">Auf Update prüfen</button>
+    </footer>
+  </main>
+
+  <!-- Integrated Split-View Cockpit Drawer -->
+  <aside class="cockpit-drawer" id="cockpit-drawer" aria-hidden="true">
+    <div class="cockpit-header">
+      <button type="button" class="cockpit-back-btn" id="cockpit-back-board" title="Zurück zum Freizeit-Board (Esc)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        <span>Freizeit</span>
+      </button>
+
+      <div class="cockpit-app-info">
+        <img src="icons/freizeit-board.svg" alt="" class="cockpit-app-icon" id="cockpit-icon" />
+        <div>
+          <h3 class="cockpit-app-title" id="cockpit-title">App Vorschau</h3>
+          <span class="cockpit-app-url" id="cockpit-url">https://…</span>
+        </div>
+      </div>
+
+      <div class="cockpit-controls">
+        <button type="button" class="cockpit-btn" id="cockpit-reload" title="App neu laden">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+        </button>
+        <button type="button" class="cockpit-btn" id="cockpit-expand" title="Breite umschalten (Split / Vollbild)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+        <a href="#" target="_blank" rel="noopener" class="cockpit-btn primary" id="cockpit-open-external" title="In eigenem Tab öffnen">
+          <span>Tab</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </a>
+      </div>
+    </div>
+    <div class="cockpit-body">
+      <div class="cockpit-loader" id="cockpit-loader">
+        <div class="spinner"></div>
+        <span>Lade Freizeit-App…</span>
+      </div>
+      <iframe id="cockpit-iframe" class="cockpit-iframe" title="Integrierte Freizeit-App Ansicht"
+              allow="geolocation *; microphone *; camera *; clipboard-read *; clipboard-write *; web-share *; fullscreen *; autoplay *"></iframe>
+    </div>
+  </aside>
+  <div class="cockpit-backdrop" id="cockpit-backdrop" hidden></div>
+
+  <!-- Floating Quick Dock -->
+  <nav class="floating-dock" aria-label="Schnellstart-Dock">
+    <div class="dock-inner" id="dock-inner"></div>
+  </nav>
+
+  <!-- Modal: Add / Edit App -->
+  <div class="modal-backdrop" id="app-modal-backdrop" hidden>
+    <div class="modal-box glass-panel" role="dialog" aria-modal="true" aria-labelledby="app-modal-title">
+      <div class="modal-header">
+        <h3 id="app-modal-title">Freizeit-App bearbeiten</h3>
+        <button type="button" class="modal-close" id="app-modal-close" aria-label="Schließen">✕</button>
+      </div>
+      <form id="app-modal-form" style="display:flex;flex-direction:column;gap:12px;">
+        <input type="hidden" id="app-edit-id" />
+        <div class="form-field">
+          <label for="app-field-title">Name der App</label>
+          <input type="text" id="app-field-title" required placeholder="z. B. Wohin heute? oder Komoot" />
+        </div>
+        <div class="form-field">
+          <label for="app-field-url">Adresse (URL) – leer lassen für „In Planung“</label>
+          <input type="url" id="app-field-url" placeholder="https://entdecker.vjbackhaus.de/ oder http://localhost:5173/" />
+        </div>
+        <div class="form-field">
+          <label for="app-field-category">Kategorie</label>
+          <select id="app-field-category">
+            <option value="unterwegs">Unterwegs &amp; Touren</option>
+            <option value="sport">Sport &amp; Outdoor</option>
+            <option value="ideen">In Planung</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="app-field-desc">Kurzbeschreibung</label>
+          <textarea id="app-field-desc" rows="2" placeholder="Wofür nutzt du diese Freizeit-App?"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-danger" id="app-modal-delete" hidden>Entfernen</button>
+          <div class="modal-actions-right">
+            <button type="button" class="btn-secondary" id="app-modal-cancel">Abbrechen</button>
+            <button type="submit" class="btn-primary">Speichern</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Weather City Selector -->
+  <div class="modal-backdrop" id="city-modal-backdrop" hidden>
+    <div class="modal-box glass-panel" role="dialog" aria-modal="true" aria-labelledby="city-modal-title">
+      <div class="modal-header">
+        <h3 id="city-modal-title">📍 Standort für Ausflugs-Lage</h3>
+        <button type="button" class="modal-close" id="city-modal-close" aria-label="Schließen">✕</button>
+      </div>
+      <button type="button" class="btn-primary" id="city-gps-btn">🎯 Aktuellen GPS-Standort verwenden</button>
+      <form id="city-search-form" style="display:flex;gap:8px;">
+        <input type="text" id="city-search-input" class="ideas-input" placeholder="Ort suchen (z. B. Freiburg, München, Regensburg…)" />
+        <button type="submit" class="btn-secondary">Suchen</button>
+      </form>
+      <div class="city-results" id="city-results"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="js/app.js?v=1"></script>
+</body>
+</html>

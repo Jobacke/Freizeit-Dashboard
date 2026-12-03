@@ -1,0 +1,20 @@
+{
+  "name": "Freizeit-Board",
+  "short_name": "Freizeit",
+  "description": "Persönliches Command-Center für Freizeit-Apps, spontane Ausflüge, Mopped-Touren, Entdecker-Karte und Outdoor-Ideen.",
+  "lang": "de-DE",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#07100d",
+  "theme_color": "#07100d",
+  "icons": [
+    {
+      "src": "icons/freizeit-board.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
