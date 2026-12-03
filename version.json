@@ -1,5 +1,5 @@
 {
-  "version": "1.0.5",
+  "version": "1.0.6",
   "date": "2026-12-03",
-  "notes": "Cockpit-Kopfzeile auf dem iPhone sauber aufgeräumt (kein Text-Überlappen mehr mit den Buttons)"
+  "notes": "Cockpit-Kopfzeile als stabiles 3-Spalten-Grid & neuer Service-Worker-Cache für iPhone-Update"
 }

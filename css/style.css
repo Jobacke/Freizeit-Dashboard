@@ -1386,9 +1386,9 @@ html[data-theme="light"] .lage-ampel.rain {
 }
 
 .cockpit-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
   padding: calc(env(safe-area-inset-top) + 10px) 14px 10px;
   background: var(--bg-glass-strong);
