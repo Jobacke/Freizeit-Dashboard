@@ -1,5 +1,5 @@
 {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "date": "2026-12-03",
-  "notes": "CNAME freizeit.vjbackhaus.de und Live-Anbindung an entdeckung.vjbackhaus.de inkl. Direkt-Tabs für Glücksrad & Entdecker-Karte"
+  "notes": "Klarer Aufgaben-Board-Wechsler im Header & Dock (statt B1), Footer-Abstand optimiert und Heimatort-Auswahl geschärft"
 }

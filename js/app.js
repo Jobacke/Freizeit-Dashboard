@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.2';
 const APP_BUILD_DATE = '03.12.2026';
 
 const STORAGE = {
@@ -635,8 +635,9 @@ function renderDock() {
     </button>
   `).join('') + `
     <span class="dock-divider" aria-hidden="true"></span>
-    <a href="https://board.vjbackhaus.de/" target="_blank" rel="noopener" class="dock-item" style="display:grid;place-items:center;background:rgba(255,255,255,0.08);color:var(--text-primary);text-decoration:none;font-size:0.74rem;font-weight:800;" title="Zu Board 1 wechseln">
-      B1
+    <a href="https://board.vjbackhaus.de/" class="dock-board-pill" title="Zum Aufgaben-Board (RD &amp; Alltag) wechseln" aria-label="Zum Aufgaben-Board wechseln">
+      <img src="icons/aufgaben-board.svg" alt="" />
+      <span>Aufgaben</span>
     </a>
   `;
 

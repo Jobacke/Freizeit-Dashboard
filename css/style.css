@@ -571,7 +571,7 @@ html[data-theme="light"] .filter-popover {
 .dashboard-main {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 18px 24px 36px;
+  padding: 18px 24px 96px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1726,5 +1726,60 @@ html[data-theme="light"] .lage-ampel.rain {
   }
   .bento-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Aufgaben-Board Wechsler im Header & Dock (v1.0.2)
+   ========================================================================== */
+.board-switch-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  display: block;
+}
+
+.dock-board-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 13px 0 8px;
+  border-radius: 13px;
+  background: rgba(255, 42, 92, 0.14);
+  border: 1px solid rgba(255, 42, 92, 0.36);
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.dock-board-pill img {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: block;
+}
+
+.dock-board-pill:hover {
+  transform: translateY(-4px);
+  background: rgba(255, 42, 92, 0.24);
+  border-color: rgba(255, 42, 92, 0.62);
+}
+
+@media (max-width: 640px) {
+  .dashboard-main {
+    padding: 14px 14px 92px;
+  }
+  .dock-board-pill {
+    padding: 0 10px 0 7px;
+    font-size: 0.75rem;
+    gap: 6px;
+  }
+  .dock-board-pill img {
+    width: 24px;
+    height: 24px;
   }
 }
