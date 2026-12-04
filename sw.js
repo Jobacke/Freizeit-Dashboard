@@ -1,10 +1,11 @@
-const CACHE_NAME = 'freizeit-dashboard-v1.0.6';
+const CACHE_NAME = 'freizeit-dashboard-v1.1.0';
 const ASSETS = [
   './',
   './index.html',
   './version.json',
   './css/style.css',
   './js/app.js',
+  './js/stadionuhr.js',
   './manifest.webmanifest',
   './apple-touch-icon.png',
   './icons/apple-touch-icon.png',

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.6",
-  "date": "2026-12-03",
-  "notes": "Cockpit-Kopfzeile als stabiles 3-Spalten-Grid & neuer Service-Worker-Cache für iPhone-Update"
+  "version": "1.1.0",
+  "date": "2026-12-04",
+  "notes": "Stadionuhr (inkl. Braun-Studio-PiP & macOS 2-Wege-Sync) integriert; Aufgaben-Wechsler aufgeräumt allein oben neben der Uhr"
 }

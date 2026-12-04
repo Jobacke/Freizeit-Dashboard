@@ -1820,3 +1820,226 @@ html[data-theme="light"] .lage-ampel.rain {
     font-size: 0.75rem;
   }
 }
+
+/* ==========================================================================
+   Aufgaben-Wechsler neben der Uhr & Schwebende Stadionuhr (v1.1.0)
+   ========================================================================== */
+.header-clock-card {
+  position: relative;
+  padding: 6px 34px 6px 18px;
+}
+
+.clock-card-clickable {
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.clock-card-clickable:hover {
+  border-color: rgba(52, 211, 153, 0.45);
+  box-shadow: 0 10px 28px -10px rgba(16, 185, 129, 0.26);
+}
+
+.clock-stadion-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.34);
+  color: #34d399;
+}
+
+html[data-theme="light"] .clock-stadion-pill {
+  color: #047857;
+}
+
+.clock-pip-btn {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.clock-pip-btn svg {
+  width: 13.5px;
+  height: 13.5px;
+}
+
+.clock-pip-btn:hover,
+.clock-pip-btn.is-active {
+  background: rgba(16, 185, 129, 0.26);
+  border-color: rgba(52, 211, 153, 0.72);
+  color: #ffffff;
+  transform: scale(1.06);
+}
+
+html[data-theme="light"] .clock-pip-btn {
+  background: rgba(16, 48, 36, 0.06);
+  border-color: rgba(16, 48, 36, 0.16);
+  color: #335246;
+}
+
+html[data-theme="light"] .clock-pip-btn:hover,
+html[data-theme="light"] .clock-pip-btn.is-active {
+  background: #10b981;
+  border-color: #059669;
+  color: #ffffff;
+}
+
+.aufgaben-switch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  background: rgba(255, 42, 92, 0.14);
+  border: 1px solid rgba(255, 42, 92, 0.36);
+  color: #fda4af;
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 0.16s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+html[data-theme="light"] .aufgaben-switch-pill {
+  background: rgba(255, 42, 92, 0.12);
+  color: #be123c;
+  border-color: rgba(255, 42, 92, 0.34);
+}
+
+.aufgaben-switch-pill:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 42, 92, 0.24);
+  border-color: rgba(255, 42, 92, 0.62);
+}
+
+.aufgaben-switch-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: block;
+}
+
+.mobile-stadion-btn {
+  display: none;
+}
+
+@media (max-width: 980px) {
+  .mobile-stadion-btn {
+    display: grid;
+  }
+}
+
+@media (max-width: 640px) {
+  .aufgaben-switch-pill {
+    padding: 4px 9px 4px 5px;
+    font-size: 0.72rem;
+    gap: 5px;
+  }
+  .aufgaben-switch-icon {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* Safari Video-PiP Floating Control Bar */
+.stadion-safari-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 92px);
+  transform: translateX(-50%);
+  z-index: 1265;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 11px;
+  max-width: calc(100vw - 24px);
+  border-radius: 999px;
+  background: rgba(11, 20, 17, 0.94);
+  border: 1px solid rgba(52, 211, 153, 0.48);
+  box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.78), 0 0 24px -6px rgba(16, 185, 129, 0.32);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #ecfdf5;
+}
+
+.stadion-safari-bar[hidden] {
+  display: none;
+}
+
+.stadion-bar-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 4px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: #6ee7b7;
+  white-space: nowrap;
+}
+
+.stadion-bar-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+}
+
+.stadion-bar-btn,
+.stadion-bar-close {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-family: var(--font-sans);
+  font-size: 0.73rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.stadion-bar-btn[hidden] {
+  display: none;
+}
+
+.stadion-bar-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.stadion-bar-btn-primary {
+  background: linear-gradient(135deg, #10b981, #059669);
+  border-color: rgba(110, 231, 183, 0.55);
+  color: #041d14;
+}
+
+.stadion-bar-btn-primary.is-running {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #1c1003;
+}
+
+.stadion-bar-close {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
