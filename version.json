@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "date": "2026-12-04",
-  "notes": "Stadionuhr (inkl. Braun-Studio-PiP & macOS 2-Wege-Sync) integriert; Aufgaben-Wechsler aufgeräumt allein oben neben der Uhr"
+  "notes": "Stadionuhr-Überlappung im großen Modus behoben & identische Chronograph Pro Stoppuhr wie im Aufgaben-Board ergänzt"
 }

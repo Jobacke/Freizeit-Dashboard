@@ -414,6 +414,8 @@
         gap: 8px;
         min-height: 26px;
         flex-shrink: 0;
+        position: relative;
+        z-index: 2;
       }
       .stadion-meta {
         display: flex;
@@ -512,23 +514,31 @@
 
       /* ---- COMPACT MODE ---- */
       .stadion-main {
-        flex: 1;
+        flex: 1 1 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
         min-height: 0;
+        overflow: hidden;
       }
       .clock-panel {
         display: flex;
-        align-items: baseline;
+        align-items: center;
         justify-content: center;
-        gap: 4px;
         padding: 6px 14px;
         border-radius: 13px;
         background: var(--panel);
         border: 1px solid var(--panel-border);
         min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .clock-readout {
+        display: inline-flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 4px;
       }
       .clock-hm {
         font-family: var(--font-display);
@@ -651,65 +661,76 @@
       .stadion-root[data-mode="compact"] #pip-focus-btn { display: none; }
 
       .stadion-root[data-mode="stadium"] {
-        padding: 12px 16px 14px;
-        gap: 10px;
+        padding: 10px 14px 12px;
+        gap: 8px;
       }
       .stadion-root[data-mode="stadium"] .stadion-main {
         flex-direction: column;
         align-items: stretch;
-        justify-content: center;
-        gap: 10px;
+        justify-content: flex-start;
+        gap: 8px;
+        min-height: 0;
+        overflow: hidden;
       }
       .stadion-root[data-mode="stadium"] .clock-panel {
-        flex: 1.15;
-        flex-direction: row;
-        align-items: baseline;
+        flex: 1.05 1 0;
+        min-height: 0;
+        overflow: hidden;
+        align-items: center;
         justify-content: center;
-        padding: 10px 16px;
+        padding: 6px 14px;
         border-radius: 15px;
         background: #ffffff;
       }
       .stadion-root[data-mode="stadium"] .clock-hm {
-        font-size: clamp(3.3rem, min(17vw, 31vh), 10.5rem);
+        font-size: clamp(1.75rem, min(14.5vw, 22vh), 9rem);
         letter-spacing: -0.035em;
+        line-height: 0.94;
       }
       .stadion-root[data-mode="stadium"] .clock-sec {
-        font-size: clamp(1.55rem, min(7.6vw, 14vh), 4.6rem);
+        font-size: clamp(0.95rem, min(6.5vw, 10vh), 4rem);
       }
       .stadion-root[data-mode="stadium"] .chrono-panel {
-        flex: 1;
-        padding: 11px 16px 12px;
+        flex: 1 1 0;
+        min-height: 0;
+        overflow: hidden;
+        padding: 8px 14px 10px;
         border-radius: 15px;
-        gap: 9px;
+        gap: 6px;
+        justify-content: center;
       }
       .stadion-root[data-mode="stadium"] .chrono-readout-row {
         justify-content: center;
         flex-direction: column;
         align-items: center;
         gap: 2px;
+        min-height: 0;
       }
       .stadion-root[data-mode="stadium"] .chrono-digits {
-        font-size: clamp(2.2rem, min(11vw, 19vh), 6.8rem);
+        font-size: clamp(1.3rem, min(9.5vw, 13.5vh), 5.6rem);
         letter-spacing: -0.02em;
+        line-height: 1;
       }
       .stadion-root[data-mode="stadium"] .chrono-controls {
         gap: 8px;
+        flex-shrink: 0;
       }
       .stadion-root[data-mode="stadium"] .ctrl-btn {
-        padding: 8px 14px;
-        font-size: 0.84rem;
+        padding: 7px 12px;
+        font-size: 0.82rem;
         border-radius: 11px;
       }
 
       /* Stadium Focus: NUR UHR */
       .stadion-root[data-mode="stadium"][data-focus="clock"] .clock-panel {
-        flex: 1;
+        flex: 1 1 0;
+        min-height: 0;
       }
       .stadion-root[data-mode="stadium"][data-focus="clock"] .clock-hm {
-        font-size: clamp(4.2rem, min(22vw, 46vh), 13.5rem);
+        font-size: clamp(2.8rem, min(20vw, 38vh), 12.5rem);
       }
       .stadion-root[data-mode="stadium"][data-focus="clock"] .clock-sec {
-        font-size: clamp(2rem, min(9.8vw, 21vh), 6.2rem);
+        font-size: clamp(1.4rem, min(9vw, 17vh), 5.6rem);
       }
       .stadion-root[data-mode="stadium"][data-focus="clock"] .chrono-panel {
         flex: 0 0 auto;
@@ -747,16 +768,18 @@
         display: inline-flex;
       }
       .stadion-root[data-mode="stadium"][data-focus="chrono"] .chrono-panel {
-        flex: 1;
+        flex: 1 1 0;
+        min-height: 0;
         justify-content: space-between;
-        padding: 14px 18px;
+        padding: 12px 16px;
       }
       .stadion-root[data-mode="stadium"][data-focus="chrono"] .chrono-readout-row {
-        flex: 1;
+        flex: 1 1 0;
+        min-height: 0;
         justify-content: center;
       }
       .stadion-root[data-mode="stadium"][data-focus="chrono"] .chrono-digits {
-        font-size: clamp(3.4rem, min(17vw, 36vh), 10.5rem);
+        font-size: clamp(2.4rem, min(16vw, 30vh), 9.5rem);
       }
     `;
   }
@@ -797,8 +820,10 @@
 
         <div class="stadion-main">
           <div class="clock-panel" id="pip-clock-panel">
-            <span class="clock-hm" id="pip-hm">00:00</span>
-            <span class="clock-sec" id="pip-sec">:00</span>
+            <div class="clock-readout">
+              <span class="clock-hm" id="pip-hm">00:00</span>
+              <span class="clock-sec" id="pip-sec">:00</span>
+            </div>
           </div>
 
           <div class="chrono-panel" id="pip-chrono-panel">

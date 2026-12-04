@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 const APP_BUILD_DATE = '04.12.2026';
 
 const STORAGE = {
@@ -1219,156 +1219,12 @@ function showToast(msg) {
 }
 
 /* ==========================================================================
-   Stadionuhr Bridge (window.BoardChrono) für Braun-Studio-PiP & macOS Sync
+   Global Helpers für Chronograph Pro & Stadionuhr (Mobile PiP Button)
    ========================================================================== */
-(function initFreizeitChronoBridge() {
-  const CHRONO_KEY = 'freizeit_board_chrono_v1';
-  const listeners = new Set();
-
-  let chrono = safeJsonParse(localStorage.getItem(CHRONO_KEY), null) || {
-    running: false,
-    elapsed: 0,
-    startEpoch: 0,
-    lastLapTotal: 0,
-    laps: [],
-    updatedAt: 0
-  };
-
-  function persist() {
-    try {
-      localStorage.setItem(CHRONO_KEY, JSON.stringify(chrono));
-    } catch {}
-  }
-
-  function getElapsedMs() {
-    if (chrono.running && chrono.startEpoch > 0) {
-      return Math.max(0, chrono.elapsed + (Date.now() - chrono.startEpoch));
-    }
-    return Math.max(0, chrono.elapsed || 0);
-  }
-
-  function formatChrono(ms, shortForm) {
-    const safe = Math.max(0, Math.floor(ms));
-    const hrs = Math.floor(safe / 3600000);
-    const mins = Math.floor((safe % 3600000) / 60000);
-    const secs = Math.floor((safe % 60000) / 1000);
-    const cs = Math.floor((safe % 1000) / 10);
-    const ds = Math.floor((safe % 1000) / 100);
-    const mm = String(mins).padStart(2, '0');
-    const ss = String(secs).padStart(2, '0');
-    const prefix = hrs > 0 ? `${hrs}:` : '';
-    return shortForm ? `${prefix}${mm}:${ss}.${ds}` : `${prefix}${mm}:${ss}.${String(cs).padStart(2, '0')}`;
-  }
-
-  function notify(source) {
-    persist();
-    listeners.forEach((fn) => {
-      try { fn(source); } catch {}
-    });
-  }
-
-  function toggleRun() {
-    const now = Date.now();
-    if (chrono.running) {
-      chrono.elapsed = getElapsedMs();
-      chrono.running = false;
-      chrono.startEpoch = 0;
-    } else {
-      chrono.running = true;
-      chrono.startEpoch = now;
-    }
-    chrono.updatedAt = now;
-    notify('local');
-  }
-
-  function recordLap() {
-    if (!chrono.running) return;
-    const total = getElapsedMs();
-    const lapTime = Math.max(0, total - chrono.lastLapTotal);
-    chrono.lastLapTotal = total;
-    chrono.laps.unshift({
-      index: chrono.laps.length + 1,
-      lap: lapTime,
-      total,
-      time: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-    });
-    chrono.updatedAt = Date.now();
-    notify('local');
-  }
-
-  function resetChrono() {
-    chrono = { running: false, elapsed: 0, startEpoch: 0, lastLapTotal: 0, laps: [], updatedAt: Date.now() };
-    notify('local');
-  }
-
-  function lapOrReset() {
-    if (chrono.running) recordLap();
-    else resetChrono();
-  }
-
-  function applyExternalState(ext) {
-    if (!ext || typeof ext !== 'object') return;
-    const extUpdated = Number(ext.updatedAt || 0);
-    if (extUpdated && extUpdated <= (chrono.updatedAt || 0)) return;
-    chrono.running = !!ext.running;
-    chrono.elapsed = Math.max(0, Number(ext.elapsed || 0));
-    chrono.startEpoch = chrono.running ? Number(ext.startEpoch || Date.now()) : 0;
-    chrono.lastLapTotal = Math.max(0, Number(ext.lastLapTotal || 0));
-    if (Array.isArray(ext.laps)) chrono.laps = ext.laps;
-    chrono.updatedAt = extUpdated || Date.now();
-    notify('external');
-  }
-
-  window.getISOWeek = getISOWeek;
-  window.showToast = showToast;
-  window.BoardChrono = {
-    getState() {
-      const elapsedMs = getElapsedMs();
-      const lapMs = Math.max(0, elapsedMs - chrono.lastLapTotal);
-      return {
-        running: chrono.running,
-        elapsed: chrono.elapsed,
-        startEpoch: chrono.startEpoch,
-        lastLapTotal: chrono.lastLapTotal,
-        updatedAt: chrono.updatedAt || 0,
-        elapsedMs,
-        lapMs,
-        laps: chrono.laps,
-        formatted: formatChrono(elapsedMs, false),
-        formattedShort: formatChrono(elapsedMs, true),
-        lapFormatted: formatChrono(lapMs, false)
-      };
-    },
-    format: formatChrono,
-    toggleRun,
-    recordLap,
-    reset: resetChrono,
-    lapOrReset,
-    applyExternalState,
-    openModal() {
-      window.BoardStadionuhr?.toggle();
-    },
-    subscribe(fn) {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    }
-  };
-
-  document.addEventListener('DOMContentLoaded', () => {
-    const trigger = document.getElementById('clock-card-trigger');
-    const mobileBtn = document.getElementById('mobile-pip-btn');
-    trigger?.addEventListener('click', (e) => {
-      if (e.target.closest('#clock-pip-btn')) return;
-      window.BoardStadionuhr?.toggle();
-    });
-    trigger?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        window.BoardStadionuhr?.toggle();
-      }
-    });
-    mobileBtn?.addEventListener('click', () => {
-      window.BoardStadionuhr?.toggle();
-    });
+window.getISOWeek = getISOWeek;
+window.showToast = showToast;
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('mobile-pip-btn')?.addEventListener('click', () => {
+    window.BoardChrono?.openModal();
   });
-})();
+});

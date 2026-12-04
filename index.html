@@ -17,7 +17,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=8" />
+  <link rel="stylesheet" href="css/style.css?v=9" />
+  <link rel="stylesheet" href="css/chrono.css?v=9" />
   <script>
     try {
       const savedTheme = localStorage.getItem('freizeit_board_theme') || 'dark';
@@ -46,14 +47,14 @@
         <div class="brand-text">
           <div class="brand-title-row">
             <span class="brand-title">Freizeit-Board</span>
-            <span class="version-badge" id="app-version-badge" role="button" tabindex="0" title="Installierte Version (Tippen zum Prüfen auf Updates)">v1.1.0</span>
+            <span class="version-badge" id="app-version-badge" role="button" tabindex="0" title="Installierte Version (Tippen zum Prüfen auf Updates)">v1.1.1</span>
           </div>
           <span class="brand-subtitle">Freizeit &amp; Entdecken · vjbackhaus.de</span>
         </div>
       </div>
 
-      <!-- Center Live Clock & Stadionuhr Pop-Out -->
-      <div class="header-clock-card clock-card-clickable" id="clock-card-trigger" role="button" tabindex="0" title="Tippen zum Öffnen der schwebenden Stadionuhr" aria-label="Stadionuhr öffnen">
+      <!-- Center Live Clock & Chronograph Pro (1:1 wie Aufgaben-Board) -->
+      <div class="header-clock-card clock-card-clickable" id="clock-card-trigger" role="button" tabindex="0" title="Tippen zum Öffnen der Chronograph-Stoppuhr" aria-label="Stoppuhr öffnen">
         <button type="button" class="clock-pip-btn" id="clock-pip-btn" title="Als schwebende Stadionuhr lösen (Always on Top)" aria-label="Als schwebende Stadionuhr lösen" aria-pressed="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 9V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6"/>
@@ -67,7 +68,17 @@
             <span class="clock-time" id="live-time">--:--</span>
             <span class="clock-seconds" id="live-seconds">:00</span>
           </div>
-          <span class="clock-stadion-pill" id="clock-stadion-pill">Stadionuhr</span>
+          <div class="clock-chrono-pill" id="clock-chrono-pill" aria-live="off">
+            <svg class="clock-chrono-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="13" r="8"/>
+              <path d="M12 9v4l2.5 2"/>
+              <path d="M9 2h6"/>
+              <path d="M12 2v3"/>
+              <path d="M19 6l1.5-1.5"/>
+            </svg>
+            <span class="clock-chrono-dot" id="clock-chrono-dot" hidden></span>
+            <span class="clock-chrono-label" id="clock-chrono-label">Stoppuhr</span>
+          </div>
         </div>
       </div>
 
@@ -78,10 +89,13 @@
           <span>Aufgaben</span>
         </a>
 
-        <button type="button" class="icon-btn mobile-stadion-btn" id="mobile-pip-btn" title="Schwebende Stadionuhr öffnen" aria-label="Stadionuhr öffnen">
+        <button type="button" class="icon-btn mobile-stadion-btn" id="mobile-pip-btn" title="Stoppuhr &amp; Stadionuhr öffnen" aria-label="Stoppuhr und Stadionuhr öffnen">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 9V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6"/>
-            <rect x="13" y="12" width="8" height="7" rx="1.5" fill="currentColor" fill-opacity="0.22"/>
+            <circle cx="12" cy="13" r="8"/>
+            <path d="M12 9v4l2.5 2"/>
+            <path d="M9 2h6"/>
+            <path d="M12 2v3"/>
+            <path d="M19 6l1.5-1.5"/>
           </svg>
         </button>
         <button type="button" class="status-pill" id="ping-all-btn" title="Live-Erreichbarkeit der Freizeit-Apps prüfen">
@@ -221,7 +235,7 @@
 
     <!-- Footer with visible Version -->
     <footer class="dashboard-footer">
-      <span>Freizeit-Board · <strong id="footer-version">Version 1.1.0</strong></span>
+      <span>Freizeit-Board · <strong id="footer-version">Version 1.1.1</strong></span>
       <span>·</span>
       <span id="footer-date">Stand 04.12.2026</span>
       <span>·</span>
@@ -331,6 +345,109 @@
     </div>
   </div>
 
+  <!-- Chronograph Pro · Carbon Crimson Stopwatch Modal (1:1 wie Aufgaben-Board) -->
+  <div class="chrono-modal-backdrop" id="chrono-modal-backdrop" hidden>
+    <div class="chrono-modal" id="chrono-modal" role="dialog" aria-modal="true" aria-labelledby="chrono-modal-title">
+      <div class="chrono-modal-header">
+        <div class="chrono-title-group">
+          <span class="chrono-live-indicator" id="chrono-live-indicator"></span>
+          <div>
+            <h3 id="chrono-modal-title" class="chrono-modal-title">Chronograph Pro</h3>
+            <span class="chrono-modal-sub">Carbon Crimson · 1/100 s</span>
+          </div>
+        </div>
+        <div class="chrono-header-actions">
+          <button type="button" class="chrono-pip-size-btn" id="chrono-pip-size-btn" title="Zwischen Kompakt &amp; Großen Ziffern umschalten">Kompakt</button>
+          <button type="button" class="chrono-pip-btn" id="chrono-pip-btn" title="Als schwebende Stadionuhr lösen (Always on Top)" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 9V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6"/>
+              <rect x="13" y="12" width="8" height="7" rx="1.5" fill="currentColor" fill-opacity="0.22"/>
+            </svg>
+            <span id="chrono-pip-label">Stadionuhr</span>
+          </button>
+          <button type="button" class="chrono-close-btn" id="chrono-close-btn" title="Schließen (Stoppuhr läuft weiter)" aria-label="Schließen">✕</button>
+        </div>
+      </div>
+
+      <div class="chrono-body">
+        <div class="chrono-dial-column">
+          <div class="chrono-dial-wrap">
+            <svg id="chrono-svg" class="chrono-svg" viewBox="0 0 260 260" aria-hidden="true">
+              <defs>
+                <radialGradient id="chronoDialBg" cx="50%" cy="34%" r="68%">
+                  <stop offset="0%" stop-color="#35131e" />
+                  <stop offset="56%" stop-color="#17090e" />
+                  <stop offset="100%" stop-color="#080305" />
+                </radialGradient>
+                <linearGradient id="chronoBezelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ff2a5c" />
+                  <stop offset="48%" stop-color="#dc2626" />
+                  <stop offset="100%" stop-color="#fb7185" />
+                </linearGradient>
+                <radialGradient id="chronoSubdialBg" cx="50%" cy="40%" r="65%">
+                  <stop offset="0%" stop-color="#1d0b11" />
+                  <stop offset="100%" stop-color="#090306" />
+                </radialGradient>
+                <filter id="chronoCrimsonGlow" x="-25%" y="-25%" width="150%" height="150%">
+                  <feGaussianBlur stdDeviation="2.4" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+              <circle cx="130" cy="130" r="124" fill="#0d0609" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" />
+              <circle cx="130" cy="130" r="118" fill="url(#chronoDialBg)" stroke="url(#chronoBezelGrad)" stroke-width="3.6" />
+              <circle cx="130" cy="130" r="108" fill="none" stroke="rgba(255,42,92,0.28)" stroke-width="1" />
+              <circle cx="130" cy="130" r="76" fill="none" stroke="rgba(255,255,255,0.045)" stroke-width="1" />
+              <g id="chrono-ticks"></g>
+              <circle cx="130" cy="82" r="27" fill="url(#chronoSubdialBg)" stroke="rgba(255,42,92,0.52)" stroke-width="1.25" />
+              <g id="chrono-subticks"></g>
+              <text x="130" y="65" text-anchor="middle" fill="#fda4af" font-size="8" font-weight="700" font-family="JetBrains Mono, ui-monospace, monospace">30</text>
+              <text x="149" y="85" text-anchor="middle" fill="#fda4af" font-size="8" font-weight="700" font-family="JetBrains Mono, ui-monospace, monospace">10</text>
+              <text x="111" y="85" text-anchor="middle" fill="#fda4af" font-size="8" font-weight="700" font-family="JetBrains Mono, ui-monospace, monospace">20</text>
+              <line id="chrono-min-hand" x1="130" y1="82" x2="130" y2="60" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" />
+              <circle cx="130" cy="82" r="3" fill="#ff2a5c" stroke="#ffffff" stroke-width="0.9" />
+              <rect x="74" y="158" width="112" height="29" rx="8" fill="#090306" stroke="rgba(255,42,92,0.55)" stroke-width="1.25" />
+              <text id="chrono-digital" x="130" y="177.5" text-anchor="middle" fill="#fff1f2" font-size="15.5" font-weight="700" font-family="JetBrains Mono, ui-monospace, monospace">00:00.00</text>
+              <g id="chrono-lap-hand" opacity="0">
+                <line x1="130" y1="130" x2="130" y2="30" stroke="rgba(255, 241, 242, 0.32)" stroke-width="1.6" stroke-dasharray="3 3" stroke-linecap="round" />
+              </g>
+              <g id="chrono-sec-hand" filter="url(#chronoCrimsonGlow)">
+                <line x1="130" y1="154" x2="130" y2="24" stroke="#ff2a5c" stroke-width="2.8" stroke-linecap="round" />
+                <line x1="130" y1="47" x2="130" y2="24" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" />
+                <circle cx="130" cy="150" r="2.8" fill="#ff2a5c" />
+                <circle cx="130" cy="130" r="6" fill="#ff2a5c" stroke="#ffffff" stroke-width="1.8" />
+                <circle cx="130" cy="130" r="2" fill="#090306" />
+              </g>
+            </svg>
+          </div>
+          <div class="chrono-live-lap-bar">
+            <span class="chrono-lap-badge" id="chrono-current-lap-label">Runde 1</span>
+            <span class="chrono-lap-time" id="chrono-current-lap-time">00:00.00</span>
+          </div>
+          <div class="chrono-pushers">
+            <button type="button" class="chrono-btn chrono-btn-secondary" id="chrono-sec-btn" disabled>Reset</button>
+            <button type="button" class="chrono-btn chrono-btn-primary" id="chrono-pri-btn">Start</button>
+          </div>
+        </div>
+        <div class="chrono-laps-column">
+          <div class="chrono-laps-header">
+            <span class="chrono-laps-title">Rundenprotokoll</span>
+            <button type="button" class="chrono-copy-btn" id="chrono-copy-btn" hidden title="Rundenzeiten kopieren">Kopieren</button>
+          </div>
+          <div class="chrono-laps-cols">
+            <span>#</span>
+            <span>Runde</span>
+            <span>Gesamt</span>
+            <span class="text-right">Uhrzeit</span>
+          </div>
+          <div class="chrono-laps-list" id="chrono-laps-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Safari Video-PiP Live Control Bar (only visible while Safari PiP is active) -->
   <div class="stadion-safari-bar" id="stadion-safari-bar" hidden role="region" aria-label="Stadionuhr Steuerung">
     <span class="stadion-bar-badge"><span class="stadion-bar-dot"></span>Stadionuhr PiP</span>
@@ -344,7 +461,8 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/app.js?v=8"></script>
-  <script src="js/stadionuhr.js?v=8"></script>
+  <script src="js/app.js?v=9"></script>
+  <script src="js/chronograph.js?v=9"></script>
+  <script src="js/stadionuhr.js?v=9"></script>
 </body>
 </html>
