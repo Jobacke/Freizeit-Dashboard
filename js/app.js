@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.1.2';
+const APP_VERSION = '1.1.3';
 const APP_BUILD_DATE = '04.12.2026';
 
 const STORAGE = {
@@ -1224,7 +1224,23 @@ function showToast(msg) {
 window.getISOWeek = getISOWeek;
 window.showToast = showToast;
 document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('mobile-pip-btn')?.addEventListener('click', () => {
-    window.BoardChrono?.openModal();
-  });
+  const link = document.getElementById('aufgaben-switch-pill');
+  if (link) {
+    const ua = navigator.userAgent || '';
+    const plat = navigator.platform || '';
+    const isTouchMac = /Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+    const isMacDesktop = (/Mac/i.test(plat) || /Macintosh/i.test(ua)) && !/iPhone|iPad|iPod/i.test(ua) && !isTouchMac;
+    if (isMacDesktop) {
+      link.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        const a = document.createElement('a');
+        a.href = 'aufgabenboard://open';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 200);
+      });
+    }
+  }
 });
