@@ -905,10 +905,9 @@ ${trkXml}
 
   async function downloadGpxFile(filename, gpxXml, autoGpxParams) {
     const safeName = (filename.replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 64) || 'kurvenchronik-trainingsroute') + '.gpx';
-    const blob = new Blob([gpxXml], { type: 'application/octet-stream' });
+    const blob = new Blob([gpxXml], { type: 'application/gpx+xml;charset=utf-8' });
     const ua = navigator.userAgent || '';
     const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
-    const isMacWKWebView = /Macintosh/i.test(ua) && !isIOS && /AppleWebKit/i.test(ua) && !/Safari\//i.test(ua) && !/Chrome\//i.test(ua);
 
     // 1. Native "Speichern unter..." Dialog (Chrome / Edge Desktop)
     if (typeof window.showSaveFilePicker === 'function') {
@@ -939,20 +938,49 @@ ${trkXml}
       }
     }
 
-    // 3. macOS WKWebView (Freizeit-Board.app): avoid Finder blob: popup -> open Safari Download Modal
-    if (isMacWKWebView) {
+    // 3. Real HTTPS Attachment Download via Service Worker (works in Freizeit-Board.app WKWebView,
+    //    Kurvenchronik.app Safari Web App, Safari, Chrome & Firefox WITHOUT blob:/data: Finder errors!)
+    if ('caches' in window && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      try {
+        const dlUrl = new URL(`./__download_gpx__/${encodeURIComponent(safeName)}`, window.location.href).href;
+        const cache = await caches.open('kurvenchronik-gpx-dl');
+        const resp = new Response(gpxXml, {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/gpx+xml; charset=utf-8',
+            'Content-Disposition': `attachment; filename="${safeName}"`,
+            'Cache-Control': 'no-store'
+          }
+        });
+        await cache.put(dlUrl, resp);
+
+        const a = document.createElement('a');
+        a.href = dlUrl;
+        a.download = safeName;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 1200);
+        return { ok: true, method: 'sw-https', filename: safeName };
+      } catch (e) {
+        console.warn('SW HTTPS download fallback:', e);
+      }
+    }
+
+    // 4. Fallback if SW is not controlling yet: avoid blob:/data: in standalone macOS apps
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone && /Macintosh/i.test(ua)) {
       return { ok: false, needsFallback: true, filename: safeName, gpxXml, autoGpxParams };
     }
 
-    // 4. Direct File Download on macOS Safari / Safari Web App / Firefox / Chrome (data: octet-stream -> ~/Downloads)
-    const b64 = btoa(unescape(encodeURIComponent(gpxXml)));
+    // 5. Standard Desktop Browser Download (Blob URL)
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = `data:application/octet-stream;base64,${b64}`;
+    a.href = url;
     a.download = safeName;
     a.rel = 'noopener';
     document.body.appendChild(a);
     a.click();
-    setTimeout(() => a.remove(), 800);
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
     return { ok: true, method: 'download', filename: safeName };
   }
 

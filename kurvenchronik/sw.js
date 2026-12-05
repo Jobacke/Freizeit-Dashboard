@@ -1,4 +1,4 @@
-const KC_CACHE_NAME = 'kurvenchronik-v1.2.8';
+const KC_CACHE_NAME = 'kurvenchronik-v1.2.9';
 const KC_ASSETS = [
   './',
   './index.html',
@@ -34,6 +34,15 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+
+  if (url.pathname.includes('/__download_gpx__/')) {
+    event.respondWith(
+      caches.open('kurvenchronik-gpx-dl').then((cache) => cache.match(event.request)).then((resp) =>
+        resp || new Response('GPX nicht gefunden', { status: 404 })
+      )
+    );
+    return;
+  }
 
   event.respondWith(
     fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' })

@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.2.8';
+  const KC_VERSION = '1.2.9';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -147,7 +147,7 @@
 
   function initPwaInstall() {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=2').catch(() => {});
+      navigator.serviceWorker.register('./sw.js?v=3').catch(() => {});
     }
   }
 

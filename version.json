@@ -1,5 +1,5 @@
 {
-  "version": "1.2.8",
+  "version": "1.2.9",
   "date": "2026-12-05",
-  "notes": "Kurvenchronik v1.2.8: Auf macOS direkter GPX-Datei-Download statt AirDrop-Teilen-Menü (Share-Sheet nur noch auf iPhone/iPad)"
+  "notes": "Kurvenchronik v1.2.9: Echter HTTPS-Attachment-Download (Content-Disposition: attachment) über Service Worker für macOS-Apps (Freizeit-Board.app & Kurvenchronik.app) ohne blob:/data:-Finder-Fehler"
 }
