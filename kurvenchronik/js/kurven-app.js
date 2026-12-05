@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.3.3';
+  const KC_VERSION = '1.3.4';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -980,12 +980,10 @@
 
     window.KurvenCoach.drawRoutePreview(document.getElementById('canvas-mission-route'), route);
 
-    // Update 1-click Kurviger, Google Maps & Apple Maps direct navigation links
+    // Update 1-click Google Maps & Apple Maps direct navigation links
     const naviUrls = window.KurvenCoach.buildExternalNaviUrls(route);
-    const kLink = document.getElementById('mission-kurviger-link');
     const gLink = document.getElementById('mission-gmaps-link');
     const aLink = document.getElementById('mission-apple-link');
-    if (kLink) kLink.href = naviUrls.kurviger;
     if (gLink) gLink.href = naviUrls.gmaps;
     if (aLink) aLink.href = naviUrls.appleMaps;
 

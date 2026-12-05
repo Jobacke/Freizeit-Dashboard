@@ -924,20 +924,8 @@ window.KurvenCoach = (() => {
       </trkpt>`;
     }).join('\n');
 
-    // 4. Clean <rte> block with distinct waypoints (offset final waypoint slightly so Start != End)
-    const rtePts = (route.waypoints || []).map((w, idx, arr) => {
-      let lat = +Number(w.lat).toFixed(6);
-      let lon = +Number(w.lon).toFixed(6);
-      if (idx === arr.length - 1 && arr.length >= 2) {
-        const lastTrk = trk[trk.length - 1];
-        if (lastTrk) { lat = lastTrk[0]; lon = lastTrk[1]; }
-      }
-      return `    <rtept lat="${lat}" lon="${lon}">
-      <ele>${Math.round(w.elev || startElev)}</ele>
-      <name>${xmlEsc(w.name)}</name>
-    </rtept>`;
-    }).join('\n');
-
+    // Pure TomTom- & Navi-optimal GPX 1.1 Track (<trk><trkseg><trkpt> only, no <wpt>/<rte> clutter
+    // which TomTom Plan.TomTom / Rider / GO explicitly warns can cause unpredictable routing)
     return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx creator="Kurvenchronik" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
   <metadata>
@@ -945,12 +933,9 @@ window.KurvenCoach = (() => {
     <desc>${xmlEsc(desc)}</desc>
     <time>${nowIso}</time>
   </metadata>
-  <rte>
-    <name>${xmlEsc(missionTitle)}</name>
-${rtePts}
-  </rte>
   <trk>
     <name>${xmlEsc(missionTitle)}</name>
+    <desc>${xmlEsc(desc)}</desc>
     <trkseg>
 ${trkXml}
     </trkseg>
@@ -959,10 +944,8 @@ ${trkXml}
   }
 
   function buildExternalNaviUrls(route) {
-    if (!route || !route.waypoints || route.waypoints.length < 2) return { kurviger: '#', gmaps: '#', appleMaps: '#' };
+    if (!route || !route.waypoints || route.waypoints.length < 2) return { gmaps: '#', appleMaps: '#' };
     const wps = route.waypoints;
-    const kurvParams = wps.map((w) => `point=${w.lat.toFixed(5)}%2C${w.lon.toFixed(5)}`).join('&');
-    const kurviger = `https://kurviger.de/?${kurvParams}&locale=de&vehicle=motorcycle&weighting=curvature&additional_weighting=&ch.disable=true`;
 
     const origin = `${wps[0].lat.toFixed(5)},${wps[0].lon.toFixed(5)}`;
     const dest = `${wps[wps.length - 1].lat.toFixed(5)},${wps[wps.length - 1].lon.toFixed(5)}`;
@@ -973,7 +956,7 @@ ${trkXml}
     const appleStops = wps.slice(1).map((w) => `${w.lat.toFixed(5)},${w.lon.toFixed(5)}`).join('+to:');
     const appleMaps = `https://maps.apple.com/?saddr=${encodeURIComponent(origin)}&daddr=${appleStops}&dirflg=d`;
 
-    return { kurviger, gmaps, appleMaps };
+    return { gmaps, appleMaps };
   }
 
   async function downloadGpxFile(filename, gpxXml, autoGpxParams) {

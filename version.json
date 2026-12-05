@@ -1,5 +1,5 @@
 {
-  "version": "1.3.3",
+  "version": "1.3.4",
   "date": "2026-12-05",
-  "notes": "Kurvenchronik v1.3.3: Apple-Karten Direktlink (Multi-Stop) neben Google Maps & Kurviger ergänzt"
+  "notes": "Kurvenchronik v1.3.4: Kurviger entfernt, TomTom-optimierter GPX-1.1-Track-Export (reines <trk> für Plan.TomTom / Rider / GO App) inkl. Google Maps & Apple Karten"
 }
