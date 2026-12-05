@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/kurven.css?v=1" />
+  <link rel="stylesheet" href="css/kurven.css?v=2" />
   <script>
     try {
       const savedTheme = localStorage.getItem('freizeit_board_theme') || 'dark';
@@ -43,7 +43,7 @@
         <div class="kc-brand-text">
           <div class="kc-title-row">
             <h1 class="kc-title">Kurvenchronik</h1>
-            <span class="kc-version-badge" id="kc-version-badge">v1.2.0</span>
+            <span class="kc-version-badge" id="kc-version-badge">v1.2.1</span>
           </div>
           <span class="kc-subtitle">RideLink Telemetrie · 3D-Modell · Trainingscoach</span>
         </div>
@@ -403,60 +403,138 @@
         </article>
       </div>
 
-      <!-- Interactive Cornering Line Simulator + Next-Ride Briefing Generator -->
+      <!-- Real Telemetry A/B Comparator + Tour-Linked Pre-Ride / Post-Ride Mission -->
       <div class="kc-grid-2">
         <article class="kc-card glass-panel">
           <div class="kc-card-head">
             <div>
-              <h2>🛣️ Interaktiver Kurvenlinien-Trainer</h2>
-              <p class="kc-card-sub">Landstraßen-Hinterschneid-Linie (Sicherheit &amp; Sicht) vs. frühes Einlenken</p>
+              <h2>🔬 Real-Telemetrie Vergleich (Tour A vs. Tour B)</h2>
+              <p class="kc-card-sub">Vergleiche zwei echte Fahrten direkt nach Schräglagen-Profil, Dynamik &amp; Top-Kurven</p>
             </div>
-            <div class="kc-mini-seg" id="coach-line-dir">
-              <button type="button" class="active" data-dir="R">Rechtskurve</button>
-              <button type="button" data-dir="L">Linkskurve</button>
+            <div class="kc-mini-seg" id="cmp-mode-seg">
+              <button type="button" class="active" data-mode="lean">Schräglagen</button>
+              <button type="button" data-mode="dynamics">Dynamik-Delta</button>
             </div>
           </div>
-          <div class="canvas-wrap h-280">
-            <canvas id="canvas-coach-line"></canvas>
-          </div>
-          <div class="coach-line-controls">
-            <div class="kc-mini-seg" id="coach-line-mode">
-              <button type="button" class="active" data-line="safe">✅ Sicherheitslinie (spät einlenken)</button>
-              <button type="button" data-line="early">⚠️ Zu früh eingelenkt (Risiko)</button>
+
+          <div class="cmp-selectors">
+            <div class="kc-filter-group">
+              <label for="cmp-ride-a"><i class="dot dot-cyan"></i> Tour A (Basis / Vorher)</label>
+              <select id="cmp-ride-a"></select>
             </div>
-            <p class="coach-line-tip" id="coach-line-tip"></p>
+            <div class="kc-filter-group">
+              <label for="cmp-ride-b"><i class="dot dot-gold"></i> Tour B (Vergleich / Aktuell)</label>
+              <select id="cmp-ride-b"></select>
+            </div>
           </div>
+
+          <div class="canvas-wrap h-230">
+            <canvas id="canvas-coach-compare"></canvas>
+          </div>
+
+          <div class="cmp-delta-row" id="cmp-delta-row"></div>
+          <div class="cmp-corners-list" id="cmp-corners-list"></div>
         </article>
 
         <article class="kc-card glass-panel">
           <div class="kc-card-head">
             <div>
-              <h2>📋 Pre-Ride Briefing für deine nächste Fahrt</h2>
-              <p class="kc-card-sub">Wähle Szenario &amp; Fokus → persönlicher Trainingsplan + Zielwerte</p>
+              <h2>🎯 Trainings-Mission: Planen &amp; Auswerten</h2>
+              <p class="kc-card-sub">Referenz-Tour wählen, Soll-Ziele definieren &amp; nach der Fahrt im Soll/Ist abgleichen</p>
+            </div>
+            <div class="kc-mini-seg" id="mission-mode-seg">
+              <button type="button" class="active" data-view="plan">1. Pre-Ride</button>
+              <button type="button" data-view="eval">2. Post-Ride</button>
             </div>
           </div>
-          <div class="briefing-form">
-            <div class="kc-filter-group">
-              <label for="briefing-scenario">Geplanter Streckentyp</label>
-              <select id="briefing-scenario">
-                <option value="hausrunde">Bayerische Hausrunde (flott &amp; wechselhaft)</option>
-                <option value="alpenpass">Alpenpass &amp; Spitzkehren (Tirol / Südtirol)</option>
-                <option value="landstrasse">Schnelle Landstraßen-Schwünge</option>
-                <option value="nass">Kühle / feuchte Bedingungen (Grip-Fokus)</option>
-              </select>
+
+          <!-- View 1: Pre-Ride Mission Planner -->
+          <div id="mission-plan-view" class="mission-view">
+            <div class="briefing-form">
+              <div class="kc-filter-group">
+                <label for="mission-ref-ride">Referenz-Tour / geplante Strecke</label>
+                <select id="mission-ref-ride"></select>
+              </div>
+              <div class="kc-filter-group">
+                <label for="mission-name-input">Missions-Titel (optional anpassen)</label>
+                <input type="text" id="mission-name-input" class="kc-search-input" placeholder="z. B. Hausrunde Tegernsee – Symmetrie" />
+              </div>
             </div>
-            <div class="kc-filter-group">
-              <label for="briefing-focus">Trainings-Schwerpunkt</label>
-              <select id="briefing-focus">
-                <option value="auto">Automatisch (größtes Daten-Potenzial)</option>
-                <option value="symmetry">Links-/Rechts-Symmetrie ausgleichen</option>
-                <option value="trailbrake">Sanftes Trail-Braking &amp; Einlenk-Stabilität</option>
-                <option value="smoothness">Linien-Ruhe &amp; Blickführung (Flow)</option>
-                <option value="hairpin">Spitzkehren-Technik &amp; Zug am Hinterrad</option>
-              </select>
+
+            <div class="briefing-form">
+              <div class="kc-filter-group">
+                <label for="briefing-scenario">Bedingungen / Streckentyp</label>
+                <select id="briefing-scenario">
+                  <option value="hausrunde">Bayerische Hausrunde (flott &amp; wechselhaft)</option>
+                  <option value="alpenpass">Alpenpass &amp; Spitzkehren (Tirol / Südtirol)</option>
+                  <option value="landstrasse">Schnelle Landstraßen-Schwünge</option>
+                  <option value="nass">Kühle / feuchte Bedingungen (Grip-Fokus)</option>
+                </select>
+              </div>
+              <div class="kc-filter-group">
+                <label for="briefing-focus">Trainings-Schwerpunkt</label>
+                <select id="briefing-focus">
+                  <option value="auto">Automatisch (größtes Daten-Potenzial)</option>
+                  <option value="symmetry">Links-/Rechts-Symmetrie ausgleichen</option>
+                  <option value="trailbrake">Sanftes Trail-Braking &amp; Einlenk-Stabilität</option>
+                  <option value="smoothness">Linien-Ruhe &amp; Blickführung (Flow)</option>
+                  <option value="hairpin">Spitzkehren-Technik &amp; Zug am Hinterrad</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mission-baseline-box" id="mission-baseline-box"></div>
+
+            <div class="mission-targets-grid">
+              <div class="target-input-box">
+                <label for="tgt-flow">Ziel-Flow ≥</label>
+                <input type="number" id="tgt-flow" min="40" max="99" step="1" value="70" />
+              </div>
+              <div class="target-input-box">
+                <label for="tgt-smooth">Smoothness ≥</label>
+                <input type="number" id="tgt-smooth" min="40" max="99" step="1" value="80" />
+              </div>
+              <div class="target-input-box">
+                <label for="tgt-asym">L/R Diff ≤ (°)</label>
+                <input type="number" id="tgt-asym" min="0.5" max="6" step="0.1" value="1.8" />
+              </div>
+              <div class="target-input-box">
+                <label for="tgt-trail">Trail-Brake ≥ (%)</label>
+                <input type="number" id="tgt-trail" min="0" max="60" step="1" value="15" />
+              </div>
+              <div class="target-input-box">
+                <label for="tgt-kamm">Kamm-Limit ≤ (%)</label>
+                <input type="number" id="tgt-kamm" min="35" max="95" step="5" value="70" />
+              </div>
+            </div>
+
+            <div class="mission-actions-row">
+              <button type="button" class="kc-btn-primary" id="mission-save-btn">🎯 Mission für nächste Fahrt speichern</button>
+              <span class="mission-saved-hint" id="mission-count-hint">0 gespeicherte Missionen</span>
             </div>
           </div>
-          <div id="briefing-output" class="briefing-output"></div>
+
+          <!-- View 2: Post-Ride Soll/Ist Evaluation -->
+          <div id="mission-eval-view" class="mission-view" hidden>
+            <div class="briefing-form">
+              <div class="kc-filter-group">
+                <label for="eval-mission-select">Gespeicherte Trainings-Mission</label>
+                <select id="eval-mission-select"></select>
+              </div>
+              <div class="kc-filter-group">
+                <label for="eval-actual-ride">Gefahrene / importierte Tour zuordnen</label>
+                <select id="eval-actual-ride"></select>
+              </div>
+            </div>
+
+            <div class="mission-actions-row">
+              <button type="button" class="kc-btn-primary" id="eval-run-btn">✓ Soll / Ist auswerten &amp; speichern</button>
+              <button type="button" class="kc-reset-btn" id="eval-goto-import-btn">＋ Neue Fahrt importieren</button>
+              <button type="button" class="kc-reset-btn" id="eval-delete-mission-btn" hidden>Mission löschen</button>
+            </div>
+
+            <div id="eval-result-box" class="eval-result-box"></div>
+          </div>
         </article>
       </div>
 
@@ -550,7 +628,7 @@
     </section>
 
     <footer class="kc-footer">
-      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.2.0</strong></span>
+      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.2.1</strong></span>
       <span>·</span>
       <span>RideLink Telemetrie-Engine</span>
       <span>·</span>
@@ -562,8 +640,8 @@
 
   <script src="js/kurven-charts.js?v=1"></script>
   <script src="js/kurven-3d.js?v=1"></script>
-  <script src="js/kurven-coach.js?v=1"></script>
+  <script src="js/kurven-coach.js?v=2"></script>
   <script src="js/kurven-import.js?v=1"></script>
-  <script src="js/kurven-app.js?v=1"></script>
+  <script src="js/kurven-app.js?v=2"></script>
 </body>
 </html>

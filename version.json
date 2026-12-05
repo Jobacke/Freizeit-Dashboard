@@ -1,5 +1,5 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "date": "2026-12-05",
-  "notes": "Kurvenchronik v1.2.0: Ausführliche Kurvenstatistik (97 RideLink-Touren), Kammscher Kreis, 3D-Bike- & Streckenmodell und Trainingscoach"
+  "notes": "Kurvenchronik Coach v1.2.1: Real-Telemetrie A/B-Tourvergleich & Tour-gebundene Pre-Ride Mission mit Post-Ride Soll/Ist-Auswertung"
 }

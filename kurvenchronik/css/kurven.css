@@ -270,6 +270,7 @@ html[data-theme="light"] .kc-icon-btn .icon-sun { display: none; }
 .canvas-wrap { position: relative; width: 100%; }
 .canvas-wrap canvas { width: 100%; height: 100%; display: block; border-radius: var(--radius-md); }
 .h-200 { height: 200px; }
+.h-230 { height: 230px; }
 .h-260 { height: 260px; }
 .h-270 { height: 270px; }
 .h-280 { height: 280px; }
@@ -448,6 +449,82 @@ html[data-theme="light"] .kc-3d-canvas-wrap {
 }
 .briefing-list { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; color: var(--text-secondary); }
 .briefing-list strong { color: var(--text-primary); }
+
+/* Real Telemetry A/B Comparator & Mission Planner/Evaluator */
+.cmp-selectors { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cmp-selectors .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.cmp-delta-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.cmp-delta-pill {
+  padding: 8px 9px; border-radius: var(--radius-sm); background: var(--bg-input); border: 1px solid var(--border-subtle);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.cmp-delta-pill span { font-size: 0.69rem; color: var(--text-muted); }
+.cmp-delta-pill strong { font-family: var(--font-mono); font-size: 0.85rem; }
+.cmp-delta-pill strong.pos { color: var(--accent-emerald); }
+.cmp-delta-pill strong.neg { color: var(--accent-crimson); }
+
+.cmp-corners-list { display: flex; flex-direction: column; gap: 6px; }
+.cmp-corner-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-input); border: 1px solid var(--border-subtle);
+  font-size: 0.77rem;
+}
+.cmp-corner-meta { font-family: var(--font-mono); font-size: 0.73rem; color: var(--text-secondary); }
+
+.mission-view { display: flex; flex-direction: column; gap: 12px; }
+.mission-view[hidden] { display: none !important; }
+.mission-baseline-box {
+  padding: 10px 12px; border-radius: var(--radius-md); background: var(--bg-input);
+  border: 1px solid var(--border-subtle); font-size: 0.78rem; color: var(--text-secondary);
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+}
+.mission-baseline-box strong { color: var(--text-primary); font-family: var(--font-mono); }
+
+.mission-targets-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.target-input-box {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 8px; border-radius: var(--radius-sm); background: var(--bg-input); border: 1px solid var(--border-subtle);
+}
+.target-input-box label { font-size: 0.67rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+.target-input-box input {
+  width: 100%; padding: 5px 6px; border-radius: 6px; border: 1px solid var(--border-subtle);
+  background: var(--bg-card); color: var(--accent-gold); font-family: var(--font-mono); font-size: 0.86rem; font-weight: 700;
+}
+
+.mission-actions-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mission-saved-hint { font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-muted); }
+
+.eval-result-box { display: flex; flex-direction: column; gap: 10px; }
+.eval-header-card {
+  padding: 12px 14px; border-radius: var(--radius-md); background: var(--bg-input);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.eval-score-big { font-family: var(--font-display); font-size: 1.5rem; font-weight: 800; color: var(--accent-emerald); }
+.eval-score-big.mid { color: var(--accent-gold); }
+.eval-score-big.low { color: var(--accent-crimson); }
+.eval-verdict { font-size: 0.8rem; color: var(--text-secondary); flex: 1; min-width: 200px; }
+
+.eval-checks-list { display: flex; flex-direction: column; gap: 6px; }
+.eval-check-row {
+  display: grid; grid-template-columns: 1.3fr 0.7fr 0.7fr 1fr auto; gap: 8px; align-items: center;
+  padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-input);
+  border-left: 3px solid var(--accent-emerald); font-size: 0.78rem;
+}
+.eval-check-row.close { border-left-color: var(--accent-gold); }
+.eval-check-row.miss { border-left-color: var(--accent-crimson); }
+.eval-badge {
+  font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+}
+.eval-badge.pass { background: rgba(16, 185, 129, 0.18); color: var(--accent-emerald); }
+.eval-badge.close { background: rgba(245, 184, 46, 0.18); color: var(--accent-gold); }
+.eval-badge.miss { background: rgba(251, 113, 133, 0.18); color: var(--accent-crimson); }
+
+@media (max-width: 860px) {
+  .cmp-selectors, .mission-targets-grid { grid-template-columns: repeat(2, 1fr); }
+  .cmp-delta-row { grid-template-columns: repeat(2, 1fr); }
+  .eval-check-row { grid-template-columns: 1fr 1fr auto; }
+}
 
 .coach-drills-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .drill-card {

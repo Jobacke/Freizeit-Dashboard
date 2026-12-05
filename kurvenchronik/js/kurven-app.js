@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.2.0';
+  const KC_VERSION = '1.2.1';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -30,7 +30,8 @@
       bikeView: null,
       trackView: null
     },
-    lineTrainer: null
+    cmpMode: 'lean',
+    missionView: 'plan'
   };
 
   function escapeHtml(s) {
@@ -703,32 +704,46 @@
   }
 
   /* ========================================================================
-     TAB 4: TRAINING COACH
+     TAB 4: TRAINING COACH (Real Telemetry A/B + Pre/Post-Ride Missions)
      ======================================================================== */
   function initCoachListeners() {
-    state.lineTrainer = new window.KurvenCoach.LineTrainer(document.getElementById('canvas-coach-line'));
-
-    document.querySelectorAll('#coach-line-dir button').forEach((b) => {
+    // Comparator mode switch (Schräglagen vs Dynamik-Delta)
+    document.querySelectorAll('#cmp-mode-seg button').forEach((b) => {
       b.addEventListener('click', () => {
-        document.querySelectorAll('#coach-line-dir button').forEach((x) => x.classList.remove('active'));
+        document.querySelectorAll('#cmp-mode-seg button').forEach((x) => x.classList.remove('active'));
         b.classList.add('active');
-        state.lineTrainer.dir = b.dataset.dir;
-        document.getElementById('coach-line-tip').textContent = state.lineTrainer.getTip();
+        state.cmpMode = b.dataset.mode;
+        renderComparator();
       });
     });
 
-    document.querySelectorAll('#coach-line-mode button').forEach((b) => {
-      b.addEventListener('click', () => {
-        document.querySelectorAll('#coach-line-mode button').forEach((x) => x.classList.remove('active'));
-        b.classList.add('active');
-        state.lineTrainer.mode = b.dataset.line;
-        document.getElementById('coach-line-tip').textContent = state.lineTrainer.getTip();
-      });
+    ['cmp-ride-a', 'cmp-ride-b'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('change', renderComparator);
     });
 
-    ['briefing-scenario', 'briefing-focus'].forEach((id) => {
-      document.getElementById(id)?.addEventListener('change', updateBriefing);
+    // Mission view switcher (1. Pre-Ride vs 2. Post-Ride)
+    document.querySelectorAll('#mission-mode-seg button').forEach((b) => {
+      b.addEventListener('click', () => switchMissionView(b.dataset.view));
     });
+
+    // Pre-Ride reference tour / scenario / focus changes -> auto-suggest targets
+    ['mission-ref-ride', 'briefing-scenario', 'briefing-focus'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('change', () => updateMissionSuggestion(true));
+    });
+
+    document.getElementById('mission-save-btn')?.addEventListener('click', saveNewMission);
+    document.getElementById('eval-mission-select')?.addEventListener('change', renderPostRideResult);
+    document.getElementById('eval-run-btn')?.addEventListener('click', runMissionEvaluation);
+    document.getElementById('eval-goto-import-btn')?.addEventListener('click', () => switchTab('import'));
+    document.getElementById('eval-delete-mission-btn')?.addEventListener('click', deleteSelectedMission);
+  }
+
+  function switchMissionView(view) {
+    state.missionView = view;
+    document.querySelectorAll('#mission-mode-seg button').forEach((x) => x.classList.toggle('active', x.dataset.view === view));
+    document.getElementById('mission-plan-view').hidden = view !== 'plan';
+    document.getElementById('mission-eval-view').hidden = view !== 'eval';
+    if (view === 'eval') populateMissionEvalSelectors();
   }
 
   let latestCoachEval = null;
@@ -753,16 +768,248 @@
       </div>
     `).join('');
 
-    document.getElementById('coach-line-tip').textContent = state.lineTrainer.getTip();
-    updateBriefing();
+    populateCoachTourSelectors();
+    renderComparator();
+    updateMissionSuggestion(false);
+    populateMissionEvalSelectors();
     renderDrills();
   }
 
-  function updateBriefing() {
+  function populateCoachTourSelectors() {
+    const sorted = state.allRides.slice().sort((a, b) => b.curvesPer10Km - a.curvesPer10Km);
+    const opts = sorted.map((r) =>
+      `<option value="${escapeHtml(String(r.id))}">${r.date} · ${escapeHtml(r.title)} (${r.curveCount} Kurven · Flow ${r.flowScore})</option>`
+    ).join('');
+
+    const selA = document.getElementById('cmp-ride-a');
+    const selB = document.getElementById('cmp-ride-b');
+    const prevA = selA.value, prevB = selB.value;
+    selA.innerHTML = opts;
+    selB.innerHTML = opts;
+    if (prevA && [...selA.options].some((o) => o.value === prevA)) selA.value = prevA;
+    else if (sorted.length > 1) selA.value = String(sorted[Math.min(4, sorted.length - 1)].id);
+    if (prevB && [...selB.options].some((o) => o.value === prevB)) selB.value = prevB;
+    else if (sorted.length > 0) selB.value = String(sorted[0].id);
+
+    const refSel = document.getElementById('mission-ref-ride');
+    const prevRef = refSel.value;
+    refSel.innerHTML = '<option value="custom">Freie neue Strecke (Saison-Ø als Basis)</option>' + opts;
+    if (prevRef && [...refSel.options].some((o) => o.value === prevRef)) refSel.value = prevRef;
+    else if (sorted.length > 0) refSel.value = String(sorted[0].id);
+
+    const actSel = document.getElementById('eval-actual-ride');
+    const prevAct = actSel.value;
+    const byDate = state.allRides.slice().sort((a, b) => b.ts - a.ts);
+    actSel.innerHTML = byDate.map((r) =>
+      `<option value="${escapeHtml(String(r.id))}">${r.imported ? '★ ' : ''}${r.date} · ${escapeHtml(r.title)} (Flow ${r.flowScore})</option>`
+    ).join('');
+    if (prevAct && [...actSel.options].some((o) => o.value === prevAct)) actSel.value = prevAct;
+  }
+
+  function renderComparator() {
+    const idA = document.getElementById('cmp-ride-a')?.value;
+    const idB = document.getElementById('cmp-ride-b')?.value;
+    const rideA = state.allRides.find((r) => String(r.id) === idA);
+    const rideB = state.allRides.find((r) => String(r.id) === idB);
+    if (!rideA || !rideB) return;
+
+    window.KurvenCoach.drawCompareCanvas(document.getElementById('canvas-coach-compare'), rideA, rideB, state.cmpMode);
+
+    const dFlow = rideB.flowScore - rideA.flowScore;
+    const dSmooth = rideB.smoothnessScore - rideA.smoothnessScore;
+    const dAsym = +(Math.abs(rideA.asymP95) - Math.abs(rideB.asymP95)).toFixed(1); // positive = better symmetry in B
+    const dMax = +(getRideMaxLean(rideB) - getRideMaxLean(rideA)).toFixed(1);
+
+    document.getElementById('cmp-delta-row').innerHTML = `
+      <div class="cmp-delta-pill"><span>Δ Flow (B vs A)</span><strong class="${dFlow >= 0 ? 'pos' : 'neg'}">${dFlow >= 0 ? '+' : ''}${dFlow}</strong></div>
+      <div class="cmp-delta-pill"><span>Δ Smoothness</span><strong class="${dSmooth >= 0 ? 'pos' : 'neg'}">${dSmooth >= 0 ? '+' : ''}${dSmooth}</strong></div>
+      <div class="cmp-delta-pill"><span>Symmetrie-Gewinn</span><strong class="${dAsym >= 0 ? 'pos' : 'neg'}">${dAsym >= 0 ? '+' : ''}${dAsym}°</strong></div>
+      <div class="cmp-delta-pill"><span>Δ Max. Schräglage</span><strong>${dMax >= 0 ? '+' : ''}${dMax}°</strong></div>
+    `;
+
+    // Real Top-Curves Dissection of Tour B
+    const topC = (rideB.topCurves || []).slice(0, 3);
+    const cList = document.getElementById('cmp-corners-list');
+    cList.innerHTML = topC.map((tc, i) => `
+      <div class="cmp-corner-row">
+        <div>
+          <strong>Tour B · Kurve #${i + 1} (${tc.dir === 'L' ? '◀ Links' : '▶ Rechts'} ${tc.peakLean}°)</strong>
+          <div class="cmp-corner-meta">Brems −${tc.entryBrakeG}G → Scheitel ${tc.apexSpeed} km/h → Exit +${tc.exitAccelG}G${tc.trailBrake ? ' · Trail-Brake ✓' : ''}</div>
+        </div>
+        <button type="button" class="tbl-action-btn" data-cmp-3d="${escapeHtml(String(rideB.id))}" data-cmp-idx="${tc.trackIdx}">3D</button>
+      </div>
+    `).join('');
+
+    cList.querySelectorAll('[data-cmp-3d]').forEach((btn) => {
+      btn.addEventListener('click', () => openRideIn3D(btn.dataset.cmp3d, Number(btn.dataset.cmpIdx || 0)));
+    });
+  }
+
+  function updateMissionSuggestion(forceOverwrite) {
     if (!latestCoachEval) return;
+    const refId = document.getElementById('mission-ref-ride')?.value || 'custom';
+    const refRide = refId !== 'custom' ? state.allRides.find((r) => String(r.id) === refId) : null;
     const scenario = document.getElementById('briefing-scenario')?.value || 'hausrunde';
     const focus = document.getElementById('briefing-focus')?.value || 'auto';
-    document.getElementById('briefing-output').innerHTML = window.KurvenCoach.buildBriefing(latestCoachEval, scenario, focus);
+
+    const baseBox = document.getElementById('mission-baseline-box');
+    if (refRide) {
+      baseBox.innerHTML = `
+        <span><strong>Referenz-Ist (${refRide.date}):</strong> Flow <strong>${refRide.flowScore}</strong> · Smooth <strong>${refRide.smoothnessScore}</strong> · L/R Δ <strong>${Math.abs(refRide.asymP95).toFixed(1)}°</strong> · Trail <strong>${window.KurvenCoach.rideTrailPct(refRide)}%</strong> · Max L/R <strong>${getRideMaxLeft(refRide)}°/${getRideMaxRight(refRide)}°</strong></span>
+      `;
+    } else {
+      baseBox.innerHTML = `
+        <span><strong>Saison-Ø Basis:</strong> Flow <strong>${Math.round(latestCoachEval.avgFlow)}</strong> · Smooth <strong>${Math.round(latestCoachEval.avgSmooth)}</strong> · L/R Δ <strong>${Math.abs(latestCoachEval.asym).toFixed(1)}°</strong> · Trail <strong>${latestCoachEval.trailPct}%</strong></span>
+      `;
+    }
+
+    const tgt = window.KurvenCoach.suggestTargets(refRide, latestCoachEval, focus, scenario);
+    if (forceOverwrite || !document.getElementById('tgt-flow').dataset.touched) {
+      document.getElementById('tgt-flow').value = tgt.flow;
+      document.getElementById('tgt-smooth').value = tgt.smooth;
+      document.getElementById('tgt-asym').value = tgt.asymMax;
+      document.getElementById('tgt-trail').value = tgt.trailMin;
+      document.getElementById('tgt-kamm').value = tgt.kammMax;
+    }
+
+    const nameInput = document.getElementById('mission-name-input');
+    if (forceOverwrite && refRide) {
+      nameInput.placeholder = `${refRide.title} – Trainingslauf`;
+    }
+
+    const missions = window.KurvenCoach.loadMissions();
+    document.getElementById('mission-count-hint').textContent = `${missions.length} gespeicherte Mission${missions.length === 1 ? '' : 'en'}`;
+  }
+
+  function saveNewMission() {
+    const refId = document.getElementById('mission-ref-ride')?.value || 'custom';
+    const refRide = refId !== 'custom' ? state.allRides.find((r) => String(r.id) === refId) : null;
+    const customName = (document.getElementById('mission-name-input')?.value || '').trim();
+    const title = customName || (refRide ? `${refRide.title} (Ziel-Lauf)` : 'Freie Trainingsfahrt');
+
+    const mission = {
+      id: 'm-' + Date.now(),
+      createdAt: new Date().toISOString().slice(0, 10),
+      title,
+      refRideId: refRide ? String(refRide.id) : null,
+      refTitle: refRide ? refRide.title : 'Saison-Ø',
+      scenario: document.getElementById('briefing-scenario')?.value || 'hausrunde',
+      focus: document.getElementById('briefing-focus')?.value || 'auto',
+      targets: {
+        flow: Number(document.getElementById('tgt-flow').value) || 70,
+        smooth: Number(document.getElementById('tgt-smooth').value) || 80,
+        asymMax: Number(document.getElementById('tgt-asym').value) || 1.8,
+        trailMin: Number(document.getElementById('tgt-trail').value) || 15,
+        kammMax: Number(document.getElementById('tgt-kamm').value) || 70
+      },
+      lastEval: null
+    };
+
+    const list = window.KurvenCoach.loadMissions();
+    list.unshift(mission);
+    window.KurvenCoach.saveMissions(list);
+    document.getElementById('mission-name-input').value = '';
+    document.getElementById('mission-count-hint').textContent = `${list.length} gespeicherte Mission${list.length === 1 ? '' : 'en'}`;
+    showToast(`Mission gespeichert: ${title}`);
+    switchMissionView('eval');
+  }
+
+  function populateMissionEvalSelectors() {
+    const missions = window.KurvenCoach.loadMissions();
+    const sel = document.getElementById('eval-mission-select');
+    const delBtn = document.getElementById('eval-delete-mission-btn');
+
+    if (!missions.length) {
+      sel.innerHTML = '<option value="">Noch keine Mission angelegt (zuerst unter 1. Pre-Ride speichern)</option>';
+      delBtn.hidden = true;
+      document.getElementById('eval-result-box').innerHTML =
+        '<div class="kc-note-box">Lege zuerst unter <strong>1. Pre-Ride</strong> eine Trainings-Mission für eine Strecke an. Danach kannst du hier jede gefahrene oder frisch importierte RideLink-Tour direkt gegen deine Soll-Vorgaben auswerten.</div>';
+      return;
+    }
+
+    delBtn.hidden = false;
+    const prev = sel.value;
+    sel.innerHTML = missions.map((m) =>
+      `<option value="${m.id}">${m.createdAt} · ${escapeHtml(m.title)}${m.lastEval ? ` (${m.lastEval.scorePct}%)` : ''}</option>`
+    ).join('');
+    if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
+    renderPostRideResult();
+  }
+
+  function runMissionEvaluation() {
+    const missions = window.KurvenCoach.loadMissions();
+    const mId = document.getElementById('eval-mission-select')?.value;
+    const rId = document.getElementById('eval-actual-ride')?.value;
+    const mission = missions.find((m) => m.id === mId);
+    const actualRide = state.allRides.find((r) => String(r.id) === rId);
+    if (!mission || !actualRide) {
+      showToast('Bitte zuerst eine Mission und eine gefahrene Tour wählen.');
+      return;
+    }
+
+    const result = window.KurvenCoach.evaluateMissionAgainstRide(mission, actualRide);
+    mission.lastEval = {
+      rideId: String(actualRide.id),
+      rideTitle: actualRide.title,
+      rideDate: actualRide.date,
+      ...result
+    };
+    window.KurvenCoach.saveMissions(missions);
+    populateMissionEvalSelectors();
+    showToast(`Auswertung gespeichert: ${result.scorePct}% Zielerfüllung!`);
+  }
+
+  function renderPostRideResult() {
+    const missions = window.KurvenCoach.loadMissions();
+    const mId = document.getElementById('eval-mission-select')?.value;
+    const mission = missions.find((m) => m.id === mId);
+    const box = document.getElementById('eval-result-box');
+    if (!mission) { box.innerHTML = ''; return; }
+
+    if (!mission.lastEval) {
+      const t = mission.targets;
+      box.innerHTML = `
+        <div class="kc-note-box">
+          <strong>Offene Mission „${escapeHtml(mission.title)}“</strong><br/>
+          Soll-Ziele: Flow ≥ <code>${t.flow}</code> · Smoothness ≥ <code>${t.smooth}</code> · L/R Δ ≤ <code>${t.asymMax}°</code> · Trail-Braking ≥ <code>${t.trailMin}%</code> · Kamm ≤ <code>${t.kammMax}%</code>.<br/>
+          Wähle oben die gefahrene Tour und klicke <strong>„Soll / Ist auswerten“</strong>.
+        </div>
+      `;
+      return;
+    }
+
+    const ev = mission.lastEval;
+    const scoreCls = ev.scorePct >= 80 ? '' : ev.scorePct >= 55 ? 'mid' : 'low';
+    box.innerHTML = `
+      <div class="eval-header-card">
+        <div>
+          <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase">Zielerfüllung · ${escapeHtml(ev.rideTitle)} (${ev.rideDate})</div>
+          <div class="eval-score-big ${scoreCls}">${ev.scorePct}% erreicht</div>
+        </div>
+        <div class="eval-verdict">${escapeHtml(ev.verdict)}</div>
+      </div>
+      <div class="eval-checks-list">
+        ${ev.checks.map((c) => `
+          <div class="eval-check-row ${c.status}">
+            <strong>${escapeHtml(c.label)}</strong>
+            <span style="font-family:var(--font-mono);color:var(--text-muted)">Soll ${escapeHtml(c.targetStr)}</span>
+            <span style="font-family:var(--font-mono);font-weight:700">Ist ${escapeHtml(c.actualStr)}</span>
+            <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-secondary)">${escapeHtml(c.deltaStr)}</span>
+            <span class="eval-badge ${c.status}">${c.status === 'pass' ? '✓ Top' : c.status === 'close' ? '≈ Knapp' : '✕ Offen'}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function deleteSelectedMission() {
+    const mId = document.getElementById('eval-mission-select')?.value;
+    if (!mId) return;
+    const list = window.KurvenCoach.loadMissions().filter((m) => m.id !== mId);
+    window.KurvenCoach.saveMissions(list);
+    populateMissionEvalSelectors();
+    document.getElementById('mission-count-hint').textContent = `${list.length} gespeicherte Mission${list.length === 1 ? '' : 'en'}`;
+    showToast('Mission gelöscht.');
   }
 
   function renderDrills() {
@@ -947,8 +1194,6 @@
         }
         state.m3d.bikeView?.render(dt);
         state.m3d.trackView?.render(dt);
-      } else if (state.activeTab === 'coach') {
-        state.lineTrainer?.render(dt);
       }
 
       requestAnimationFrame(tick);
