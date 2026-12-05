@@ -538,10 +538,10 @@ if (window.THREE && window.THREE.GLTFLoader) {
           child.material = matChromeSteel;
         } else if (name.includes('green') || name.includes('lime') || name.includes('decal') || name.includes('stripe')) {
           child.material = matLimeAccent;
-        } else {
-          // Hauptverkleidung & Tank in edlem Kawasaki Anthrazit-Metallic
-          child.material = matBodyAnthracite;
-        }
+             } else {
+       // Hauptverkleidung & Tank im klassischen Kawasaki Lime-Green
+       child.material = matLimeAccent;
+     }
       });
 
       const box = new window.THREE.Box3().setFromObject(glbModel);
