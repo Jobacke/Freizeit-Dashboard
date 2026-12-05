@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.2.6';
+  const KC_VERSION = '1.2.7';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -910,16 +910,24 @@
 
     const titleEl = document.getElementById('designed-route-title');
     const metaEl = document.getElementById('designed-route-meta');
-    if (titleEl) titleEl.textContent = 'Entwerfe neue Trainings-Route…';
-    if (metaEl) metaEl.textContent = `Kalibriere OSRM-Rundtour auf ${targetKm} ± 10 km…`;
+    if (titleEl) titleEl.textContent = 'Berechne reale Straßen-Rundtour…';
+    if (metaEl) metaEl.textContent = `Prüfe echte OSRM-Straßenentfernungen für ${targetKm} ± 10 km…`;
 
-    const route = await window.KurvenCoach.designTrainingRoute({
-      startHubId,
-      targetKm,
-      scenario,
-      focus,
-      variantIdx: state.routeVariantIdx
-    });
+    let route;
+    try {
+      route = await window.KurvenCoach.designTrainingRoute({
+        startHubId,
+        targetKm,
+        scenario,
+        focus,
+        variantIdx: state.routeVariantIdx
+      });
+    } catch (err) {
+      if (seq !== routeReqSeq) return;
+      if (titleEl) titleEl.textContent = 'Straßen-Routing momentan offline';
+      if (metaEl) metaEl.textContent = err.message || 'Bitte Internetverbindung prüfen.';
+      return;
+    }
     if (seq !== routeReqSeq) return; // superseded by newer request
     state.designedRoute = route;
 
@@ -927,7 +935,7 @@
     const mins = route.durationMin % 60;
     const tolBadge = route.withinTol ? '✓ im Zielbereich' : `Δ ${Math.abs(route.distanceKm - route.targetKm).toFixed(1)} km`;
     if (titleEl) titleEl.textContent = `🗺️ ${route.name}`;
-    if (metaEl) metaEl.textContent = `Ab ${route.startName} · ${route.distanceKm} km (${tolBadge}) · ca. ${hrs}h ${String(mins).padStart(2, '0')}m · ~${route.elevEst} hm · ~${route.hairpinEst} Kehren`;
+    if (metaEl) metaEl.textContent = `Ab ${route.startName} · ${route.distanceKm} km (${tolBadge}) · ca. ${hrs}h ${String(mins).padStart(2, '0')}m · ${route.curveCount} Kurven · ${route.hairpinEst} Kehren · ~${route.elevEst} hm`;
     document.getElementById('designed-route-why').textContent = route.why;
 
     const wpsWrap = document.getElementById('designed-route-wps');

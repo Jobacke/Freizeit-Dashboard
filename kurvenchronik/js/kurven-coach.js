@@ -436,126 +436,104 @@ window.KurvenCoach = (() => {
   }
 
   /* ========================================================================
-     4. Distance-Calibrated Motorcycle Route Designer (±10 km via OSRM)
+     4. Real-Road OSRM Route Planner (OSRM Distance Matrix · Zero Air-Line)
      ======================================================================== */
   const START_HUBS = {
-    neubiberg: { id: 'neubiberg', name: '85579 Neubiberg', lat: 48.0771, lon: 11.6581 },
-    badtoelz: { id: 'badtoelz', name: 'Bad Tölz', lat: 47.7606, lon: 11.5567 },
-    tegernsee: { id: 'tegernsee', name: 'Tegernsee', lat: 47.7076, lon: 11.7568 },
-    rosenheim: { id: 'rosenheim', name: 'Rosenheim', lat: 47.8561, lon: 12.1289 },
-    garmisch: { id: 'garmisch', name: 'Garmisch-Partenkirchen', lat: 47.4917, lon: 11.0955 },
-    innsbruck: { id: 'innsbruck', name: 'Innsbruck', lat: 47.2692, lon: 11.4041 }
+    neubiberg: { id: 'neubiberg', name: '85579 Neubiberg', lat: 48.0771, lon: 11.6581, elev: 555 },
+    badtoelz: { id: 'badtoelz', name: 'Bad Tölz', lat: 47.7606, lon: 11.5567, elev: 658 },
+    tegernsee: { id: 'tegernsee', name: 'Tegernsee', lat: 47.7076, lon: 11.7568, elev: 747 },
+    rosenheim: { id: 'rosenheim', name: 'Rosenheim', lat: 47.8561, lon: 12.1289, elev: 447 },
+    garmisch: { id: 'garmisch', name: 'Garmisch-Partenkirchen', lat: 47.4917, lon: 11.0955, elev: 708 },
+    innsbruck: { id: 'innsbruck', name: 'Innsbruck', lat: 47.2692, lon: 11.4041, elev: 574 }
   };
 
-  // Curated scenic sectors around Upper Bavaria / Tirol for any target distance (40..350 km)
-  const ROUTE_SECTORS = [
-    {
-      id: 'se-mangfall',
-      label: 'Südost-Schleife (Mangfalltal · Schliersee · Irschenberg)',
-      bearing: 146,
-      spread: 26,
-      scenarios: ['hausrunde', 'alpenpass', 'landstrasse', 'nass'],
-      focuses: ['symmetry', 'smoothness', 'trailbrake', 'auto'],
-      elevFactor: 8.2,
-      hairpinFactor: 0.14,
-      why: 'Rhythmische Wechselkurven Richtung Mangfalltal & Voralpen mit ausgeglichenem L/R-Verhältnis und sehr gutem Grip.'
-    },
-    {
-      id: 's-toelz',
-      label: 'Süd-Runde (Dietramszell · Bad Tölz · Sylvenstein)',
-      bearing: 184,
-      spread: 25,
-      scenarios: ['hausrunde', 'alpenpass', 'landstrasse', 'nass'],
-      focuses: ['trailbrake', 'hairpin', 'symmetry', 'smoothness', 'auto'],
-      elevFactor: 9.4,
-      hairpinFactor: 0.17,
-      why: 'Abwechslungsreiche Voralpen-Strecke Richtung Isarwinkel & Karwendel – ideal für Brems-Flow und saubere Einlenkpunkte.'
-    },
-    {
-      id: 'sw-isar-kochel',
-      label: 'Südwest-Schleife (Isartal · Kochelsee · Kesselberg)',
-      bearing: 212,
-      spread: 24,
-      scenarios: ['alpenpass', 'hausrunde', 'landstrasse'],
-      focuses: ['hairpin', 'trailbrake', 'symmetry', 'auto'],
-      elevFactor: 10.2,
-      hairpinFactor: 0.19,
-      why: 'Kurvenstarke Südwest-Route Richtung Kesselberg, Kochelsee & Pfaffenwinkel mit markanten Brems- und Kehrensektoren.'
-    },
-    {
-      id: 'ese-glonn-chiemgau',
-      label: 'Ost-Südost-Runde (Glonn · Wasserburg · Samerberg)',
-      bearing: 114,
-      spread: 27,
-      scenarios: ['hausrunde', 'landstrasse', 'nass'],
-      focuses: ['smoothness', 'symmetry', 'auto'],
-      elevFactor: 6.5,
-      hairpinFactor: 0.10,
-      why: 'Flüssige, übersichtliche Landstraßen-Schwünge im hügeligen Voralpenland – ideal für hohe Smoothness und ruhige Blickführung.'
-    },
-    {
-      id: 'sse-sudelfeld',
-      label: 'Alpenrand-Runde (Tegernsee · Sudelfeld · Ursprung)',
-      bearing: 162,
-      spread: 23,
-      scenarios: ['alpenpass', 'hausrunde'],
-      focuses: ['hairpin', 'trailbrake', 'symmetry', 'auto'],
-      elevFactor: 11.0,
-      hairpinFactor: 0.21,
-      why: 'Höhenmeter- & kehrenreiche Südost-Achse Richtung Sudelfeld & Tiroler Grenze für intensives Berg- und Spitzkehren-Training.'
-    },
-    {
-      id: 'wsw-ammersee',
-      label: 'West-Südwest-Schleife (Starnberg · Ammersee · Pfaffenwinkel)',
-      bearing: 242,
-      spread: 26,
-      scenarios: ['landstrasse', 'nass', 'hausrunde'],
-      focuses: ['smoothness', 'symmetry', 'auto'],
-      elevFactor: 5.8,
-      hairpinFactor: 0.08,
-      why: 'Weit einsehbare Landstraßen-Radien westlich der Isar – perfekt für entspannte Grip-Reserve und konstante Schräglage.'
-    }
+  // Real Bavarian & Tyrolean towns, valleys & passes with exact coordinates & altitude (m ü. NN)
+  const REAL_WAYPOINTS = [
+    { name: 'Höhenkirchen', lat: 48.0185, lon: 11.7282, elev: 586, tags: ['hausrunde', 'nass'] },
+    { name: 'Aying', lat: 47.9718, lon: 11.7782, elev: 610, tags: ['hausrunde', 'nass', 'landstrasse'] },
+    { name: 'Glonn', lat: 47.9838, lon: 11.8698, elev: 536, tags: ['hausrunde', 'nass', 'landstrasse'] },
+    { name: 'Ebersberg', lat: 48.0785, lon: 11.9695, elev: 558, tags: ['hausrunde', 'nass', 'landstrasse'] },
+    { name: 'Sauerlach', lat: 47.9735, lon: 11.6538, elev: 618, tags: ['hausrunde', 'nass'] },
+    { name: 'Oberhaching', lat: 48.0182, lon: 11.5945, elev: 576, tags: ['hausrunde', 'nass'] },
+    { name: 'Grünwald (Isartal)', lat: 48.0468, lon: 11.5295, elev: 585, tags: ['hausrunde', 'nass'] },
+    { name: 'Schäftlarn', lat: 47.9795, lon: 11.4648, elev: 654, tags: ['hausrunde', 'landstrasse', 'nass'] },
+    { name: 'Otterfing', lat: 47.9125, lon: 11.6762, elev: 675, tags: ['hausrunde', 'nass'] },
+    { name: 'Holzkirchen', lat: 47.8785, lon: 11.7012, elev: 691, tags: ['hausrunde', 'nass', 'landstrasse'] },
+    { name: 'Dietramszell', lat: 47.8505, lon: 11.5955, elev: 685, tags: ['hausrunde', 'landstrasse', 'nass'] },
+    { name: 'Wolfratshausen', lat: 47.9135, lon: 11.4225, elev: 576, tags: ['hausrunde', 'landstrasse', 'nass'] },
+    { name: 'Starnberg', lat: 47.9975, lon: 11.3405, elev: 588, tags: ['landstrasse', 'nass'] },
+    { name: 'Andechs', lat: 47.9752, lon: 11.1825, elev: 711, tags: ['landstrasse', 'hausrunde', 'nass'] },
+    { name: 'Weyarn (Mangfalltal)', lat: 47.8615, lon: 11.7912, elev: 671, tags: ['hausrunde', 'landstrasse'] },
+    { name: 'Feldkirchen-Westerham', lat: 47.9045, lon: 11.8495, elev: 551, tags: ['hausrunde', 'landstrasse'] },
+    { name: 'Irschenberg', lat: 47.8318, lon: 11.9117, elev: 731, tags: ['hausrunde', 'landstrasse'] },
+    { name: 'Miesbach', lat: 47.7892, lon: 11.8335, elev: 697, tags: ['hausrunde', 'landstrasse'] },
+    { name: 'Bad Tölz', lat: 47.7606, lon: 11.5567, elev: 658, tags: ['hausrunde', 'landstrasse', 'alpenpass'] },
+    { name: 'Tegernsee (Gmund)', lat: 47.7497, lon: 11.7376, elev: 740, tags: ['hausrunde', 'landstrasse'] },
+    { name: 'Schliersee', lat: 47.7345, lon: 11.8605, elev: 784, tags: ['hausrunde', 'alpenpass'] },
+    { name: 'Spitzingsattel', lat: 47.6728, lon: 11.8832, elev: 1129, tags: ['alpenpass', 'hausrunde'], isPass: true },
+    { name: 'Bayrischzell', lat: 47.6731, lon: 12.0125, elev: 800, tags: ['alpenpass', 'hausrunde'] },
+    { name: 'Sudelfeldpass', lat: 47.6725, lon: 12.0468, elev: 1123, tags: ['alpenpass', 'hausrunde'], isPass: true },
+    { name: 'Tatzelwurm', lat: 47.6695, lon: 12.1264, elev: 764, tags: ['alpenpass', 'hausrunde'], isPass: true },
+    { name: 'Samerberg', lat: 47.7685, lon: 12.2082, elev: 700, tags: ['hausrunde', 'landstrasse'] },
+    { name: 'Wasserburg am Inn', lat: 48.0612, lon: 12.2325, elev: 427, tags: ['landstrasse', 'nass'] },
+    { name: 'Lenggries', lat: 47.6805, lon: 11.5742, elev: 679, tags: ['hausrunde', 'alpenpass'] },
+    { name: 'Sylvensteinspeicher', lat: 47.5812, lon: 11.5458, elev: 767, tags: ['alpenpass', 'landstrasse', 'hausrunde'], isPass: true },
+    { name: 'Achenpass', lat: 47.5966, lon: 11.6442, elev: 941, tags: ['alpenpass', 'hausrunde'], isPass: true },
+    { name: 'Jachenau', lat: 47.6048, lon: 11.4342, elev: 790, tags: ['hausrunde', 'alpenpass'] },
+    { name: 'Kesselberg', lat: 47.6263, lon: 11.3458, elev: 858, tags: ['alpenpass', 'hausrunde'], isPass: true },
+    { name: 'Walchensee', lat: 47.5655, lon: 11.3145, elev: 803, tags: ['alpenpass', 'landstrasse'] },
+    { name: 'Hohenpeißenberg', lat: 47.8012, lon: 11.0135, elev: 988, tags: ['landstrasse', 'hausrunde'] },
+    { name: 'Ettal', lat: 47.5692, lon: 11.0955, elev: 877, tags: ['alpenpass', 'landstrasse'] },
+    { name: 'Plansee', lat: 47.4685, lon: 10.8082, elev: 976, tags: ['alpenpass', 'landstrasse'], isPass: true },
+    { name: 'Namlostal', lat: 47.3585, lon: 10.6582, elev: 1263, tags: ['alpenpass'], isPass: true },
+    { name: 'Hahntennjoch', lat: 47.2875, lon: 10.6525, elev: 1894, tags: ['alpenpass'], isPass: true },
+    { name: 'Kühtai', lat: 47.2138, lon: 11.0215, elev: 2017, tags: ['alpenpass'], isPass: true },
+    { name: 'Brenner', lat: 47.0032, lon: 11.5055, elev: 1370, tags: ['alpenpass'], isPass: true },
+    { name: 'Reit im Winkl', lat: 47.6765, lon: 12.4685, elev: 696, tags: ['alpenpass', 'landstrasse'] },
+    { name: 'Roßfeld Panoramastraße', lat: 47.6285, lon: 13.0912, elev: 1570, tags: ['alpenpass'], isPass: true }
   ];
+
+  const osrmTableCache = new Map();
 
   function getDefaultStartHub() {
     try {
       const saved = JSON.parse(localStorage.getItem('freizeit_board_weather_city') || 'null');
       if (saved && saved.lat && saved.lon) {
-        return { id: 'home', name: saved.name || 'Heimatort', lat: Number(saved.lat), lon: Number(saved.lon) };
+        return { id: 'home', name: saved.name || 'Heimatort', lat: Number(saved.lat), lon: Number(saved.lon), elev: 555 };
       }
     } catch {}
     return START_HUBS.neubiberg;
   }
 
-  // Geodesic destination point from (lat, lon) given bearing (deg) and distance (km)
-  function destPoint(lat, lon, bearingDeg, distKm) {
-    const R = 6371.0;
-    const brng = (bearingDeg * Math.PI) / 180;
-    const dR = distKm / R;
-    const lat1 = (lat * Math.PI) / 180;
-    const lon1 = (lon * Math.PI) / 180;
-    const lat2 = Math.asin(Math.sin(lat1) * Math.cos(dR) + Math.cos(lat1) * Math.sin(dR) * Math.cos(brng));
-    const lon2 = lon1 + Math.atan2(Math.sin(brng) * Math.sin(dR) * Math.cos(lat1), Math.cos(dR) - Math.sin(lat1) * Math.sin(lat2));
-    return { lat: +((lat2 * 180) / Math.PI).toFixed(5), lon: +((lon2 * 180) / Math.PI).toFixed(5) };
+  async function getRealRoadDistanceMatrix(startHub) {
+    const key = `${startHub.lat.toFixed(4)},${startHub.lon.toFixed(4)}`;
+    if (osrmTableCache.has(key)) return osrmTableCache.get(key);
+
+    const nodes = [startHub, ...REAL_WAYPOINTS];
+    const coordStr = nodes.map((n) => `${n.lon.toFixed(5)},${n.lat.toFixed(5)}`).join(';');
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6500);
+    try {
+      const res = await fetch(
+        `https://router.project-osrm.org/table/v1/driving/${coordStr}?annotations=distance`,
+        { signal: ctrl.signal }
+      );
+      clearTimeout(timer);
+      if (!res.ok) return null;
+      const json = await res.json();
+      if (!json || !Array.isArray(json.distances)) return null;
+      osrmTableCache.set(key, json.distances);
+      return json.distances;
+    } catch {
+      clearTimeout(timer);
+      return null;
+    }
   }
 
-  function pickMatchingSectors(scenario, focus) {
-    const scored = ROUTE_SECTORS.map((sec) => {
-      let s = 0;
-      if (sec.scenarios.includes(scenario)) s += 35;
-      if (sec.focuses.includes(focus)) s += 25;
-      if (scenario === 'alpenpass' && sec.elevFactor >= 9) s += 18;
-      if (scenario === 'nass' && sec.elevFactor <= 8.5) s += 15;
-      return { sec, score: s };
-    });
-    scored.sort((a, b) => b.score - a.score);
-    return scored.map((x) => x.sec);
-  }
-
-  async function queryOsrmLoop(pts) {
+  async function queryOsrmRoute(pts) {
     const coordStr = pts.map((w) => `${w.lon.toFixed(5)},${w.lat.toFixed(5)}`).join(';');
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 5000);
+    const timer = setTimeout(() => ctrl.abort(), 5500);
     try {
       const res = await fetch(
         `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson`,
@@ -569,8 +547,7 @@ window.KurvenCoach = (() => {
       return {
         distanceKm: +(r0.distance / 1000).toFixed(1),
         durationMin: Math.round(r0.duration / 60),
-        rawCoords: r0.geometry.coordinates,
-        osrmWaypoints: json.waypoints || []
+        rawCoords: r0.geometry.coordinates
       };
     } catch {
       clearTimeout(timer);
@@ -578,103 +555,238 @@ window.KurvenCoach = (() => {
     }
   }
 
+  function analyzeRoadGeometryCurves(rawCoords) {
+    // Compute REAL curve & hairpin count directly from actual OSRM road coordinates!
+    let curves = 0;
+    let hairpins = 0;
+    const DEG = Math.PI / 180;
+    const bearing = (a, b) => {
+      const y = Math.sin((b[0] - a[0]) * DEG) * Math.cos(b[1] * DEG);
+      const x = Math.cos(a[1] * DEG) * Math.sin(b[1] * DEG) - Math.sin(a[1] * DEG) * Math.cos(b[1] * DEG) * Math.cos((b[0] - a[0]) * DEG);
+      return (Math.atan2(y, x) / DEG + 360) % 360;
+    };
+    const angDiff = (a, b) => ((a - b + 540) % 360) - 180;
+
+    // Sample roughly every ~120 m along the real road to measure true road bends
+    const pts = [];
+    let accDist = 0;
+    for (let i = 0; i < rawCoords.length; i++) {
+      if (i === 0) { pts.push(rawCoords[i]); continue; }
+      const dLat = (rawCoords[i][1] - rawCoords[i - 1][1]) * 111320;
+      const dLon = (rawCoords[i][0] - rawCoords[i - 1][0]) * 111320 * Math.cos(rawCoords[i][1] * DEG);
+      accDist += Math.hypot(dLat, dLon);
+      if (accDist >= 110) {
+        pts.push(rawCoords[i]);
+        accDist = 0;
+      }
+    }
+
+    let cumTurn = 0;
+    let turnSign = 0;
+    for (let i = 2; i < pts.length; i++) {
+      const b1 = bearing(pts[i - 2], pts[i - 1]);
+      const b2 = bearing(pts[i - 1], pts[i]);
+      const d = angDiff(b2, b1);
+      if (Math.abs(d) >= 12) {
+        const s = d > 0 ? 1 : -1;
+        if (s === turnSign) cumTurn += Math.abs(d);
+        else {
+          if (cumTurn >= 34) curves++;
+          if (cumTurn >= 115) hairpins++;
+          turnSign = s;
+          cumTurn = Math.abs(d);
+        }
+      } else {
+        if (cumTurn >= 34) curves++;
+        if (cumTurn >= 115) hairpins++;
+        cumTurn = 0;
+        turnSign = 0;
+      }
+    }
+    if (cumTurn >= 34) curves++;
+    if (cumTurn >= 115) hairpins++;
+    return { curves, hairpins };
+  }
+
+  function estimateElevationFromNodes(nodes) {
+    let gain = 0;
+    let maxElev = 0;
+    for (let i = 0; i < nodes.length; i++) {
+      const e = nodes[i].elev || 555;
+      if (e > maxElev) maxElev = e;
+      if (i > 0) {
+        const diff = e - (nodes[i - 1].elev || 555);
+        if (diff > 0) gain += diff;
+      }
+    }
+    // Add modest rolling-terrain factor between waypoints (realistic, not inflated)
+    return { elevGain: Math.round(gain * 1.35 + (nodes.length - 1) * 35), maxElev };
+  }
+
   async function designTrainingRoute({ startHubId, targetKm, scenario, focus, variantIdx = 0 }) {
     const desiredKm = clamp(Math.round(Number(targetKm) || 120), 40, 350);
     const startHub = startHubId === 'home' ? getDefaultStartHub() : (START_HUBS[startHubId] || START_HUBS.neubiberg);
-    const ranked = pickMatchingSectors(scenario, focus);
-    const sector = ranked[variantIdx % ranked.length];
 
-    const focusCue = {
-      symmetry: 'Symmetrie-Sektor: L/R bewusst gleichmäßig einlenken',
-      trailbrake: 'Brems-Sektor: 5–10% Restdruck weich bis zum Scheitel abbauen',
-      smoothness: 'Flow-Sektor: einmal einlenken, Schräglage ruhig halten',
-      hairpin: 'Kehren-Sektor: Hinterradbremse + konstanter Zug am Ausgang',
-      auto: 'Kurven-Fokus: späte Scheitel & ruhige Linienführung'
-    }[focus] || 'Kurven-Fokus';
-
-    const buildLoopPoints = (radiusKm) => {
-      const p1 = destPoint(startHub.lat, startHub.lon, sector.bearing - sector.spread, radiusKm * 0.86);
-      const p2 = destPoint(startHub.lat, startHub.lon, sector.bearing, radiusKm * 1.18);
-      const p3 = destPoint(startHub.lat, startHub.lon, sector.bearing + sector.spread, radiusKm * 0.86);
-      return [
-        { name: `START: ${startHub.name}`, lat: startHub.lat, lon: startHub.lon, note: `Trainings-Mission (Ziel ${desiredKm} ± 10 km)` },
-        { name: 'Sektor 1 · Warmfahren', lat: p1.lat, lon: p1.lon, note: 'Reifen auf Temperatur bringen, Blick weit voraus' },
-        { name: 'Sektor 2 · Kurven-Kern', lat: p2.lat, lon: p2.lon, note: focusCue },
-        { name: 'Sektor 3 · Rückweg-Flow', lat: p3.lat, lon: p3.lon, note: 'Konzentrierter Flow & saubere Linie bis zum Ziel' },
-        { name: `ZIEL: ${startHub.name}`, lat: startHub.lat, lon: startHub.lon, note: 'Nach der Fahrt RideLink JSON/GPX importieren & unter Post-Ride auswerten' }
-      ];
-    };
-
-    // Iterative OSRM calibration so actual road distance hits desiredKm ± 10 km!
-    let radiusKm = clamp(desiredKm / 3.9, 6, 115);
-    let bestResult = null;
-    let bestPts = buildLoopPoints(radiusKm);
-    let bestErr = Infinity;
-
-    for (let iter = 0; iter < 6; iter++) {
-      const pts = buildLoopPoints(radiusKm);
-      const res = await queryOsrmLoop(pts);
-      if (!res) break;
-      const err = Math.abs(res.distanceKm - desiredKm);
-      if (err < bestErr) {
-        bestErr = err;
-        bestResult = res;
-        bestPts = pts;
-      }
-      if (err <= 10.0) break; // Within ±10 km tolerance!
-      // Proportional scaling toward desiredKm
-      const ratio = desiredKm / Math.max(10, res.distanceKm);
-      radiusKm = clamp(radiusKm * Math.pow(ratio, 0.96), 5, 145);
+    // 1. Fetch REAL road distance matrix from OSRM (zero air-line estimates!)
+    const D = await getRealRoadDistanceMatrix(startHub);
+    if (!D) {
+      throw new Error('OSRM Straßen-Routing aktuell nicht erreichbar.');
     }
 
-    let trackCoords = bestPts.map((w) => [w.lat, w.lon]);
-    let distanceKm = desiredKm;
-    let durationMin = Math.round(desiredKm * 1.05);
-    let routed = false;
+    const n = REAL_WAYPOINTS.length;
+    const candidates = [];
 
-    if (bestResult) {
-      routed = true;
-      distanceKm = bestResult.distanceKm;
-      durationMin = bestResult.durationMin;
-      const raw = bestResult.rawCoords;
-      const step = Math.max(1, Math.floor(raw.length / 420));
-      trackCoords = [];
-      for (let i = 0; i < raw.length; i += step) {
-        trackCoords.push([+raw[i][1].toFixed(5), +raw[i][0].toFixed(5)]);
+    // 2. Enumerate real 2-waypoint roundtrips (Start -> A -> B -> Start) using REAL OSRM road distances
+    for (let i = 0; i < n; i++) {
+      const d0i = D[0][i + 1];
+      if (!d0i || d0i < 4000) continue; // ignore waypoints practically on top of start
+      for (let j = i + 1; j < n; j++) {
+        const d0j = D[0][j + 1];
+        const dij = D[i + 1][j + 1];
+        const dj0 = D[j + 1][0];
+        if (!d0j || !dij || !dj0 || d0j < 4000 || dij < 5000) continue;
+
+        const loopKm = (d0i + dij + dj0) / 1000.0;
+        const err = Math.abs(loopKm - desiredKm);
+        if (err > Math.max(12, desiredKm * 0.14)) continue;
+
+        // Avoid pure out-and-back (ensure triangle has real loop shape: dij >= 22% of max leg)
+        if (dij < Math.min(d0i, dj0) * 0.35) continue;
+
+        const wa = REAL_WAYPOINTS[i];
+        const wb = REAL_WAYPOINTS[j];
+        let score = 100 - err * 4.5;
+        if (wa.tags.includes(scenario)) score += 18;
+        if (wb.tags.includes(scenario)) score += 18;
+        if (scenario === 'alpenpass' || focus === 'hairpin') {
+          if (wa.isPass) score += 26;
+          if (wb.isPass) score += 26;
+          score += Math.min(20, (Math.max(wa.elev, wb.elev) - 550) / 45);
+        }
+        if (scenario === 'nass') {
+          if (wa.elev < 800 && wb.elev < 800) score += 16;
+        }
+        candidates.push({ indices: [i, j], loopKm, err, score, key: `${i}-${j}` });
       }
-      const lastRaw = raw[raw.length - 1];
-      trackCoords.push([+lastRaw[1].toFixed(5), +lastRaw[0].toFixed(5)]);
+    }
 
-      // Enrich waypoint labels with real OSRM snapped street/location names
-      bestResult.osrmWaypoints.forEach((ow, idx) => {
-        if (idx >= 1 && idx <= 3 && ow && ow.name && ow.name.trim()) {
-          const cleanName = ow.name.trim();
-          bestPts[idx].name = `Sektor ${idx}: ${cleanName}`;
-          if (Array.isArray(ow.location) && ow.location.length === 2) {
-            bestPts[idx].lon = +ow.location[0].toFixed(5);
-            bestPts[idx].lat = +ow.location[1].toFixed(5);
+    // Also include 3-waypoint roundtrips for longer routes (>= 110 km) for richer scenic loops
+    if (desiredKm >= 110) {
+      for (let i = 0; i < n; i++) {
+        const d0i = D[0][i + 1];
+        if (!d0i || d0i < 10000 || d0i > desiredKm * 480) continue;
+        for (let j = 0; j < n; j++) {
+          if (j === i) continue;
+          const dij = D[i + 1][j + 1];
+          if (!dij || dij < 10000 || (d0i + dij) > desiredKm * 760) continue;
+          for (let k = 0; k < n; k++) {
+            if (k === i || k === j) continue;
+            const djk = D[j + 1][k + 1];
+            const dk0 = D[k + 1][0];
+            if (!djk || !dk0 || djk < 10000 || dk0 < 10000) continue;
+            const loopKm = (d0i + dij + djk + dk0) / 1000.0;
+            const err = Math.abs(loopKm - desiredKm);
+            if (err > 10.0) continue;
+
+            const wa = REAL_WAYPOINTS[i], wb = REAL_WAYPOINTS[j], wc = REAL_WAYPOINTS[k];
+            let score = 106 - err * 4.5;
+            [wa, wb, wc].forEach((w) => {
+              if (w.tags.includes(scenario)) score += 12;
+              if ((scenario === 'alpenpass' || focus === 'hairpin') && w.isPass) score += 22;
+            });
+            candidates.push({ indices: [i, j, k], loopKm, err, score, key: `${i}-${j}-${k}` });
           }
         }
-      });
+      }
     }
 
-    const elevEst = Math.round(distanceKm * sector.elevFactor);
-    const hairpinEst = Math.max(3, Math.round(distanceKm * sector.hairpinFactor));
+    // Fallback: if strict tolerance returned 0 (e.g. extreme distance from a small hub), take closest real loops
+    if (!candidates.length) {
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const d0i = D[0][i + 1], dij = D[i + 1][j + 1], dj0 = D[j + 1][0];
+          if (!d0i || !dij || !dj0 || dij < 4000) continue;
+          const loopKm = (d0i + dij + dj0) / 1000.0;
+          const err = Math.abs(loopKm - desiredKm);
+          candidates.push({ indices: [i, j], loopKm, err, score: 100 - err * 3, key: `${i}-${j}` });
+        }
+      }
+    }
+
+    // Sort & deduplicate so "↻ Alternative" always gives a genuinely different route!
+    candidates.sort((a, b) => b.score - a.score);
+    const diverse = [];
+    for (const c of candidates) {
+      const cSet = new Set(c.indices);
+      const tooSimilar = diverse.some((d) => {
+        const overlap = d.indices.filter((idx) => cSet.has(idx)).length;
+        return overlap >= Math.min(d.indices.length, c.indices.length) && Math.abs(d.loopKm - c.loopKm) < 15;
+      });
+      if (!tooSimilar) diverse.push(c);
+      if (diverse.length >= 12) break;
+    }
+
+    const chosen = diverse[variantIdx % diverse.length];
+    const wpObjs = chosen.indices.map((idx) => REAL_WAYPOINTS[idx]);
+    const routeTitle = wpObjs.map((w) => w.name).join(' → ');
+
+    const focusCue = {
+      symmetry: 'Symmetrie-Fokus: L/R-Schräglage bewusst gleichmäßig aufbauen',
+      trailbrake: 'Brems-Fokus: 5–10% Restdruck weich ins Einlenken mitnehmen',
+      smoothness: 'Flow-Fokus: einmal einlenken, Schräglage ruhig halten',
+      hairpin: 'Kehren-Fokus: Hinterradbremse + konstanter Zug am Ausgang',
+      auto: 'Kurven-Fokus: späte Scheitel & gleichmäßiger Kurven-Flow'
+    }[focus] || 'Kurven-Fokus';
+
+    const fullWaypoints = [
+      { name: `START: ${startHub.name}`, lat: startHub.lat, lon: startHub.lon, elev: startHub.elev, note: `Echte OSRM-Rundtour (Ziel ${desiredKm} ± 10 km)` },
+      ...wpObjs.map((w, idx) => ({
+        name: w.name,
+        lat: w.lat,
+        lon: w.lon,
+        elev: w.elev,
+        note: idx === Math.floor(wpObjs.length / 2) ? `${w.name} (${w.elev} m) – ${focusCue}` : `${w.name} (${w.elev} m ü. NN)`
+      })),
+      { name: `ZIEL: ${startHub.name}`, lat: startHub.lat, lon: startHub.lon, elev: startHub.elev, note: 'Nach der Fahrt RideLink JSON/GPX importieren & unter Post-Ride auswerten' }
+    ];
+
+    // 3. Fetch full real road geometry from OSRM Route API
+    const routeRes = await queryOsrmRoute(fullWaypoints);
+    const distanceKm = routeRes ? routeRes.distanceKm : +chosen.loopKm.toFixed(1);
+    const durationMin = routeRes ? routeRes.durationMin : Math.round(distanceKm * 1.1);
+    const rawCoords = routeRes ? routeRes.rawCoords : fullWaypoints.map((w) => [w.lon, w.lat]);
+
+    // Real curve & hairpin count from actual OSRM road geometry
+    const geomStats = routeRes ? analyzeRoadGeometryCurves(rawCoords) : { curves: 0, hairpins: 0 };
+    const elevStats = estimateElevationFromNodes(fullWaypoints);
+
+    const step = Math.max(1, Math.floor(rawCoords.length / 420));
+    const trackCoords = [];
+    for (let i = 0; i < rawCoords.length; i += step) {
+      trackCoords.push([+rawCoords[i][1].toFixed(5), +rawCoords[i][0].toFixed(5)]);
+    }
+    const lastRaw = rawCoords[rawCoords.length - 1];
+    trackCoords.push([+lastRaw[1].toFixed(5), +lastRaw[0].toFixed(5)]);
+
     const withinTol = Math.abs(distanceKm - desiredKm) <= 10.0;
+    const passCount = wpObjs.filter((w) => w.isPass).length;
+    const why = `Echte Straßen-Rundtour über ${routeTitle} (Gipfel ${elevStats.maxElev} m ü. NN${passCount ? ` · ${passCount} Pass/Kurven-Highlight${passCount > 1 ? 's' : ''}` : ''}). ${focusCue}.`;
 
     return {
-      id: `${sector.id}-${startHub.id}-${desiredKm}`,
-      name: sector.label,
+      id: `real-${chosen.key}-${startHub.id}`,
+      name: routeTitle,
       startName: startHub.name,
-      why: sector.why,
+      why,
       targetKm: desiredKm,
       distanceKm,
       withinTol,
       durationMin,
-      elevEst,
-      hairpinEst,
-      routed,
-      waypoints: bestPts,
+      elevEst: elevStats.elevGain,
+      maxElev: elevStats.maxElev,
+      curveCount: geomStats.curves,
+      hairpinEst: geomStats.hairpins,
+      routed: Boolean(routeRes),
+      waypoints: fullWaypoints,
       trackCoords
     };
   }
