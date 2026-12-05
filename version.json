@@ -1,5 +1,5 @@
 {
-  "version": "1.1.5",
+  "version": "1.2.0",
   "date": "2026-12-05",
-  "notes": "Doppelten oberen Safe-Area-Rand im iOS-Vollbild-Overlay entfernt"
+  "notes": "Kurvenchronik v1.2.0: Ausführliche Kurvenstatistik (97 RideLink-Touren), Kammscher Kreis, 3D-Bike- & Streckenmodell und Trainingscoach"
 }

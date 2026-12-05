@@ -1,0 +1,960 @@
+/* ==========================================================================
+   Kurvenchronik · Main Application Controller
+   Coordinates dataset, global filters, 6 tabs, charts, 3D views, coach & import
+   ========================================================================== */
+
+(() => {
+  const KC_VERSION = '1.2.0';
+  const DEG = Math.PI / 180;
+
+  const state = {
+    dataset: null,
+    importedRides: [],
+    allRides: [],
+    filteredRides: [],
+    calibrated: true,
+    activeTab: 'overview',
+    monthMetric: 'curves',
+    filters: {
+      region: 'all',
+      month: 'all',
+      type: 'all',
+      rideId: 'all'
+    },
+    m3d: {
+      ride: null,
+      playing: false,
+      manualMode: false,
+      speedMult: 2.5,
+      idxFloat: 0,
+      bikeView: null,
+      trackView: null
+    },
+    lineTrainer: null
+  };
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function showToast(msg) {
+    const c = document.getElementById('kc-toast-container');
+    if (!c) return;
+    const el = document.createElement('div');
+    el.className = 'kc-toast';
+    el.textContent = msg;
+    c.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 320); }, 2800);
+  }
+
+  function getRideMaxLeft(r) { return state.calibrated ? r.maxLeft : r.rawMaxLeft; }
+  function getRideMaxRight(r) { return state.calibrated ? r.maxRight : r.rawMaxRight; }
+  function getRideMaxLean(r) { return Math.max(getRideMaxLeft(r), getRideMaxRight(r)); }
+
+  /* ========================================================================
+     Initialization
+     ======================================================================== */
+  document.addEventListener('DOMContentLoaded', async () => {
+    document.getElementById('kc-version-badge').textContent = 'v' + KC_VERSION;
+    document.getElementById('kc-footer-version').textContent = 'Version ' + KC_VERSION;
+
+    initHeaderControls();
+    initTabs();
+    initFilterListeners();
+    initAnalyticsListeners();
+    init3DListeners();
+    initCoachListeners();
+    initImportListeners();
+
+    // Check URL query param (?tab=model3d / ?tab=coach / ?tab=import)
+    const params = new URLSearchParams(window.location.search);
+    const reqTab = params.get('tab');
+    if (reqTab && ['overview', 'analytics', 'model3d', 'coach', 'archive', 'import'].includes(reqTab)) {
+      switchTab(reqTab);
+    }
+
+    try {
+      const res = await fetch('data/kurven-dataset.json?v=1');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      state.dataset = await res.json();
+      state.importedRides = window.KurvenImport.loadImportedRides();
+      rebuildAllRides();
+      populateFilterOptions();
+      applyFiltersAndRender();
+      startAnimationLoop();
+    } catch (err) {
+      console.error('Fehler beim Laden des Kurven-Datensatzes:', err);
+      document.getElementById('kc-filter-summary').textContent = 'Fehler beim Laden';
+      showToast('Datensatz konnte nicht geladen werden.');
+    }
+  });
+
+  function rebuildAllRides() {
+    const base = (state.dataset && state.dataset.rides) || [];
+    state.allRides = [...state.importedRides, ...base].sort((a, b) => b.ts - a.ts);
+    const off = state.dataset?.meta?.medianStraightOffset ?? -3.1;
+    updateCalibrationLabel(off);
+  }
+
+  function updateCalibrationLabel(offset) {
+    const lbl = document.getElementById('kc-cal-label');
+    if (lbl) {
+      lbl.textContent = state.calibrated
+        ? `Kalibriert (${offset.toFixed(1).replace('.', ',')}°)`
+        : 'Rohdaten (unkalibriert)';
+    }
+  }
+
+  /* ========================================================================
+     Header & Tab Navigation
+     ======================================================================== */
+  function initHeaderControls() {
+    const themeBtn = document.getElementById('kc-theme-toggle');
+    themeBtn?.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('freizeit_board_theme', next); } catch {}
+      document.getElementById('meta-theme-color')?.setAttribute('content', next === 'light' ? '#f2f6f3' : '#070d0b');
+      renderActiveTab();
+    });
+
+    const calBtn = document.getElementById('kc-cal-toggle');
+    calBtn?.addEventListener('click', () => {
+      state.calibrated = !state.calibrated;
+      calBtn.classList.toggle('active', state.calibrated);
+      calBtn.setAttribute('aria-pressed', String(state.calibrated));
+      updateCalibrationLabel(state.dataset?.meta?.medianStraightOffset ?? -3.1);
+      renderActiveTab();
+      showToast(state.calibrated ? 'Auto-Nullpunkt-Kalibrierung aktiv' : 'Zeige unkalibrierte RideLink-Rohdaten');
+    });
+
+    document.getElementById('kc-quick-import-btn')?.addEventListener('click', () => switchTab('import'));
+  }
+
+  function initTabs() {
+    document.querySelectorAll('.kc-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+  }
+
+  function switchTab(tabId) {
+    state.activeTab = tabId;
+    document.querySelectorAll('.kc-tab').forEach((b) => {
+      const on = b.dataset.tab === tabId;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    document.querySelectorAll('.kc-panel').forEach((p) => {
+      const on = p.id === 'panel-' + tabId;
+      p.hidden = !on;
+      p.classList.toggle('active', on);
+    });
+    requestAnimationFrame(() => renderActiveTab());
+  }
+
+  /* ========================================================================
+     Filters
+     ======================================================================== */
+  function populateFilterOptions() {
+    const regions = [...new Set(state.allRides.map((r) => r.regionGroup))].sort();
+    const months = [...new Set(state.allRides.map((r) => r.month))].sort().reverse();
+
+    const regSel = document.getElementById('filter-region');
+    regSel.innerHTML = '<option value="all">Alle Regionen</option>' +
+      regions.map((rg) => `<option value="${escapeHtml(rg)}">${escapeHtml(rg)}</option>`).join('');
+
+    const monthNames = { '01': 'Januar', '02': 'Februar', '03': 'März', '04': 'April', '05': 'Mai', '06': 'Juni', '07': 'Juli', '08': 'August', '09': 'September', '10': 'Oktober', '11': 'November', '12': 'Dezember' };
+    const monSel = document.getElementById('filter-month');
+    monSel.innerHTML = '<option value="all">Gesamte Saison</option>' +
+      months.map((m) => {
+        const [y, mm] = m.split('-');
+        return `<option value="${m}">${monthNames[mm] || mm} ${y}</option>`;
+      }).join('');
+
+    populateRideSelectors();
+  }
+
+  function populateRideSelectors() {
+    const rideSel = document.getElementById('filter-ride');
+    const prevRideVal = rideSel.value;
+    rideSel.innerHTML = '<option value="all">Alle gefilterten Touren</option>' +
+      state.allRides.map((r) => `<option value="${escapeHtml(String(r.id))}">${r.date} · ${escapeHtml(r.title)} (${r.curveCount} Kurven)</option>`).join('');
+    if ([...rideSel.options].some((o) => o.value === prevRideVal)) rideSel.value = prevRideVal;
+
+    const m3dSel = document.getElementById('m3d-ride-select');
+    const cur3d = state.m3d.ride ? String(state.m3d.ride.id) : '';
+    const sortedFor3d = state.allRides.slice().sort((a, b) => b.curvesPer10Km - a.curvesPer10Km);
+    m3dSel.innerHTML = sortedFor3d.map((r) =>
+      `<option value="${escapeHtml(String(r.id))}">${escapeHtml(r.title)} · ${r.date} (${r.curveCount} Kurven · ${r.curvesPer10Km}/10km)</option>`
+    ).join('');
+    if (cur3d && [...m3dSel.options].some((o) => o.value === cur3d)) {
+      m3dSel.value = cur3d;
+    } else if (sortedFor3d.length) {
+      loadRideInto3D(sortedFor3d[0]);
+    }
+  }
+
+  function initFilterListeners() {
+    ['filter-region', 'filter-month', 'filter-type', 'filter-ride'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('change', () => {
+        state.filters.region = document.getElementById('filter-region').value;
+        state.filters.month = document.getElementById('filter-month').value;
+        state.filters.type = document.getElementById('filter-type').value;
+        state.filters.rideId = document.getElementById('filter-ride').value;
+        applyFiltersAndRender();
+      });
+    });
+
+    document.getElementById('filter-reset-btn')?.addEventListener('click', () => {
+      document.getElementById('filter-region').value = 'all';
+      document.getElementById('filter-month').value = 'all';
+      document.getElementById('filter-type').value = 'all';
+      document.getElementById('filter-ride').value = 'all';
+      state.filters = { region: 'all', month: 'all', type: 'all', rideId: 'all' };
+      applyFiltersAndRender();
+    });
+  }
+
+  function applyFiltersAndRender() {
+    const f = state.filters;
+    state.filteredRides = state.allRides.filter((r) => {
+      if (f.rideId !== 'all' && String(r.id) !== f.rideId) return false;
+      if (f.region !== 'all' && r.regionGroup !== f.region) return false;
+      if (f.month !== 'all' && r.month !== f.month) return false;
+      if (f.type !== 'all' && r.rideType !== f.type) return false;
+      return true;
+    });
+
+    const isFiltered = f.region !== 'all' || f.month !== 'all' || f.type !== 'all' || f.rideId !== 'all';
+    document.getElementById('filter-reset-btn').hidden = !isFiltered;
+
+    const totalKm = state.filteredRides.reduce((s, r) => s + r.distanceKm, 0);
+    const totalCurves = state.filteredRides.reduce((s, r) => s + r.curveCount, 0);
+    document.getElementById('kc-filter-summary').textContent =
+      `${state.filteredRides.length} Touren · ${Math.round(totalKm).toLocaleString('de-DE')} km · ${totalCurves.toLocaleString('de-DE')} Kurven`;
+
+    if (f.rideId !== 'all' && state.filteredRides.length === 1) {
+      loadRideInto3D(state.filteredRides[0]);
+    }
+
+    renderActiveTab();
+  }
+
+  function renderActiveTab() {
+    if (!state.dataset) return;
+    if (state.activeTab === 'overview') renderOverview();
+    else if (state.activeTab === 'analytics') renderAnalytics();
+    else if (state.activeTab === 'model3d') render3DTelemetryStrip();
+    else if (state.activeTab === 'coach') renderCoach();
+    else if (state.activeTab === 'archive') renderArchive();
+    else if (state.activeTab === 'import') renderImportedList();
+  }
+
+  /* ========================================================================
+     TAB 1: OVERVIEW
+     ======================================================================== */
+  function renderOverview() {
+    const rides = state.filteredRides;
+    const totalKm = rides.reduce((s, r) => s + r.distanceKm, 0);
+    const totalMin = rides.reduce((s, r) => s + r.durationMin, 0);
+    const totalCurves = rides.reduce((s, r) => s + r.curveCount, 0);
+    const totalLeft = rides.reduce((s, r) => s + r.leftCount, 0);
+    const totalRight = rides.reduce((s, r) => s + r.rightCount, 0);
+    const totalElev = rides.reduce((s, r) => s + r.elevGainM, 0);
+    const maxElev = rides.length ? Math.max(...rides.map((r) => r.elevMaxM)) : 0;
+    const maxL = rides.length ? Math.max(...rides.map(getRideMaxLeft)) : 0;
+    const maxR = rides.length ? Math.max(...rides.map(getRideMaxRight)) : 0;
+    const avgFlow = rides.length ? Math.round(rides.reduce((s, r) => s + r.flowScore, 0) / rides.length) : 0;
+    const avgSmooth = rides.length ? Math.round(rides.reduce((s, r) => s + r.smoothnessScore, 0) / rides.length) : 0;
+    const avgDensity = totalKm >= 1 ? ((totalCurves / totalKm) * 10).toFixed(1) : '0.0';
+
+    // 6 Hero KPIs
+    document.getElementById('kc-kpi-grid').innerHTML = `
+      <div class="kc-kpi" style="--kpi-accent:#f5b82e">
+        <span class="kc-kpi-label">🛣️ Gesamtdistanz</span>
+        <span class="kc-kpi-val">${Math.round(totalKm).toLocaleString('de-DE')} km</span>
+        <span class="kc-kpi-sub">${rides.length} Touren · ${(totalMin / 60).toFixed(1)} Std.</span>
+      </div>
+      <div class="kc-kpi" style="--kpi-accent:#10b981">
+        <span class="kc-kpi-label">🔄 Erkannte Kurven</span>
+        <span class="kc-kpi-val">${totalCurves.toLocaleString('de-DE')}</span>
+        <span class="kc-kpi-sub">L ${totalLeft.toLocaleString('de-DE')} · R ${totalRight.toLocaleString('de-DE')}</span>
+      </div>
+      <div class="kc-kpi" style="--kpi-accent:#fb7185">
+        <span class="kc-kpi-label">📐 Max. Schräglage</span>
+        <span class="kc-kpi-val">${Math.max(maxL, maxR).toFixed(1)}°</span>
+        <span class="kc-kpi-sub">Links ${maxL.toFixed(1)}° · Rechts ${maxR.toFixed(1)}°</span>
+      </div>
+      <div class="kc-kpi" style="--kpi-accent:#38bdf8">
+        <span class="kc-kpi-label">⚡ Kurvendichte</span>
+        <span class="kc-kpi-val">${avgDensity}</span>
+        <span class="kc-kpi-sub">Kurven pro 10 km</span>
+      </div>
+      <div class="kc-kpi" style="--kpi-accent:#10b981">
+        <span class="kc-kpi-label">🌊 Flow &amp; Ruhe</span>
+        <span class="kc-kpi-val">${avgFlow} / 100</span>
+        <span class="kc-kpi-sub">Smoothness Ø ${avgSmooth}/100</span>
+      </div>
+      <div class="kc-kpi" style="--kpi-accent:#fb923c">
+        <span class="kc-kpi-label">⛰️ Höhenmeter</span>
+        <span class="kc-kpi-val">${totalElev.toLocaleString('de-DE')} m</span>
+        <span class="kc-kpi-sub">Gipfel max. ${maxElev.toLocaleString('de-DE')} m</span>
+      </div>
+    `;
+
+    // Symmetry Visual
+    const avgP95L = rides.length ? rides.reduce((s, r) => s + r.p95Left, 0) / rides.length : 0;
+    const avgP95R = rides.length ? rides.reduce((s, r) => s + r.p95Right, 0) / rides.length : 0;
+    const diffP95 = +(avgP95L - avgP95R).toFixed(1);
+    const symChip = document.getElementById('sym-status-chip');
+    symChip.textContent = Math.abs(diffP95) < 1.5 ? `Ausgewogen (Δ ${Math.abs(diffP95)}°)` : `Δ ${Math.abs(diffP95)}° (${diffP95 > 0 ? 'Links stärker' : 'Rechts stärker'})`;
+    symChip.className = 'kc-chip ' + (Math.abs(diffP95) < 1.5 ? 'good' : 'warn');
+
+    const totalLR = Math.max(1, totalLeft + totalRight);
+    document.getElementById('sym-visual-wrap').innerHTML = `
+      <div class="sym-row">
+        <div class="sym-row-head">
+          <span class="left-val">◀ Links P95: ${avgP95L.toFixed(1)}°</span>
+          <span>Regelmäßige Schräglage (95. Perzentil)</span>
+          <span class="right-val">Rechts P95: ${avgP95R.toFixed(1)}° ▶</span>
+        </div>
+        <div class="sym-bar-dual">
+          <div class="sym-bar-left-track"><div class="sym-fill-left" style="width:${Math.min(100, (avgP95L / 38) * 100)}%"></div></div>
+          <div class="sym-center-line"></div>
+          <div class="sym-bar-right-track"><div class="sym-fill-right" style="width:${Math.min(100, (avgP95R / 38) * 100)}%"></div></div>
+        </div>
+      </div>
+      <div class="sym-row">
+        <div class="sym-row-head">
+          <span class="left-val">◀ Links Max: ${maxL.toFixed(1)}°</span>
+          <span>Spitzen-Schräglage</span>
+          <span class="right-val">Rechts Max: ${maxR.toFixed(1)}° ▶</span>
+        </div>
+        <div class="sym-bar-dual">
+          <div class="sym-bar-left-track"><div class="sym-fill-left" style="width:${Math.min(100, (maxL / 45) * 100)}%"></div></div>
+          <div class="sym-center-line"></div>
+          <div class="sym-bar-right-track"><div class="sym-fill-right" style="width:${Math.min(100, (maxR / 45) * 100)}%"></div></div>
+        </div>
+      </div>
+      <div class="sym-row">
+        <div class="sym-row-head">
+          <span class="left-val">◀ ${Math.round((totalLeft / totalLR) * 100)}% (${totalLeft})</span>
+          <span>Kurvenanzahl-Split</span>
+          <span class="right-val">(${totalRight}) ${Math.round((totalRight / totalLR) * 100)}% ▶</span>
+        </div>
+        <div class="sym-bar-dual">
+          <div class="sym-bar-left-track"><div class="sym-fill-left" style="width:${(totalLeft / totalLR) * 100}%"></div></div>
+          <div class="sym-center-line"></div>
+          <div class="sym-bar-right-track"><div class="sym-fill-right" style="width:${(totalRight / totalLR) * 100}%"></div></div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('sym-insight-box').innerHTML = state.calibrated
+      ? `<strong>Auto-Nullpunkt aktiv:</strong> Der konstante RideLink-Montagewinkel (Ø ${state.dataset.meta.medianStraightOffset}°) ist herausgerechnet. So siehst du deine echte körperliche Links-/Rechts-Symmetrie.`
+      : `<strong>Rohdaten-Modus:</strong> Zeigt unkalibrierte RideLink-Werte inkl. ~${state.dataset.meta.medianStraightOffset}° Sensor-Montagewinkel auf Geraden.`;
+
+    // Lean Histogram
+    const sumHist = new Array(18).fill(0);
+    rides.forEach((r) => { (r.leanHist || []).forEach((v, i) => { sumHist[i] += v; }); });
+    window.KurvenCharts.drawLeanHistogram(document.getElementById('chart-lean-hist'), sumHist, state.dataset.meta.histEdges);
+
+    // Monthly Progression
+    const monthMap = {};
+    rides.forEach((r) => {
+      if (!monthMap[r.month]) monthMap[r.month] = { month: r.month, km: 0, curves: 0, flowSum: 0, n: 0 };
+      monthMap[r.month].km += r.distanceKm;
+      monthMap[r.month].curves += r.curveCount;
+      monthMap[r.month].flowSum += r.flowScore;
+      monthMap[r.month].n++;
+    });
+    const months = Object.values(monthMap).sort((a, b) => a.month.localeCompare(b.month)).map((m) => ({ ...m, avgFlow: m.flowSum / m.n }));
+    window.KurvenCharts.drawMonthlyChart(document.getElementById('chart-monthly'), months, state.monthMetric);
+
+    // Curve Types Breakdown
+    const hairpins = rides.reduce((s, r) => s + r.hairpinCount, 0);
+    const tight = rides.reduce((s, r) => s + r.tightCount, 0);
+    const flowing = rides.reduce((s, r) => s + r.flowingCount, 0);
+    const fast = rides.reduce((s, r) => s + r.fastCount, 0);
+    const cTot = Math.max(1, hairpins + tight + flowing + fast);
+    document.getElementById('curve-types-wrap').innerHTML = `
+      <div class="ctype-box"><span class="ctype-name">🏔️ Spitzkehren</span><span class="ctype-num">${hairpins}</span><span class="ctype-sub">&lt;40 km/h · ${Math.round((hairpins / cTot) * 100)}%</span></div>
+      <div class="ctype-box"><span class="ctype-name">🔁 Eng</span><span class="ctype-num">${tight}</span><span class="ctype-sub">40–65 · ${Math.round((tight / cTot) * 100)}%</span></div>
+      <div class="ctype-box"><span class="ctype-name">🌊 Flüssig</span><span class="ctype-num">${flowing}</span><span class="ctype-sub">65–95 · ${Math.round((flowing / cTot) * 100)}%</span></div>
+      <div class="ctype-box"><span class="ctype-name">🚀 Schnell</span><span class="ctype-num">${fast}</span><span class="ctype-sub">&gt;95 · ${Math.round((fast / cTot) * 100)}%</span></div>
+    `;
+
+    // Regions Breakdown
+    const regMap = {};
+    rides.forEach((r) => {
+      if (!regMap[r.regionGroup]) regMap[r.regionGroup] = { name: r.regionGroup, km: 0, curves: 0, n: 0 };
+      regMap[r.regionGroup].km += r.distanceKm;
+      regMap[r.regionGroup].curves += r.curveCount;
+      regMap[r.regionGroup].n++;
+    });
+    const regList = Object.values(regMap).map((x) => ({ ...x, density: x.km >= 1 ? (x.curves / x.km) * 10 : 0 })).sort((a, b) => b.density - a.density);
+    const maxDens = Math.max(1, ...regList.map((x) => x.density));
+    document.getElementById('regions-breakdown').innerHTML = regList.map((rg) => `
+      <div class="reg-row">
+        <span>${escapeHtml(rg.name)}</span>
+        <div class="reg-bar-bg"><div class="reg-bar-fill" style="width:${(rg.density / maxDens) * 100}%"></div></div>
+        <span class="reg-val">${rg.density.toFixed(1)} /10km</span>
+      </div>
+    `).join('');
+  }
+
+  /* ========================================================================
+     TAB 2: DEEP ANALYTICS
+     ======================================================================== */
+  function initAnalyticsListeners() {
+    document.querySelectorAll('#month-metric-seg button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#month-metric-seg button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.monthMetric = btn.dataset.metric;
+        renderOverview();
+      });
+    });
+
+    document.getElementById('top-rides-sort')?.addEventListener('change', renderTopRidesList);
+  }
+
+  function renderAnalytics() {
+    const rides = state.filteredRides;
+    // Draw G-G Circle & Speed-Lean Heatmap from global dataset
+    window.KurvenCharts.drawGGCircle(document.getElementById('chart-gg-circle'), state.dataset.globalGG);
+    window.KurvenCharts.drawSpeedLeanChart(document.getElementById('chart-speed-lean'), state.dataset.globalSpeedLean);
+
+    const maxBrake = rides.length ? Math.max(...rides.map((r) => r.maxBrakeG)) : 0;
+    const maxAccel = rides.length ? Math.max(...rides.map((r) => r.maxAccelG)) : 0;
+    const maxLat = rides.length ? Math.max(...rides.map((r) => r.maxLatG)) : 0;
+    const trailTotal = rides.reduce((s, r) => s + r.trailBrakeCount, 0);
+    const curveTotal = Math.max(1, rides.reduce((s, r) => s + r.curveCount, 0));
+
+    document.getElementById('gg-max-chip').textContent = `Peak ${Math.max(maxLat, maxBrake).toFixed(2)} G`;
+    document.getElementById('gg-stats-row').innerHTML = `
+      <div class="gg-stat-pill"><span>Max. Bremsen</span><strong>−${maxBrake.toFixed(2)} G</strong></div>
+      <div class="gg-stat-pill"><span>Max. Gas</span><strong>+${maxAccel.toFixed(2)} G</strong></div>
+      <div class="gg-stat-pill"><span>Max. Seitenkraft</span><strong>${maxLat.toFixed(2)} G</strong></div>
+      <div class="gg-stat-pill"><span>Trail-Braking</span><strong>${Math.round((trailTotal / curveTotal) * 100)}%</strong></div>
+    `;
+
+    renderTopRidesList();
+    renderSignatureCurves();
+  }
+
+  function renderTopRidesList() {
+    const sortBy = document.getElementById('top-rides-sort')?.value || 'curvesPer10Km';
+    const sorted = state.filteredRides.slice().sort((a, b) => {
+      if (sortBy === 'maxLean') return getRideMaxLean(b) - getRideMaxLean(a);
+      return (b[sortBy] || 0) - (a[sortBy] || 0);
+    }).slice(0, 15);
+
+    const wrap = document.getElementById('top-rides-list');
+    wrap.innerHTML = sorted.map((r, i) => {
+      let metric = '';
+      if (sortBy === 'curvesPer10Km') metric = `${r.curvesPer10Km} / 10 km`;
+      else if (sortBy === 'curveCount') metric = `${r.curveCount} Kurven`;
+      else if (sortBy === 'maxLean') metric = `${getRideMaxLean(r).toFixed(1)}°`;
+      else if (sortBy === 'flowScore') metric = `Flow ${r.flowScore}`;
+      else if (sortBy === 'elevGainM') metric = `${r.elevGainM} hm`;
+      else metric = `${r.distanceKm} km`;
+
+      return `
+        <div class="rank-item" data-open-3d="${escapeHtml(String(r.id))}">
+          <div class="rank-left">
+            <span class="rank-num">${i + 1}</span>
+            <div style="min-width:0">
+              <div class="rank-title">${escapeHtml(r.title)}</div>
+              <div class="rank-meta">${r.date} · ${escapeHtml(r.regionGroup)} · ${r.distanceKm} km · ${r.elevGainM} hm</div>
+            </div>
+          </div>
+          <div class="rank-right">
+            <div class="rank-metric">${metric}</div>
+            <div class="rank-sub">L ${getRideMaxLeft(r)}° / R ${getRideMaxRight(r)}°</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    wrap.querySelectorAll('[data-open-3d]').forEach((el) => {
+      el.addEventListener('click', () => openRideIn3D(el.dataset.open3d));
+    });
+  }
+
+  function renderSignatureCurves() {
+    const allowedIds = new Set(state.filteredRides.map((r) => String(r.id)));
+    const curves = (state.dataset.signatureCurves || []).filter((c) => allowedIds.has(String(c.rideId))).slice(0, 20);
+    const wrap = document.getElementById('signature-curves-list');
+    if (!curves.length) {
+      wrap.innerHTML = '<div class="kc-note-box">Keine Signature-Kurven im aktuellen Filter.</div>';
+      return;
+    }
+    wrap.innerHTML = curves.map((c, i) => `
+      <div class="rank-item" data-jump-ride="${escapeHtml(String(c.rideId))}" data-jump-idx="${c.trackIdx}">
+        <div class="rank-left">
+          <span class="rank-num">${i + 1}</span>
+          <div style="min-width:0">
+            <div class="rank-title">${c.dir === 'L' ? '◀ Links' : '▶ Rechts'} · ${escapeHtml(c.rideTitle)}</div>
+            <div class="rank-meta">${c.date} · ${c.elev} m ü. NN · Brems-G −${c.entryBrakeG} · Exit +${c.exitAccelG}G</div>
+          </div>
+        </div>
+        <div class="rank-right">
+          <div class="rank-metric">${c.peakLean}°</div>
+          <div class="rank-sub">${c.apexSpeed} km/h</div>
+        </div>
+      </div>
+    `).join('');
+
+    wrap.querySelectorAll('[data-jump-ride]').forEach((el) => {
+      el.addEventListener('click', () => openRideIn3D(el.dataset.jumpRide, Number(el.dataset.jumpIdx || 0)));
+    });
+  }
+
+  /* ========================================================================
+     TAB 3: 3D MODEL & REPLAY
+     ======================================================================== */
+  function init3DListeners() {
+    state.m3d.bikeView = new window.Kurven3D.Bike3DView(document.getElementById('canvas-3d-bike'));
+    state.m3d.trackView = new window.Kurven3D.Track3DView(document.getElementById('canvas-3d-track'));
+
+    document.getElementById('m3d-ride-select')?.addEventListener('change', (e) => {
+      const r = state.allRides.find((x) => String(x.id) === e.target.value);
+      if (r) loadRideInto3D(r);
+    });
+
+    const playBtn = document.getElementById('m3d-play-btn');
+    playBtn?.addEventListener('click', () => {
+      state.m3d.manualMode = false;
+      document.getElementById('m3d-manual-toggle')?.classList.remove('active');
+      state.m3d.playing = !state.m3d.playing;
+      playBtn.textContent = state.m3d.playing ? '⏸ Pause' : '▶ Replay starten';
+    });
+
+    document.querySelectorAll('#m3d-speed-seg button').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#m3d-speed-seg button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        state.m3d.speedMult = parseFloat(b.dataset.spd) || 2.5;
+      });
+    });
+
+    document.querySelectorAll('#m3d-color-seg button').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#m3d-color-seg button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        state.m3d.trackView.colorMode = b.dataset.mode;
+      });
+    });
+
+    document.getElementById('m3d-orbit-btn')?.addEventListener('click', (e) => {
+      state.m3d.trackView.autoOrbit = !state.m3d.trackView.autoOrbit;
+      e.currentTarget.classList.toggle('active', state.m3d.trackView.autoOrbit);
+    });
+
+    document.getElementById('m3d-reset-cam')?.addEventListener('click', () => {
+      state.m3d.trackView.resetCamera();
+    });
+
+    const manualBtn = document.getElementById('m3d-manual-toggle');
+    manualBtn?.addEventListener('click', () => {
+      state.m3d.manualMode = !state.m3d.manualMode;
+      if (state.m3d.manualMode) {
+        state.m3d.playing = false;
+        playBtn.textContent = '▶ Replay starten';
+      }
+      manualBtn.classList.toggle('active', state.m3d.manualMode);
+      manualBtn.setAttribute('aria-pressed', String(state.m3d.manualMode));
+    });
+
+    // Manual simulator sliders
+    ['sim-lean-slider', 'sim-speed-slider', 'sim-accx-slider'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', () => {
+        state.m3d.manualMode = true;
+        state.m3d.playing = false;
+        playBtn.textContent = '▶ Replay starten';
+        manualBtn.classList.add('active');
+        updateManualBikeFromSliders();
+      });
+    });
+
+    // Track scrubber
+    document.getElementById('m3d-scrubber')?.addEventListener('input', (e) => {
+      if (!state.m3d.ride) return;
+      state.m3d.manualMode = false;
+      manualBtn.classList.remove('active');
+      state.m3d.idxFloat = Number(e.target.value);
+      sync3DFromTrackIndex(Math.round(state.m3d.idxFloat));
+    });
+
+    // Click on telemetry strip jumps to index
+    document.getElementById('chart-3d-telemetry')?.addEventListener('click', (e) => {
+      if (!state.m3d.ride || !state.m3d.ride.track.length) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - 42) / Math.max(1, rect.width - 56)));
+      const idx = Math.round(frac * (state.m3d.ride.track.length - 1));
+      state.m3d.manualMode = false;
+      state.m3d.idxFloat = idx;
+      sync3DFromTrackIndex(idx);
+    });
+  }
+
+  function openRideIn3D(rideId, jumpIdx = 0) {
+    const r = state.allRides.find((x) => String(x.id) === String(rideId));
+    if (!r) return;
+    loadRideInto3D(r, jumpIdx);
+    switchTab('model3d');
+    showToast(`3D-Modell geladen: ${r.title}`);
+  }
+
+  function loadRideInto3D(ride, jumpIdx = 0) {
+    state.m3d.ride = ride;
+    state.m3d.idxFloat = jumpIdx;
+    state.m3d.manualMode = false;
+    state.m3d.trackView.setRide(ride);
+
+    const sel = document.getElementById('m3d-ride-select');
+    if (sel) sel.value = String(ride.id);
+
+    const scrubber = document.getElementById('m3d-scrubber');
+    if (scrubber) {
+      scrubber.max = Math.max(1, (ride.track?.length || 1) - 1);
+      scrubber.value = String(jumpIdx);
+    }
+
+    document.getElementById('m3d-tour-meta').textContent =
+      `${ride.distanceKm} km · ${ride.curveCount} Kurven · ${ride.elevGainM} hm · Flow ${ride.flowScore}`;
+
+    const jumps = document.getElementById('m3d-curve-jumps');
+    jumps.innerHTML = (ride.topCurves || []).map((tc, i) => `
+      <button type="button" class="m3d-jump-btn" data-idx="${tc.trackIdx}">
+        🔥 Kurve #${i + 1}: ${tc.dir === 'L' ? 'Links' : 'Rechts'} ${tc.peakLean}° @ ${tc.apexSpeed} km/h
+      </button>
+    `).join('');
+    jumps.querySelectorAll('.m3d-jump-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.m3d.manualMode = false;
+        state.m3d.idxFloat = Number(btn.dataset.idx);
+        sync3DFromTrackIndex(Number(btn.dataset.idx));
+      });
+    });
+
+    sync3DFromTrackIndex(jumpIdx);
+  }
+
+  function updateManualBikeFromSliders() {
+    const lean = parseFloat(document.getElementById('sim-lean-slider').value);
+    const spd = parseFloat(document.getElementById('sim-speed-slider').value);
+    const accX = parseFloat(document.getElementById('sim-accx-slider').value);
+    applyBikePhysics(lean, spd, accX, null, null);
+  }
+
+  function sync3DFromTrackIndex(idx) {
+    const ride = state.m3d.ride;
+    if (!ride || !ride.track || !ride.track.length) return;
+    const clamped = Math.max(0, Math.min(ride.track.length - 1, idx));
+    const pt = ride.track[clamped]; // [lat, lon, elev, spd, lean, accX]
+    state.m3d.trackView.activeIdx = clamped;
+
+    const scrubber = document.getElementById('m3d-scrubber');
+    if (scrubber) scrubber.value = String(clamped);
+
+    document.getElementById('sim-lean-slider').value = String(pt[4]);
+    document.getElementById('sim-speed-slider').value = String(Math.max(20, Math.min(160, pt[3])));
+    document.getElementById('sim-accx-slider').value = String(pt[5]);
+
+    const pct = Math.round((clamped / Math.max(1, ride.track.length - 1)) * 100);
+    applyBikePhysics(pt[4], pt[3], pt[5], pt[2], pct);
+    render3DTelemetryStrip();
+  }
+
+  function applyBikePhysics(lean, spd, accX, elev, pct) {
+    state.m3d.bikeView.setState(lean, spd, accX);
+    const latG = Math.tan(Math.max(-48, Math.min(48, lean)) * DEG);
+    const totalG = Math.hypot(latG, accX);
+    const vms = spd / 3.6;
+    const radius = Math.abs(latG) > 0.03 ? Math.round((vms * vms) / (9.81 * Math.abs(latG))) : null;
+    const dryRes = Math.max(0, Math.round((1 - totalG / 0.95) * 100));
+    const wetRes = Math.max(0, Math.round((1 - totalG / 0.55) * 100));
+
+    document.getElementById('sim-lean-val').textContent = `${lean > 0 ? '+' : ''}${lean.toFixed(1)}°`;
+    document.getElementById('sim-speed-val').textContent = `${Math.round(spd)} km/h`;
+    document.getElementById('sim-accx-val').textContent = `${accX > 0 ? '+' : ''}${accX.toFixed(2)} G`;
+
+    document.getElementById('hud-lean').textContent = `${lean < -0.5 ? 'L ' : lean > 0.5 ? 'R ' : ''}${Math.abs(lean).toFixed(1)}°`;
+    document.getElementById('hud-speed').textContent = `${Math.round(spd)} km/h`;
+    document.getElementById('hud-latg').textContent = `${Math.abs(latG).toFixed(2)} G`;
+    document.getElementById('hud-radius').textContent = radius ? `${radius} m` : '∞ m';
+    document.getElementById('hud-grip-dry').textContent = `${dryRes}%`;
+    document.getElementById('hud-grip-wet').textContent = `${wetRes}%`;
+
+    if (elev !== null) document.getElementById('hud-elev').textContent = `${elev} m`;
+    document.getElementById('hud-accx').textContent = `${accX > 0 ? '+' : ''}${accX.toFixed(2)} G`;
+    if (pct !== null) document.getElementById('hud-progress').textContent = `${pct}%`;
+  }
+
+  function render3DTelemetryStrip() {
+    if (!state.m3d.ride) return;
+    window.KurvenCharts.drawTourTelemetryStrip(
+      document.getElementById('chart-3d-telemetry'),
+      state.m3d.ride.track,
+      Math.round(state.m3d.idxFloat)
+    );
+  }
+
+  /* ========================================================================
+     TAB 4: TRAINING COACH
+     ======================================================================== */
+  function initCoachListeners() {
+    state.lineTrainer = new window.KurvenCoach.LineTrainer(document.getElementById('canvas-coach-line'));
+
+    document.querySelectorAll('#coach-line-dir button').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#coach-line-dir button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        state.lineTrainer.dir = b.dataset.dir;
+        document.getElementById('coach-line-tip').textContent = state.lineTrainer.getTip();
+      });
+    });
+
+    document.querySelectorAll('#coach-line-mode button').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#coach-line-mode button').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
+        state.lineTrainer.mode = b.dataset.line;
+        document.getElementById('coach-line-tip').textContent = state.lineTrainer.getTip();
+      });
+    });
+
+    ['briefing-scenario', 'briefing-focus'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('change', updateBriefing);
+    });
+  }
+
+  let latestCoachEval = null;
+
+  function renderCoach() {
+    latestCoachEval = window.KurvenCoach.evaluateRider(state.filteredRides, state.calibrated);
+    document.getElementById('coach-overall-badge').textContent = `Gesamt-Index ${latestCoachEval.overall} / 100`;
+
+    window.KurvenCharts.drawCoachRadar(document.getElementById('chart-coach-radar'), latestCoachEval.dims);
+
+    document.getElementById('coach-dimension-pills').innerHTML = latestCoachEval.dims.map((d) => `
+      <div class="coach-dim-pill"><span>${escapeHtml(d.label)}</span><strong>${d.score}</strong></div>
+    `).join('');
+
+    document.getElementById('coach-findings-list').innerHTML = latestCoachEval.findings.map((f) => `
+      <div class="finding-card ${f.type}">
+        <div class="finding-head">
+          <span class="finding-title">${escapeHtml(f.title)}</span>
+          <span class="finding-metric">${escapeHtml(f.metric)}</span>
+        </div>
+        <p class="finding-body">${escapeHtml(f.body)}</p>
+      </div>
+    `).join('');
+
+    document.getElementById('coach-line-tip').textContent = state.lineTrainer.getTip();
+    updateBriefing();
+    renderDrills();
+  }
+
+  function updateBriefing() {
+    if (!latestCoachEval) return;
+    const scenario = document.getElementById('briefing-scenario')?.value || 'hausrunde';
+    const focus = document.getElementById('briefing-focus')?.value || 'auto';
+    document.getElementById('briefing-output').innerHTML = window.KurvenCoach.buildBriefing(latestCoachEval, scenario, focus);
+  }
+
+  function renderDrills() {
+    const done = window.KurvenCoach.loadDoneDrills();
+    const drills = window.KurvenCoach.DRILLS;
+    document.getElementById('coach-drills-progress').textContent = `${done.size} / ${drills.length} erledigt`;
+
+    const grid = document.getElementById('coach-drills-grid');
+    grid.innerHTML = drills.map((d) => {
+      const isDone = done.has(d.id);
+      return `
+        <div class="drill-card ${isDone ? 'done' : ''}" data-drill-id="${d.id}" role="button" tabindex="0">
+          <div class="drill-top">
+            <span class="drill-week">${escapeHtml(d.week)}</span>
+            <span class="drill-check">${isDone ? '✓' : ''}</span>
+          </div>
+          <div class="drill-title">${escapeHtml(d.title)}</div>
+          <p class="drill-desc">${escapeHtml(d.desc)}</p>
+          <span class="drill-kpi">${escapeHtml(d.kpi)}</span>
+        </div>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('.drill-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const id = card.dataset.drillId;
+        const set = window.KurvenCoach.loadDoneDrills();
+        if (set.has(id)) set.delete(id); else set.add(id);
+        window.KurvenCoach.saveDoneDrills(set);
+        renderDrills();
+      });
+    });
+  }
+
+  /* ========================================================================
+     TAB 5: ARCHIVE
+     ======================================================================== */
+  document.addEventListener('input', (e) => {
+    if (e.target && e.target.id === 'archive-search') renderArchive();
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target && e.target.id === 'archive-sort') renderArchive();
+  });
+
+  function renderArchive() {
+    const q = (document.getElementById('archive-search')?.value || '').trim().toLowerCase();
+    const sortBy = document.getElementById('archive-sort')?.value || 'ts';
+
+    const list = state.filteredRides.filter((r) => {
+      if (!q) return true;
+      return (r.title + ' ' + r.region + ' ' + r.regionGroup + ' ' + r.country + ' ' + r.date).toLowerCase().includes(q);
+    }).sort((a, b) => {
+      if (sortBy === 'maxLean') return getRideMaxLean(b) - getRideMaxLean(a);
+      return (b[sortBy] || 0) - (a[sortBy] || 0);
+    });
+
+    const tbody = document.getElementById('archive-tbody');
+    tbody.innerHTML = list.map((r) => `
+      <tr>
+        <td>
+          <div class="tbl-tour-title">${escapeHtml(r.title)} ${r.imported ? '<span class="tbl-pill">Import</span>' : ''}</div>
+          <div class="tbl-tour-date">${r.date} · ${r.time} Uhr</div>
+        </td>
+        <td><span class="tbl-pill">${escapeHtml(r.regionGroup)}</span> <span class="tbl-pill">${escapeHtml(r.rideType)}</span></td>
+        <td style="font-family:var(--font-mono)">${r.distanceKm} km</td>
+        <td style="font-family:var(--font-mono)">${r.elevGainM} m</td>
+        <td style="font-family:var(--font-mono)"><strong>${r.curveCount}</strong> <span style="color:var(--text-muted)">(${r.leftCount}L/${r.rightCount}R)</span></td>
+        <td style="font-family:var(--font-mono)">L ${getRideMaxLeft(r)}° · R ${getRideMaxRight(r)}°</td>
+        <td style="font-family:var(--font-mono);color:var(--accent-emerald);font-weight:700">${r.flowScore}</td>
+        <td><button type="button" class="tbl-action-btn" data-open-3d="${escapeHtml(String(r.id))}">3D öffnen</button></td>
+      </tr>
+    `).join('');
+
+    tbody.querySelectorAll('[data-open-3d]').forEach((btn) => {
+      btn.addEventListener('click', () => openRideIn3D(btn.dataset.open3d));
+    });
+  }
+
+  /* ========================================================================
+     TAB 6: IMPORT
+     ======================================================================== */
+  function initImportListeners() {
+    const dropzone = document.getElementById('kc-dropzone');
+    const fileInput = document.getElementById('kc-file-input');
+
+    dropzone?.addEventListener('click', () => fileInput?.click());
+    dropzone?.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone?.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone?.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer?.files?.length) handleImportFiles(e.dataTransfer.files);
+    });
+    fileInput?.addEventListener('change', (e) => {
+      if (e.target.files?.length) handleImportFiles(e.target.files);
+      fileInput.value = '';
+    });
+
+    document.getElementById('clear-imported-btn')?.addEventListener('click', () => {
+      state.importedRides = [];
+      window.KurvenImport.saveImportedRides([]);
+      rebuildAllRides();
+      populateFilterOptions();
+      applyFiltersAndRender();
+      showToast('Alle lokal importierten Touren entfernt.');
+    });
+  }
+
+  async function handleImportFiles(files) {
+    const log = document.getElementById('import-status-log');
+    const results = await window.KurvenImport.importFiles(files);
+    let added = 0;
+
+    results.forEach((res) => {
+      const item = document.createElement('div');
+      item.className = 'import-log-item' + (res.ok ? '' : ' err');
+      if (res.ok) {
+        state.importedRides.unshift(res.ride);
+        added++;
+        item.textContent = `✓ ${res.filename}: ${res.ride.title} (${res.ride.distanceKm} km, ${res.ride.curveCount} Kurven, Max ${Math.max(res.ride.maxLeft, res.ride.maxRight)}°)`;
+      } else {
+        item.textContent = `✕ ${res.filename}: ${res.error}`;
+      }
+      log.prepend(item);
+    });
+
+    if (added > 0) {
+      window.KurvenImport.saveImportedRides(state.importedRides);
+      rebuildAllRides();
+      populateFilterOptions();
+      applyFiltersAndRender();
+      showToast(`${added} Tour(en) erfolgreich in die Kurvenchronik importiert!`);
+    }
+  }
+
+  function renderImportedList() {
+    const wrap = document.getElementById('imported-rides-list');
+    const clearBtn = document.getElementById('clear-imported-btn');
+    clearBtn.hidden = state.importedRides.length === 0;
+
+    if (!state.importedRides.length) {
+      wrap.innerHTML = '<div class="kc-note-box">Noch keine eigenen Touren importiert. Alle 97 RideLink-2026 Fahrten sind bereits vollständig integriert.</div>';
+      return;
+    }
+
+    wrap.innerHTML = state.importedRides.map((r) => `
+      <div class="rank-item" data-open-3d="${escapeHtml(String(r.id))}">
+        <div class="rank-left">
+          <span class="rank-num">★</span>
+          <div>
+            <div class="rank-title">${escapeHtml(r.title)}</div>
+            <div class="rank-meta">${r.date} · ${r.distanceKm} km · ${r.curveCount} Kurven</div>
+          </div>
+        </div>
+        <div class="rank-right">
+          <div class="rank-metric">${getRideMaxLean(r)}°</div>
+          <div class="rank-sub">3D öffnen</div>
+        </div>
+      </div>
+    `).join('');
+
+    wrap.querySelectorAll('[data-open-3d]').forEach((el) => {
+      el.addEventListener('click', () => openRideIn3D(el.dataset.open3d));
+    });
+  }
+
+  /* ========================================================================
+     60 FPS Animation Loop (only renders active animated tabs)
+     ======================================================================== */
+  let lastTime = performance.now();
+  function startAnimationLoop() {
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (state.activeTab === 'model3d') {
+        if (state.m3d.playing && state.m3d.ride && state.m3d.ride.track.length > 1) {
+          const maxI = state.m3d.ride.track.length - 1;
+          state.m3d.idxFloat += dt * 4.5 * state.m3d.speedMult;
+          if (state.m3d.idxFloat >= maxI) state.m3d.idxFloat = 0;
+          sync3DFromTrackIndex(Math.round(state.m3d.idxFloat));
+        }
+        state.m3d.bikeView?.render(dt);
+        state.m3d.trackView?.render(dt);
+      } else if (state.activeTab === 'coach') {
+        state.lineTrainer?.render(dt);
+      }
+
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('resize', () => renderActiveTab());
+})();

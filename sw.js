@@ -1,4 +1,4 @@
-const CACHE_NAME = 'freizeit-dashboard-v1.1.5';
+const CACHE_NAME = 'freizeit-dashboard-v1.2.0';
 const ASSETS = [
   './',
   './index.html',
@@ -19,7 +19,15 @@ const ASSETS = [
   './icons/mopped.png',
   './icons/analytics.png',
   './icons/kurvenchronik.svg',
-  './icons/custom-app.svg'
+  './icons/custom-app.svg',
+  './kurvenchronik/index.html',
+  './kurvenchronik/css/kurven.css',
+  './kurvenchronik/js/kurven-charts.js',
+  './kurvenchronik/js/kurven-3d.js',
+  './kurvenchronik/js/kurven-coach.js',
+  './kurvenchronik/js/kurven-import.js',
+  './kurvenchronik/js/kurven-app.js',
+  './kurvenchronik/data/kurven-dataset.json'
 ];
 
 self.addEventListener('install', (event) => {

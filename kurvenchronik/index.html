@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Kurvenchronik · Telemetrie, 3D-Modell &amp; Trainingscoach</title>
+  <meta name="description" content="Ausführliche Motorrad-Kurvenstatistik, Kammscher Kreis, interaktives 3D-Schräglagen- & Streckenmodell und datenbasierter Trainingscoach." />
+  <meta name="theme-color" content="#070d0b" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/svg+xml" href="../icons/kurvenchronik.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/kurven.css?v=1" />
+  <script>
+    try {
+      const savedTheme = localStorage.getItem('freizeit_board_theme') || 'dark';
+      document.documentElement.dataset.theme = savedTheme;
+      document.getElementById('meta-theme-color')?.setAttribute('content', savedTheme === 'light' ? '#f2f6f3' : '#070d0b');
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="kc-header">
+    <div class="kc-header-inner">
+      <div class="kc-brand">
+        <a href="../index.html" class="kc-back-pill" title="Zurück zum Freizeit-Board">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>Freizeit</span>
+        </a>
+        <div class="kc-logo-wrap">
+          <img src="../icons/kurvenchronik.svg" alt="Kurvenchronik Logo" class="kc-logo" />
+        </div>
+        <div class="kc-brand-text">
+          <div class="kc-title-row">
+            <h1 class="kc-title">Kurvenchronik</h1>
+            <span class="kc-version-badge" id="kc-version-badge">v1.2.0</span>
+          </div>
+          <span class="kc-subtitle">RideLink Telemetrie · 3D-Modell · Trainingscoach</span>
+        </div>
+      </div>
+
+      <div class="kc-header-actions">
+        <button type="button" class="kc-pill-btn active" id="kc-cal-toggle" aria-pressed="true" title="Kompensiert den konstanten RideLink-Adapter-Montagewinkel auf Geraden">
+          <span class="cal-dot"></span>
+          <span id="kc-cal-label">Kalibriert (−3,1°)</span>
+        </button>
+        <button type="button" class="kc-pill-btn kc-import-quick" id="kc-quick-import-btn" title="Neue RideLink JSON oder GPX-Tour importieren">
+          <span>＋ Import</span>
+        </button>
+        <button type="button" class="kc-icon-btn" id="kc-theme-toggle" title="Design wechseln (Dark / Light)" aria-label="Design wechseln">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="kc-main">
+    <!-- Global Filter Bar -->
+    <section class="kc-filter-bar glass-panel" aria-label="Telemetrie-Filter">
+      <div class="kc-filter-group">
+        <label for="filter-region">Region</label>
+        <select id="filter-region">
+          <option value="all">Alle Regionen</option>
+        </select>
+      </div>
+      <div class="kc-filter-group">
+        <label for="filter-month">Monat</label>
+        <select id="filter-month">
+          <option value="all">Gesamte Saison</option>
+        </select>
+      </div>
+      <div class="kc-filter-group">
+        <label for="filter-type">Streckentyp</label>
+        <select id="filter-type">
+          <option value="all">Alle Typen</option>
+          <option value="Alpen & Pässe">Alpen &amp; Pässe</option>
+          <option value="Kurvenjagd">Kurvenjagd</option>
+          <option value="Hausrunde">Hausrunde</option>
+          <option value="Langstrecke">Langstrecke</option>
+        </select>
+      </div>
+      <div class="kc-filter-group kc-filter-ride">
+        <label for="filter-ride">Einzeltour-Fokus</label>
+        <select id="filter-ride">
+          <option value="all">Alle gefilterten Touren</option>
+        </select>
+      </div>
+      <div class="kc-filter-meta">
+        <span class="kc-filter-badge" id="kc-filter-summary">Lade Daten…</span>
+        <button type="button" class="kc-reset-btn" id="filter-reset-btn" hidden>Zurücksetzen</button>
+      </div>
+    </section>
+
+    <!-- Primary Tab Navigation -->
+    <nav class="kc-tabs" role="tablist" aria-label="Kurvenchronik Bereiche">
+      <button type="button" class="kc-tab active" data-tab="overview" role="tab" aria-selected="true">
+        <span class="tab-ico">📊</span><span>Kurvenstatistik</span>
+      </button>
+      <button type="button" class="kc-tab" data-tab="analytics" role="tab" aria-selected="false">
+        <span class="tab-ico">🔬</span><span>Tiefen-Telemetrie</span>
+      </button>
+      <button type="button" class="kc-tab" data-tab="model3d" role="tab" aria-selected="false">
+        <span class="tab-ico">🏍️</span><span>3D-Modell &amp; Replay</span>
+      </button>
+      <button type="button" class="kc-tab" data-tab="coach" role="tab" aria-selected="false">
+        <span class="tab-ico">🎯</span><span>Trainingscoach</span>
+      </button>
+      <button type="button" class="kc-tab" data-tab="archive" role="tab" aria-selected="false">
+        <span class="tab-ico">🗺️</span><span>Touren-Archiv</span>
+      </button>
+      <button type="button" class="kc-tab" data-tab="import" role="tab" aria-selected="false">
+        <span class="tab-ico">📥</span><span>Import</span>
+      </button>
+    </nav>
+
+    <!-- ==================== TAB 1: OVERVIEW ==================== -->
+    <section class="kc-panel active" id="panel-overview" role="tabpanel">
+      <!-- 6 Hero KPI Cards -->
+      <div class="kc-kpi-grid" id="kc-kpi-grid"></div>
+
+      <!-- Symmetry & Lean Histogram Row -->
+      <div class="kc-grid-2">
+        <article class="kc-card glass-panel">
+          <div class="kc-card-head">
+            <div>
+              <h2>⚖️ Links- vs. Rechts-Symmetrie</h2>
+              <p class="kc-card-sub">Schräglagen-Balance (P95 &amp; Maximum) inkl. Kurvenanzahl</p>
+            </div>
+            <span class="kc-chip" id="sym-status-chip">Analysiere…</span>
+          </div>
+          <div id="sym-visual-wrap" class="sym-visual-wrap"></div>
+          <div id="sym-insight-box" class="kc-note-box"></div>
+        </article>
+
+        <article class="kc-card glass-panel">
+          <div class="kc-card-head">
+            <div>
+              <h2>📐 Schräglagen-Verteilung (−45° bis +45°)</h2>
+              <p class="kc-card-sub">Fahrzeit-Anteil in 5°-Klassen (Links negativ · Rechts positiv)</p>
+            </div>
+            <span class="kc-chip" id="hist-peak-chip">5°-Klassen</span>
+          </div>
+          <div class="canvas-wrap h-270">
+            <canvas id="chart-lean-hist"></canvas>
+          </div>
+          <div class="kc-chart-legend">
+            <span><i class="dot dot-cyan"></i>Linkskurven</span>
+            <span><i class="dot dot-muted"></i>Geradeaus (±5°)</span>
+            <span><i class="dot dot-gold"></i>Rechtskurven</span>
+          </div>
+        </article>
+      </div>
+
+      <!-- Monthly Progression & Curve Matrix -->
+      <div class="kc-grid-2">
+        <article class="kc-card glass-panel">
+          <div class="kc-card-head">
+            <div>
+              <h2>📈 Saisonverlauf nach Monaten</h2>
+              <p class="kc-card-sub">Erkannte Kurven, Kilometer &amp; Ø Flow-Score im Jahresverlauf</p>
+            </div>
+            <div class="kc-mini-seg" id="month-metric-seg">
+              <button type="button" class="active" data-metric="curves">Kurven</button>
+              <button type="button" data-metric="km">Kilometer</button>
+              <button type="button" data-metric="flow">Flow-Score</button>
+            </div>
+          </div>
+          <div class="canvas-wrap h-260">
+            <canvas id="chart-monthly"></canvas>
+          </div>
+        </article>
+
+        <article class="kc-card glass-panel">
+          <div class="kc-card-head">
+            <div>
+              <h2>🧭 Kurventypen &amp; Regionen-Profil</h2>
+              <p class="kc-card-sub">Aufteilung nach Tempo-Klassen &amp; stärksten Regionen</p>
+            </div>
+          </div>
+          <div id="curve-types-wrap" class="curve-types-wrap"></div>
+          <h3 class="kc-subhead">Top Regionen nach Kurvendichte</h3>
+          <div id="regions-breakdown" class="regions-breakdown"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: DEEP ANALYTICS ==================== -->
+    <section class="kc-panel" id="panel-analytics" role="tabpanel" hidden>
+      <div class="kc-grid-2">
+        <article class="kc-card glass-panel">
+          <div class="kc-card-head">
+            <div>
+              <h2>⭕ Kammscher Kreis (G-G-Diagramm)</h2>
+              <p class="kc-card-sub">Seitenkraft (Schräglage) vs. Bremsen / Beschleunigen (accX)</p>
+            </div>
+            <span class="kc-chip" id="gg-max-chip">Max G</span>
+          </div>
+          <div class="canvas-wrap h-340">
+            <canvas id="chart-gg-circle"></canvas>
+          </div>
+          <div class="kc-gg-stats" id="gg-stats-row"></div>
+        </article>
+
+        <article class="kc-card glass-panel">
+          <div class="kc-card-head">
+            <div>
+              <h2>⚡ Tempo vs. Schräglage &amp; Kurvenradius</h2>
+              <p class="kc-card-sub">Dichte-Heatmap mit physikalischen Radius-Isolinien (R = 25m – 200m)</p>
+            </div>
+            <span class="kc-chip">Physik-Envelope</span>
+          </div>
+          <div class="canvas-wrap h-340">
+            <canvas id="chart-speed-lean"></canvas>
+          </div>
+          <div class="kc-note-box" id="sl-note-box">
+            Die gestrichelten Linien zeigen konstante Kurvenradien nach <code>R = v² / (g · tan θ)</code>. Punkte links oben sind enge Spitzkehren, rechts oben schnelle Landstraßen-Schwünge.
+          </div>
+        </article>
+      </div>
+
+      <!-- Top Rides & Signature Curves -->
+      <div class="kc-grid-2">
+        <article class="kc-card glass-panel">
+          <div class="kc-card-head">
+            <div>
+              <h2>🏆 Top-Touren Ranking</h2>
+              <p class="kc-card-sub">Klicke eine Tour an, um sie direkt im 3D-Modell abzuspielen</p>
+            </div>
+            <select id="top-rides-sort" class="kc-inline-select">
+              <option value="curvesPer10Km">Kurvendichte / 10 km</option>
+              <option value="curveCount">Meiste Kurven</option>
+              <option value="maxLean">Max. Schräglage</option>
+              <option value="flowScore">Bester Flow-Score</option>
+              <option value="elevGainM">Meiste Höhenmeter</option>
+              <option value="distanceKm">Längste Distanz</option>
+            </select>
+          </div>
+          <div id="top-rides-list" class="kc-rank-list"></div>
+        </article>
+
+        <article class="kc-card glass-panel">
+          <div class="kc-card-head">
+            <div>
+              <h2>🔥 Hall of Fame: Signature-Kurven</h2>
+              <p class="kc-card-sub">Intensivste Einzelkurven der Saison · Klick startet 3D-Sprung</p>
+            </div>
+            <span class="kc-chip">Top 20</span>
+          </div>
+          <div id="signature-curves-list" class="kc-rank-list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 3D MODEL & REPLAY ==================== -->
+    <section class="kc-panel" id="panel-model3d" role="tabpanel" hidden>
+      <!-- 3D Control Strip -->
+      <div class="kc-3d-toolbar glass-panel">
+        <div class="kc-3d-tour-select">
+          <label for="m3d-ride-select">Tour im 3D-Modell</label>
+          <select id="m3d-ride-select"></select>
+        </div>
+        <div class="kc-3d-playback">
+          <button type="button" class="kc-btn-primary" id="m3d-play-btn">▶ Replay starten</button>
+          <div class="kc-mini-seg" id="m3d-speed-seg">
+            <button type="button" data-spd="1">1×</button>
+            <button type="button" class="active" data-spd="2.5">2.5×</button>
+            <button type="button" data-spd="6">6×</button>
+          </div>
+          <div class="kc-mini-seg" id="m3d-color-seg" title="Einfärbung der 3D-Strecke">
+            <button type="button" class="active" data-mode="lean">Schräglage</button>
+            <button type="button" data-mode="speed">Tempo</button>
+            <button type="button" data-mode="gforce">Brems/Gas</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dual 3D Viewports -->
+      <div class="kc-3d-grid">
+        <!-- Left: 3D Motorcycle Lean & Physics Model -->
+        <article class="kc-card glass-panel kc-3d-card">
+          <div class="kc-card-head">
+            <div>
+              <h2>🏍️ 3D-Schräglagen- &amp; Kräfte-Modell</h2>
+              <p class="kc-card-sub">Echtzeit-3D-Bike mit Fliehkraft-, Gewichts- &amp; Kamm-Vektoren</p>
+            </div>
+            <button type="button" class="kc-chip kc-chip-btn" id="m3d-manual-toggle" aria-pressed="false">Freier Simulator</button>
+          </div>
+
+          <div class="kc-3d-canvas-wrap">
+            <canvas id="canvas-3d-bike"></canvas>
+            <div class="m3d-hud-top">
+              <div class="m3d-hud-pill"><span class="lbl">Schräglage</span><strong id="hud-lean">0.0°</strong></div>
+              <div class="m3d-hud-pill"><span class="lbl">Tempo</span><strong id="hud-speed">0 km/h</strong></div>
+              <div class="m3d-hud-pill"><span class="lbl">Seitenkraft</span><strong id="hud-latg">0.00 G</strong></div>
+              <div class="m3d-hud-pill"><span class="lbl">Radius R</span><strong id="hud-radius">∞ m</strong></div>
+            </div>
+            <div class="m3d-hud-bottom">
+              <span>Haftungs-Reserve (Trocken 0.95g): <strong id="hud-grip-dry">100%</strong></span>
+              <span>·</span>
+              <span>Nass (0.55g): <strong id="hud-grip-wet">100%</strong></span>
+            </div>
+          </div>
+
+          <!-- Manual Simulator Sliders -->
+          <div class="m3d-sliders">
+            <div class="m3d-slider-row">
+              <label for="sim-lean-slider">Schräglage <span id="sim-lean-val">0°</span></label>
+              <input type="range" id="sim-lean-slider" min="-48" max="48" step="0.5" value="0" />
+            </div>
+            <div class="m3d-slider-row">
+              <label for="sim-speed-slider">Geschwindigkeit <span id="sim-speed-val">75 km/h</span></label>
+              <input type="range" id="sim-speed-slider" min="20" max="160" step="1" value="75" />
+            </div>
+            <div class="m3d-slider-row">
+              <label for="sim-accx-slider">Bremsen / Gas <span id="sim-accx-val">0.00 G</span></label>
+              <input type="range" id="sim-accx-slider" min="-0.7" max="0.6" step="0.02" value="0" />
+            </div>
+          </div>
+        </article>
+
+        <!-- Right: 3D Terrain & Curve Track Model -->
+        <article class="kc-card glass-panel kc-3d-card">
+          <div class="kc-card-head">
+            <div>
+              <h2>🏔️ 3D-Strecken- &amp; Höhenmodell</h2>
+              <p class="kc-card-sub">Ziehen zum Drehen · Scroll/Pinch zum Zoomen · Klick auf Top-Kurven</p>
+            </div>
+            <div class="kc-3d-cam-btns">
+              <button type="button" class="kc-chip kc-chip-btn active" id="m3d-orbit-btn">Auto-Orbit</button>
+              <button type="button" class="kc-chip kc-chip-btn" id="m3d-reset-cam">Reset</button>
+            </div>
+          </div>
+
+          <div class="kc-3d-canvas-wrap">
+            <canvas id="canvas-3d-track"></canvas>
+            <div class="m3d-hud-top">
+              <div class="m3d-hud-pill"><span class="lbl">Höhe</span><strong id="hud-elev">— m</strong></div>
+              <div class="m3d-hud-pill"><span class="lbl">Längs-G</span><strong id="hud-accx">0.00 G</strong></div>
+              <div class="m3d-hud-pill"><span class="lbl">Fortschritt</span><strong id="hud-progress">0%</strong></div>
+            </div>
+          </div>
+
+          <!-- Replay Scrubber & Tour Quick Curve Jumps -->
+          <div class="m3d-scrubber-wrap">
+            <input type="range" id="m3d-scrubber" min="0" max="100" step="1" value="0" aria-label="Tour-Position" />
+            <div class="m3d-curve-jumps" id="m3d-curve-jumps"></div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Synchronized Telemetry Strip -->
+      <article class="kc-card glass-panel">
+        <div class="kc-card-head">
+          <div>
+            <h2>📉 Synchronisierter Telemetrie-Verlauf der Tour</h2>
+            <p class="kc-card-sub">Schräglage (Gold/Cyan), Geschwindigkeit (Smaragd) &amp; Höhenprofil (Fläche) · Klick springt direkt zur Stelle</p>
+          </div>
+          <span class="kc-chip" id="m3d-tour-meta">—</span>
+        </div>
+        <div class="canvas-wrap h-200">
+          <canvas id="chart-3d-telemetry"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== TAB 4: TRAINING COACH ==================== -->
+    <section class="kc-panel" id="panel-coach" role="tabpanel" hidden>
+      <!-- Coach Diagnosis & Radar -->
+      <div class="kc-grid-2">
+        <article class="kc-card glass-panel">
+          <div class="kc-card-head">
+            <div>
+              <h2>🧬 Fahrer-Profil &amp; Technik-Radar</h2>
+              <p class="kc-card-sub">6-Achsen-Auswertung direkt aus deinen realen RideLink-Daten</p>
+            </div>
+            <span class="kc-chip" id="coach-overall-badge">Score —</span>
+          </div>
+          <div class="canvas-wrap h-300">
+            <canvas id="chart-coach-radar"></canvas>
+          </div>
+          <div class="kc-coach-scores" id="coach-dimension-pills"></div>
+        </article>
+
+        <article class="kc-card glass-panel">
+          <div class="kc-card-head">
+            <div>
+              <h2>🔎 Datenbasierte Diagnose &amp; Potenziale</h2>
+              <p class="kc-card-sub">Konkrete Befunde aus deinen Kurven, Bremszonen &amp; Schräglagen</p>
+            </div>
+          </div>
+          <div id="coach-findings-list" class="coach-findings-list"></div>
+        </article>
+      </div>
+
+      <!-- Interactive Cornering Line Simulator + Next-Ride Briefing Generator -->
+      <div class="kc-grid-2">
+        <article class="kc-card glass-panel">
+          <div class="kc-card-head">
+            <div>
+              <h2>🛣️ Interaktiver Kurvenlinien-Trainer</h2>
+              <p class="kc-card-sub">Landstraßen-Hinterschneid-Linie (Sicherheit &amp; Sicht) vs. frühes Einlenken</p>
+            </div>
+            <div class="kc-mini-seg" id="coach-line-dir">
+              <button type="button" class="active" data-dir="R">Rechtskurve</button>
+              <button type="button" data-dir="L">Linkskurve</button>
+            </div>
+          </div>
+          <div class="canvas-wrap h-280">
+            <canvas id="canvas-coach-line"></canvas>
+          </div>
+          <div class="coach-line-controls">
+            <div class="kc-mini-seg" id="coach-line-mode">
+              <button type="button" class="active" data-line="safe">✅ Sicherheitslinie (spät einlenken)</button>
+              <button type="button" data-line="early">⚠️ Zu früh eingelenkt (Risiko)</button>
+            </div>
+            <p class="coach-line-tip" id="coach-line-tip"></p>
+          </div>
+        </article>
+
+        <article class="kc-card glass-panel">
+          <div class="kc-card-head">
+            <div>
+              <h2>📋 Pre-Ride Briefing für deine nächste Fahrt</h2>
+              <p class="kc-card-sub">Wähle Szenario &amp; Fokus → persönlicher Trainingsplan + Zielwerte</p>
+            </div>
+          </div>
+          <div class="briefing-form">
+            <div class="kc-filter-group">
+              <label for="briefing-scenario">Geplanter Streckentyp</label>
+              <select id="briefing-scenario">
+                <option value="hausrunde">Bayerische Hausrunde (flott &amp; wechselhaft)</option>
+                <option value="alpenpass">Alpenpass &amp; Spitzkehren (Tirol / Südtirol)</option>
+                <option value="landstrasse">Schnelle Landstraßen-Schwünge</option>
+                <option value="nass">Kühle / feuchte Bedingungen (Grip-Fokus)</option>
+              </select>
+            </div>
+            <div class="kc-filter-group">
+              <label for="briefing-focus">Trainings-Schwerpunkt</label>
+              <select id="briefing-focus">
+                <option value="auto">Automatisch (größtes Daten-Potenzial)</option>
+                <option value="symmetry">Links-/Rechts-Symmetrie ausgleichen</option>
+                <option value="trailbrake">Sanftes Trail-Braking &amp; Einlenk-Stabilität</option>
+                <option value="smoothness">Linien-Ruhe &amp; Blickführung (Flow)</option>
+                <option value="hairpin">Spitzkehren-Technik &amp; Zug am Hinterrad</option>
+              </select>
+            </div>
+          </div>
+          <div id="briefing-output" class="briefing-output"></div>
+        </article>
+      </div>
+
+      <!-- Persistent 4-Week Drill Plan -->
+      <article class="kc-card glass-panel">
+        <div class="kc-card-head">
+          <div>
+            <h2>🗓️ 4-Wochen-Kurventrainingsplan (abhakbar)</h2>
+            <p class="kc-card-sub">Fortschritt wird lokal auf iPhone &amp; Desktop gespeichert</p>
+          </div>
+          <span class="kc-chip" id="coach-drills-progress">0 / 8 erledigt</span>
+        </div>
+        <div id="coach-drills-grid" class="coach-drills-grid"></div>
+      </article>
+    </section>
+
+    <!-- ==================== TAB 5: ARCHIVE ==================== -->
+    <section class="kc-panel" id="panel-archive" role="tabpanel" hidden>
+      <article class="kc-card glass-panel">
+        <div class="kc-card-head">
+          <div>
+            <h2>🗺️ Vollständiges Touren-Archiv</h2>
+            <p class="kc-card-sub">Alle RideLink-2026 Fahrten sowie lokal importierte Touren</p>
+          </div>
+          <div class="archive-controls">
+            <input type="search" id="archive-search" class="kc-search-input" placeholder="Suche Ort, Region, Pass…" />
+            <select id="archive-sort" class="kc-inline-select">
+              <option value="ts">Neueste zuerst</option>
+              <option value="curvesPer10Km">Kurvendichte</option>
+              <option value="curveCount">Kurvenanzahl</option>
+              <option value="maxLean">Max. Schräglage</option>
+              <option value="flowScore">Flow-Score</option>
+              <option value="distanceKm">Distanz</option>
+              <option value="elevGainM">Höhenmeter</option>
+            </select>
+          </div>
+        </div>
+        <div class="archive-table-wrap">
+          <table class="kc-table">
+            <thead>
+              <tr>
+                <th>Datum &amp; Tour</th>
+                <th>Region / Typ</th>
+                <th>Distanz</th>
+                <th>Höhenm.</th>
+                <th>Kurven (L/R)</th>
+                <th>Max. Schräglage</th>
+                <th>Flow</th>
+                <th>Aktion</th>
+              </tr>
+            </thead>
+            <tbody id="archive-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== TAB 6: IMPORT ==================== -->
+    <section class="kc-panel" id="panel-import" role="tabpanel" hidden>
+      <div class="kc-grid-2">
+        <article class="kc-card glass-panel">
+          <div class="kc-card-head">
+            <div>
+              <h2>📥 RideLink JSON &amp; GPX importieren</h2>
+              <p class="kc-card-sub">Neue Fahrten direkt im Browser analysieren &amp; dauerhaft speichern</p>
+            </div>
+          </div>
+          <div class="kc-dropzone" id="kc-dropzone" tabindex="0" role="button" aria-label="RideLink JSON oder GPX Datei auswählen">
+            <div class="dropzone-ico">🏍️</div>
+            <h3>RideLink .json oder .gpx hier ablegen</h3>
+            <p>Oder tippen zum Auswählen (mehrere Dateien gleichzeitig möglich · 100% lokal im Browser)</p>
+            <input type="file" id="kc-file-input" accept=".json,.gpx" multiple hidden />
+          </div>
+          <div id="import-status-log" class="import-status-log"></div>
+        </article>
+
+        <article class="kc-card glass-panel">
+          <div class="kc-card-head">
+            <div>
+              <h2>💾 Lokal importierte Touren</h2>
+              <p class="kc-card-sub">Zusätzlich zu den 97 vorinstallierten RideLink-2026 Fahrten</p>
+            </div>
+            <button type="button" class="kc-reset-btn" id="clear-imported-btn" hidden>Alle löschen</button>
+          </div>
+          <div id="imported-rides-list" class="kc-rank-list"></div>
+          <div class="kc-note-box">
+            <strong>Tipp für GPX-Dateien:</strong> Bei reinen GPX-Tracks ohne Gyro-Sensor berechnet die Kurvenchronik die Schräglage physikalisch aus GPS-Kurvenradius und Geschwindigkeit nach <code>θ = atan(v² / (g · R))</code>!
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="kc-footer">
+      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.2.0</strong></span>
+      <span>·</span>
+      <span>RideLink Telemetrie-Engine</span>
+      <span>·</span>
+      <a href="../index.html" class="kc-footer-link">Zurück zum Freizeit-Board</a>
+    </footer>
+  </main>
+
+  <div class="kc-toast-container" id="kc-toast-container" aria-live="polite"></div>
+
+  <script src="js/kurven-charts.js?v=1"></script>
+  <script src="js/kurven-3d.js?v=1"></script>
+  <script src="js/kurven-coach.js?v=1"></script>
+  <script src="js/kurven-import.js?v=1"></script>
+  <script src="js/kurven-app.js?v=1"></script>
+</body>
+</html>

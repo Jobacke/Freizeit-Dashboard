@@ -3,8 +3,8 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.1.5';
-const APP_BUILD_DATE = '04.12.2026';
+const APP_VERSION = '1.2.0';
+const APP_BUILD_DATE = '05.12.2026';
 
 const STORAGE = {
   theme: 'freizeit_board_theme',
@@ -76,18 +76,22 @@ const DEFAULT_APPS = [
   {
     id: 'kurvenchronik',
     title: 'Kurvenchronik',
-    domain: 'In Vorbereitung',
-    url: '',
-    planned: true,
+    domain: 'freizeit.vjbackhaus.de/kurvenchronik',
+    url: './kurvenchronik/',
+    planned: false,
     icon: 'icons/kurvenchronik.svg',
-    category: 'ideen',
-    categoryLabel: 'Touren · GPX-Archiv',
+    category: 'unterwegs',
+    categoryLabel: 'Telemetrie · 3D & Coach',
     accent: '#f5b82e',
-    glow: 'rgba(245, 184, 46, 0.22)',
-    border: 'rgba(245, 184, 46, 0.45)',
-    description: 'Geplantes Touren- & Pässe-Archiv für RideLink- und GPX-Aufzeichnungen – URL kann jederzeit per ✎ hinterlegt werden.',
-    telemetry: 'RideLink GPX · Pässe-Sammlung · In Vorbereitung',
-    quickActions: []
+    glow: 'rgba(245, 184, 46, 0.24)',
+    border: 'rgba(245, 184, 46, 0.5)',
+    description: 'Ausführliche Kurvenstatistik über alle 97 RideLink-Touren (7.433 km · 5.574 Kurven), Kammscher Kreis, interaktives 3D-Schräglagen- & Streckenmodell sowie datenbasierter Trainingscoach.',
+    telemetry: '97 Touren · 5.574 Kurven · 3D-Modell & Coach',
+    quickActions: [
+      { label: '📊 Statistik', url: './kurvenchronik/?tab=overview' },
+      { label: '🏍️ 3D-Modell', url: './kurvenchronik/?tab=model3d' },
+      { label: '🎯 Coach', url: './kurvenchronik/?tab=coach' }
+    ]
   }
 ];
 
