@@ -1,4 +1,4 @@
-const KC_CACHE_NAME = 'kurvenchronik-v1.3.5';
+const KC_CACHE_NAME = 'kurvenchronik-v1.3.6';
 const KC_ASSETS = [
   './',
   './index.html',
@@ -44,8 +44,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const isDataset = url.pathname.endsWith('kurven-dataset.json');
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request.url, { cache: isDataset ? 'default' : 'no-cache', credentials: 'same-origin' })
       .then((response) => {
         if (response && response.status === 200) {
           const copy = response.clone();

@@ -46,7 +46,7 @@
         <div class="kc-brand-text">
           <div class="kc-title-row">
             <h1 class="kc-title">Kurvenchronik</h1>
-            <span class="kc-version-badge" id="kc-version-badge">v1.3.5</span>
+            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum sofortigen Prüfen &amp; Laden von Updates">v1.3.6</span>
           </div>
           <span class="kc-subtitle">RideLink Telemetrie · 3D-Modell · Trainingscoach</span>
         </div>
@@ -67,6 +67,10 @@
       </div>
     </div>
   </header>
+
+  <button type="button" id="kc-update-banner" class="kc-update-banner" hidden>
+    🔄 Neue Version <strong id="kc-update-ver"></strong> verfügbar – <u>hier tippen zum sofortigen Laden</u>
+  </button>
 
   <main class="kc-main">
     <!-- Global Filter Bar (Desktop inline, Mobile compact & collapsible) -->
@@ -670,7 +674,7 @@
     </section>
 
     <footer class="kc-footer">
-      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.3.5</strong></span>
+      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.3.6</strong></span>
       <span>·</span>
       <span>RideLink Telemetrie-Engine</span>
       <span>·</span>
@@ -729,6 +733,6 @@
   <script src="js/kurven-3d.js?v=1"></script>
   <script src="js/kurven-coach.js?v=15"></script>
   <script src="js/kurven-import.js?v=1"></script>
-  <script src="js/kurven-app.js?v=16"></script>
+  <script src="js/kurven-app.js?v=17"></script>
 </body>
 </html>

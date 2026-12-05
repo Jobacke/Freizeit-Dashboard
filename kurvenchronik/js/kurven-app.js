@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.3.5';
+  const KC_VERSION = '1.3.6';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -171,8 +171,52 @@
 
   function initPwaInstall() {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=3').catch(() => {});
+      navigator.serviceWorker.register('./sw.js?v=4').then((reg) => {
+        reg.update().catch(() => {});
+      }).catch(() => {});
     }
+
+    const forceReloadLatest = async () => {
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.filter((k) => !k.includes('gpx-dl')).map((k) => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.update().catch(() => {})));
+        }
+      } catch {}
+      const u = new URL(window.location.href);
+      u.searchParams.set('_r', String(Date.now()));
+      window.location.replace(u.toString());
+    };
+
+    const checkUpdate = async (manual = false) => {
+      try {
+        const res = await fetch(`../version.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const info = await res.json();
+        if (info && info.version && info.version !== KC_VERSION) {
+          const banner = document.getElementById('kc-update-banner');
+          const verEl = document.getElementById('kc-update-ver');
+          if (verEl) verEl.textContent = 'v' + info.version;
+          if (banner) banner.hidden = false;
+          if (manual) forceReloadLatest();
+        } else if (manual) {
+          showToast(`Aktuellste Version v${KC_VERSION} ist geladen.`);
+        }
+      } catch {
+        if (manual) forceReloadLatest();
+      }
+    };
+
+    document.getElementById('kc-update-banner')?.addEventListener('click', forceReloadLatest);
+    document.getElementById('kc-version-badge')?.addEventListener('click', () => checkUpdate(true));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkUpdate(false);
+    });
+    setTimeout(() => checkUpdate(false), 1200);
   }
 
   function initTabs() {
