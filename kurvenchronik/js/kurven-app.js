@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.2.1';
+  const KC_VERSION = '1.2.2';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -60,6 +60,7 @@
     document.getElementById('kc-footer-version').textContent = 'Version ' + KC_VERSION;
 
     initHeaderControls();
+    initPwaInstall();
     initTabs();
     initFilterListeners();
     initAnalyticsListeners();
@@ -130,6 +131,53 @@
     });
 
     document.getElementById('kc-quick-import-btn')?.addEventListener('click', () => switchTab('import'));
+  }
+
+  let deferredInstallPrompt = null;
+  function initPwaInstall() {
+    // Register dedicated Kurvenchronik Service Worker for standalone offline App support
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js?v=1').catch(() => {});
+    }
+
+    const btn = document.getElementById('kc-install-app-btn');
+    const modal = document.getElementById('kc-install-modal');
+    const nativeTrigger = document.getElementById('kc-native-install-trigger');
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone && btn) btn.hidden = true;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (nativeTrigger) nativeTrigger.hidden = false;
+    });
+
+    btn?.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          showToast('Kurvenchronik wird als App installiert!');
+          btn.hidden = true;
+        }
+        deferredInstallPrompt = null;
+      } else if (modal) {
+        modal.hidden = false;
+      }
+    });
+
+    nativeTrigger?.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (modal) modal.hidden = true;
+    });
+
+    const closeModal = () => { if (modal) modal.hidden = true; };
+    document.getElementById('kc-install-close')?.addEventListener('click', closeModal);
+    document.getElementById('kc-install-done')?.addEventListener('click', closeModal);
+    modal?.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
   }
 
   function initTabs() {
@@ -479,7 +527,7 @@
     }).join('');
 
     wrap.querySelectorAll('[data-open-3d]').forEach((el) => {
-      el.addEventListener('click', () => openRideIn3D(el.dataset.open3d));
+      el.addEventListener('click', () => openRideIn3D(el.getAttribute('data-open-3d')));
     });
   }
 
@@ -605,6 +653,7 @@
     if (!r) return;
     loadRideInto3D(r, jumpIdx);
     switchTab('model3d');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast(`3D-Modell geladen: ${r.title}`);
   }
 
@@ -732,6 +781,7 @@
     });
 
     document.getElementById('mission-save-btn')?.addEventListener('click', saveNewMission);
+    document.getElementById('mission-gpx-btn')?.addEventListener('click', exportCurrentMissionGpx);
     document.getElementById('eval-mission-select')?.addEventListener('change', renderPostRideResult);
     document.getElementById('eval-run-btn')?.addEventListener('click', runMissionEvaluation);
     document.getElementById('eval-goto-import-btn')?.addEventListener('click', () => switchTab('import'));
@@ -841,7 +891,7 @@
     `).join('');
 
     cList.querySelectorAll('[data-cmp-3d]').forEach((btn) => {
-      btn.addEventListener('click', () => openRideIn3D(btn.dataset.cmp3d, Number(btn.dataset.cmpIdx || 0)));
+      btn.addEventListener('click', () => openRideIn3D(btn.getAttribute('data-cmp-3d'), Number(btn.getAttribute('data-cmp-idx') || 0)));
     });
   }
 
@@ -851,6 +901,31 @@
     const refRide = refId !== 'custom' ? state.allRides.find((r) => String(r.id) === refId) : null;
     const scenario = document.getElementById('briefing-scenario')?.value || 'hausrunde';
     const focus = document.getElementById('briefing-focus')?.value || 'auto';
+
+    const rec = window.KurvenCoach.recommendTrainingRoute(state.allRides, scenario, focus);
+    const recBox = document.getElementById('mission-rec-box');
+    if (rec && rec.ride && recBox) {
+      const r = rec.ride;
+      const isSelected = refRide && String(refRide.id) === String(r.id);
+      recBox.innerHTML = `
+        <div>
+          <strong>✨ Coach-Routenvorschlag:</strong> ${escapeHtml(r.title)} (${r.distanceKm} km · ${r.curveCount} Kurven · ${r.elevGainM} hm)<br/>
+          <span>${escapeHtml(rec.reason)}</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${isSelected ? '<span class="kc-chip good">✓ Aktiv</span>' : `<button type="button" class="tbl-action-btn" id="apply-rec-route-btn">Route wählen</button>`}
+          <button type="button" class="tbl-action-btn" id="gpx-rec-route-btn">📥 GPX</button>
+        </div>
+      `;
+      document.getElementById('apply-rec-route-btn')?.addEventListener('click', () => {
+        document.getElementById('mission-ref-ride').value = String(r.id);
+        updateMissionSuggestion(true);
+        showToast(`Trainings-Route übernommen: ${r.title}`);
+      });
+      document.getElementById('gpx-rec-route-btn')?.addEventListener('click', () => {
+        exportRideAsMissionGpx(r);
+      });
+    }
 
     const baseBox = document.getElementById('mission-baseline-box');
     if (refRide) {
@@ -879,6 +954,37 @@
 
     const missions = window.KurvenCoach.loadMissions();
     document.getElementById('mission-count-hint').textContent = `${missions.length} gespeicherte Mission${missions.length === 1 ? '' : 'en'}`;
+  }
+
+  function exportCurrentMissionGpx() {
+    const refId = document.getElementById('mission-ref-ride')?.value || 'custom';
+    let ride = refId !== 'custom' ? state.allRides.find((r) => String(r.id) === refId) : null;
+    if (!ride) {
+      const scenario = document.getElementById('briefing-scenario')?.value || 'hausrunde';
+      const focus = document.getElementById('briefing-focus')?.value || 'auto';
+      const rec = window.KurvenCoach.recommendTrainingRoute(state.allRides, scenario, focus);
+      ride = rec && rec.ride;
+    }
+    if (!ride) { showToast('Keine Route mit GPS-Track für GPX-Export verfügbar.'); return; }
+    exportRideAsMissionGpx(ride);
+  }
+
+  function exportRideAsMissionGpx(ride) {
+    const customName = (document.getElementById('mission-name-input')?.value || '').trim();
+    const title = customName || `Kurvenchronik Mission - ${ride.title}`;
+    const focusSel = document.getElementById('briefing-focus');
+    const focusText = focusSel ? focusSel.options[focusSel.selectedIndex].text : 'Kurventraining';
+    const targets = {
+      flow: Number(document.getElementById('tgt-flow').value) || 70,
+      smooth: Number(document.getElementById('tgt-smooth').value) || 80,
+      asymMax: Number(document.getElementById('tgt-asym').value) || 1.8,
+      trailMin: Number(document.getElementById('tgt-trail').value) || 15,
+      kammMax: Number(document.getElementById('tgt-kamm').value) || 70
+    };
+    const gpxXml = window.KurvenCoach.buildMissionGpx(ride, title, targets, focusText);
+    if (!gpxXml) { showToast('Kein GPS-Track für diese Route vorhanden.'); return; }
+    window.KurvenCoach.downloadGpxFile(title, gpxXml);
+    showToast(`GPX fürs Navi exportiert: ${ride.title}`);
   }
 
   function saveNewMission() {
@@ -1084,7 +1190,7 @@
     `).join('');
 
     tbody.querySelectorAll('[data-open-3d]').forEach((btn) => {
-      btn.addEventListener('click', () => openRideIn3D(btn.dataset.open3d));
+      btn.addEventListener('click', () => openRideIn3D(btn.getAttribute('data-open-3d')));
     });
   }
 
@@ -1172,7 +1278,7 @@
     `).join('');
 
     wrap.querySelectorAll('[data-open-3d]').forEach((el) => {
-      el.addEventListener('click', () => openRideIn3D(el.dataset.open3d));
+      el.addEventListener('click', () => openRideIn3D(el.getAttribute('data-open-3d')));
     });
   }
 

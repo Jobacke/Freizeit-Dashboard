@@ -435,6 +435,139 @@ window.KurvenCoach = (() => {
     return { checks, scorePct, verdict };
   }
 
+  /* ========================================================================
+     4. Smart Training Route Recommendation & Navi GPX 1.1 Export
+     ======================================================================== */
+  function recommendTrainingRoute(rides, scenario, focus) {
+    const valid = (rides || []).filter((r) => r.track && r.track.length >= 15 && r.curveCount >= 12);
+    if (!valid.length) return null;
+
+    const scored = valid.map((r) => {
+      let score = 0;
+
+      // Scenario fit
+      if (scenario === 'hausrunde') {
+        if (r.regionGroup === 'Bayern') score += 35;
+        if (r.distanceKm >= 35 && r.distanceKm <= 135) score += 20;
+        score += Math.min(25, r.curvesPer10Km * 2.5);
+      } else if (scenario === 'alpenpass') {
+        if (r.regionGroup.includes('Alpen') || r.elevGainM >= 800) score += 45;
+        score += Math.min(30, r.hairpinCount * 1.4 + r.curvesPer10Km * 1.5);
+      } else if (scenario === 'landstrasse') {
+        if (r.flowingCount + r.fastCount >= 25) score += 30;
+        if (r.regionGroup === 'Bayern' || r.regionGroup === 'Schweden') score += 15;
+        score += Math.min(25, (r.flowingCount / Math.max(1, r.curveCount)) * 45);
+      } else if (scenario === 'nass') {
+        if (r.regionGroup === 'Bayern') score += 25;
+        if (r.distanceKm >= 25 && r.distanceKm <= 95) score += 20;
+        score += Math.min(25, r.smoothnessScore * 0.3);
+      }
+
+      // Focus fit
+      const lrTot = Math.max(1, r.leftCount + r.rightCount);
+      const lrBalance = 1 - Math.abs(r.leftCount - r.rightCount) / lrTot; // 1 = perfect 50/50
+      if (focus === 'symmetry') {
+        score += lrBalance * 30 + Math.min(20, r.curveCount * 0.2);
+      } else if (focus === 'hairpin') {
+        score += Math.min(45, r.hairpinCount * 2.2);
+      } else if (focus === 'trailbrake') {
+        score += Math.min(35, (r.tightCount + r.hairpinCount) * 0.8 + r.maxBrakeG * 25);
+      } else {
+        score += Math.min(30, r.curvesPer10Km * 2.2 + lrBalance * 15);
+      }
+
+      return { ride: r, score, lrBalance };
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    const best = scored[0].ride;
+    const lrL = Math.round((best.leftCount / Math.max(1, best.curveCount)) * 100);
+    const lrR = 100 - lrL;
+
+    const focusReasons = {
+      symmetry: `ideal ausgewogenes Kurvenverhältnis (${lrL}% Links / ${lrR}% Rechts) bei ${best.curveCount} Kurven`,
+      hairpin: `${best.hairpinCount} echte Spitzkehren & ${best.elevGainM} hm – perfekt für Bergkehren-Technik`,
+      trailbrake: `${best.tightCount + best.hairpinCount} enge/mittlere Kurven mit klaren Anbremszonen`,
+      smoothness: `${best.curvesPer10Km} Kurven/10 km in flüssiger Abfolge für ruhige Linienführung`,
+      auto: `${best.curveCount} Kurven (${best.curvesPer10Km}/10 km), ${best.elevGainM} hm & ${lrL}/${lrR}% L/R-Split`
+    };
+
+    return {
+      ride: best,
+      reason: focusReasons[focus] || focusReasons.auto
+    };
+  }
+
+  function xmlEsc(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function buildMissionGpx(ride, missionTitle, targets, focusText) {
+    const trk = (ride && ride.track) || [];
+    if (trk.length < 2) return null;
+    const nowIso = new Date().toISOString();
+    const desc = `Kurvenchronik Trainings-Mission | Fokus: ${focusText} | Ziele: Flow >= ${targets.flow}, Smoothness >= ${targets.smooth}, L/R Diff <= ${targets.asymMax}°, Trail-Braking >= ${targets.trailMin}%, Kamm-Limit <= ${targets.kammMax}%`;
+
+    const wpts = [];
+    wpts.push({
+      lat: trk[0][0], lon: trk[0][1], ele: trk[0][2],
+      name: `START: ${ride.startPlace || ride.title}`,
+      desc: `Trainings-Briefing: ${desc}`
+    });
+
+    (ride.topCurves || []).slice(0, 3).forEach((tc, i) => {
+      wpts.push({
+        lat: tc.lat, lon: tc.lon, ele: tc.elev,
+        name: `Trainings-Kurve #${i + 1} (${tc.dir === 'L' ? 'Links' : 'Rechts'} ${tc.peakLean}°)`,
+        desc: `Referenz: ${tc.apexSpeed} km/h, Brems -${tc.entryBrakeG}G, Exit +${tc.exitAccelG}G`
+      });
+    });
+
+    const last = trk[trk.length - 1];
+    wpts.push({
+      lat: last[0], lon: last[1], ele: last[2],
+      name: `ZIEL: ${ride.endPlace || ride.title}`,
+      desc: 'Nach der Fahrt RideLink JSON/GPX in die Kurvenchronik importieren & unter Post-Ride auswerten.'
+    });
+
+    const wptXml = wpts.map((w) => `  <wpt lat="${w.lat}" lon="${w.lon}">
+    <ele>${w.ele}</ele>
+    <name>${xmlEsc(w.name)}</name>
+    <desc>${xmlEsc(w.desc)}</desc>
+  </wpt>`).join('\n');
+
+    const trkXml = trk.map((p) => `      <trkpt lat="${p[0]}" lon="${p[1]}"><ele>${p[2]}</ele></trkpt>`).join('\n');
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Kurvenchronik v1.2.2 (freizeit.vjbackhaus.de)" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>${xmlEsc(missionTitle)}</name>
+    <desc>${xmlEsc(desc)}</desc>
+    <time>${nowIso}</time>
+  </metadata>
+${wptXml}
+  <trk>
+    <name>${xmlEsc(missionTitle)}</name>
+    <desc>${xmlEsc(desc)}</desc>
+    <trkseg>
+${trkXml}
+    </trkseg>
+  </trk>
+</gpx>`;
+  }
+
+  function downloadGpxFile(filename, gpxXml) {
+    const safeName = filename.replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 64) || 'kurvenchronik-mission';
+    const blob = new Blob([gpxXml], { type: 'application/gpx+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${safeName}.gpx`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 250);
+  }
+
   return {
     DRILLS,
     loadDoneDrills,
@@ -446,6 +579,9 @@ window.KurvenCoach = (() => {
     evaluateRider,
     drawCompareCanvas,
     suggestTargets,
-    evaluateMissionAgainstRide
+    evaluateMissionAgainstRide,
+    recommendTrainingRoute,
+    buildMissionGpx,
+    downloadGpxFile
   };
 })();

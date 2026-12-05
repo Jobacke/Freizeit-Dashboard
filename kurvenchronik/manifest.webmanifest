@@ -1,0 +1,26 @@
+{
+  "name": "Kurvenchronik · Telemetrie & Coach",
+  "short_name": "Kurvenchronik",
+  "description": "Motorrad-Kurvenstatistik, Kammscher Kreis, interaktives 3D-Schräglagen- & Streckenmodell sowie Trainingscoach mit GPX-Export.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070d0b",
+  "theme_color": "#070d0b",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
