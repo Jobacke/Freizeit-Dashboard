@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.2.2';
+  const KC_VERSION = '1.2.3';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -131,6 +131,15 @@
     });
 
     document.getElementById('kc-quick-import-btn')?.addEventListener('click', () => switchTab('import'));
+
+    // Wenn Kurvenchronik im Cockpit-Drawer des Freizeit-Boards läuft, schließt "← Freizeit" den Drawer sauber
+    const backPill = document.querySelector('.kc-back-pill');
+    if (backPill && window.self !== window.top) {
+      backPill.addEventListener('click', (e) => {
+        e.preventDefault();
+        try { window.parent.postMessage({ type: 'board-close-cockpit' }, window.location.origin); } catch {}
+      });
+    }
   }
 
   let deferredInstallPrompt = null;

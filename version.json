@@ -1,5 +1,5 @@
 {
-  "version": "1.2.2",
+  "version": "1.2.3",
   "date": "2026-12-05",
-  "notes": "Kurvenchronik v1.2.2: 3D-Sprungbuttons repariert, Coach-Routenvorschlag inkl. GPX-Export fürs Navi & eigenständige PWA-App-Installation"
+  "notes": "Kurvenchronik startet direkt im Freizeit-Board App-Fenster (ohne Browser-Umweg auf Mac & iPhone) inkl. sauberem Cockpit-Zurück"
 }

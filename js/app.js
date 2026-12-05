@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.2.2';
+const APP_VERSION = '1.2.3';
 const APP_BUILD_DATE = '05.12.2026';
 
 const STORAGE = {
@@ -694,6 +694,10 @@ function triggerAppLaunch(appId, customUrl) {
 
   if (state.launchMode === 'cockpit') {
     openCockpit(app, url);
+  } else if (app.id === 'kurvenchronik' || url.startsWith('./') || url.startsWith('/')) {
+    // Integrierte Same-Origin-App (z. B. Kurvenchronik): direkt im App-Fenster öffnen
+    // (funktioniert nahtlos in Freizeit-Board.app, Freizeit.app, iPhone-PWA & Desktop ohne Safari-Overlay)
+    window.location.href = url;
   } else {
     window.open(url, '_blank', 'noopener');
   }
@@ -773,6 +777,8 @@ function initCockpitControls() {
   });
 
   const TRUSTED_ORIGINS = new Set([
+    window.location.origin,
+    'https://freizeit.vjbackhaus.de',
     'https://analytics.vjbackhaus.de',
     'https://tagebuch.vjbackhaus.de',
     'https://entdeckung.vjbackhaus.de',
