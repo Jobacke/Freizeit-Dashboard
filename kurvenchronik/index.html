@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/kurven.css?v=4" />
+  <link rel="stylesheet" href="css/kurven.css?v=5" />
   <script>
     try {
       const savedTheme = localStorage.getItem('freizeit_board_theme') || 'dark';
@@ -46,7 +46,7 @@
         <div class="kc-brand-text">
           <div class="kc-title-row">
             <h1 class="kc-title">Kurvenchronik</h1>
-            <span class="kc-version-badge" id="kc-version-badge">v1.2.4</span>
+            <span class="kc-version-badge" id="kc-version-badge">v1.2.5</span>
           </div>
           <span class="kc-subtitle">RideLink Telemetrie · 3D-Modell · Trainingscoach</span>
         </div>
@@ -466,12 +466,14 @@
                 </select>
               </div>
               <div class="kc-filter-group">
-                <label for="mission-dist-class">Wunsch-Distanz</label>
-                <select id="mission-dist-class">
-                  <option value="short">Feierabendrunde (~90 km)</option>
-                  <option value="medium" selected>Halbtagestour (~165 km)</option>
-                  <option value="long">Tagestour / Alpen (~250 km)</option>
-                </select>
+                <label for="mission-target-km">Wunsch-Distanz (± 10 km)</label>
+                <div class="km-input-combo">
+                  <input type="range" id="mission-target-km-slider" min="40" max="350" step="5" value="120" aria-label="Wunsch-Distanz Regler" />
+                  <div class="km-num-wrap">
+                    <input type="number" id="mission-target-km" min="40" max="350" step="5" value="120" />
+                    <span>km</span>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -657,7 +659,7 @@
     </section>
 
     <footer class="kc-footer">
-      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.2.4</strong></span>
+      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.2.5</strong></span>
       <span>·</span>
       <span>RideLink Telemetrie-Engine</span>
       <span>·</span>
@@ -669,8 +671,8 @@
 
   <script src="js/kurven-charts.js?v=1"></script>
   <script src="js/kurven-3d.js?v=1"></script>
-  <script src="js/kurven-coach.js?v=4"></script>
+  <script src="js/kurven-coach.js?v=5"></script>
   <script src="js/kurven-import.js?v=1"></script>
-  <script src="js/kurven-app.js?v=5"></script>
+  <script src="js/kurven-app.js?v=6"></script>
 </body>
 </html>

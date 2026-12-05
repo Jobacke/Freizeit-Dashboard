@@ -1,5 +1,5 @@
 {
-  "version": "1.2.4",
+  "version": "1.2.5",
   "date": "2026-12-05",
-  "notes": "Kurvenchronik v1.2.4: Dynamischer Trainingsrouten-Entwerfer (Startort, Distanz, Streckentyp & Fokus mit OSRM-Routing & GPX-Export) + Als-App-Button entfernt"
+  "notes": "Kurvenchronik v1.2.5: Feingranulare km-Vorgabe (40–350 km) mit iterativer OSRM-Kalibrierung (±10 km) – auch für alle Alternativ-Routen"
 }

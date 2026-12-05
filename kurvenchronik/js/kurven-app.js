@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.2.4';
+  const KC_VERSION = '1.2.5';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -746,11 +746,32 @@
     });
 
     // Pre-Ride route designer parameters -> auto-design new route & update targets
-    ['mission-start-hub', 'mission-dist-class', 'briefing-scenario', 'briefing-focus'].forEach((id) => {
+    ['mission-start-hub', 'briefing-scenario', 'briefing-focus'].forEach((id) => {
       document.getElementById(id)?.addEventListener('change', () => {
         state.routeVariantIdx = 0;
         refreshDesignedMissionRoute(true);
       });
+    });
+
+    // Fine-grained km slider & number input synced + debounced OSRM calibration
+    let kmDebounce = null;
+    const kmSlider = document.getElementById('mission-target-km-slider');
+    const kmNum = document.getElementById('mission-target-km');
+    const triggerKmChange = () => {
+      clearTimeout(kmDebounce);
+      kmDebounce = setTimeout(() => {
+        state.routeVariantIdx = 0;
+        refreshDesignedMissionRoute(false);
+      }, 280);
+    };
+    kmSlider?.addEventListener('input', () => {
+      if (kmNum) kmNum.value = kmSlider.value;
+      triggerKmChange();
+    });
+    kmNum?.addEventListener('input', () => {
+      const v = Math.max(40, Math.min(350, Number(kmNum.value) || 120));
+      if (kmSlider) kmSlider.value = String(v);
+      triggerKmChange();
     });
 
     document.getElementById('mission-alt-route-btn')?.addEventListener('click', () => {
@@ -872,7 +893,7 @@
     if (!latestCoachEval) return;
     const seq = ++routeReqSeq;
     const startHubId = document.getElementById('mission-start-hub')?.value || 'home';
-    const distanceClass = document.getElementById('mission-dist-class')?.value || 'medium';
+    const targetKm = Math.max(40, Math.min(350, Number(document.getElementById('mission-target-km')?.value) || 120));
     const scenario = document.getElementById('briefing-scenario')?.value || 'hausrunde';
     const focus = document.getElementById('briefing-focus')?.value || 'auto';
 
@@ -889,11 +910,11 @@
     const titleEl = document.getElementById('designed-route-title');
     const metaEl = document.getElementById('designed-route-meta');
     if (titleEl) titleEl.textContent = 'Entwerfe neue Trainings-Route…';
-    if (metaEl) metaEl.textContent = 'Berechne Straßen-Routing (OSRM)…';
+    if (metaEl) metaEl.textContent = `Kalibriere OSRM-Rundtour auf ${targetKm} ± 10 km…`;
 
     const route = await window.KurvenCoach.designTrainingRoute({
       startHubId,
-      distanceClass,
+      targetKm,
       scenario,
       focus,
       variantIdx: state.routeVariantIdx
@@ -903,8 +924,9 @@
 
     const hrs = Math.floor(route.durationMin / 60);
     const mins = route.durationMin % 60;
+    const tolBadge = route.withinTol ? '✓ im Zielbereich' : `Δ ${Math.abs(route.distanceKm - route.targetKm).toFixed(1)} km`;
     if (titleEl) titleEl.textContent = `🗺️ ${route.name}`;
-    if (metaEl) metaEl.textContent = `Ab ${route.startName} · ${route.distanceKm} km · ca. ${hrs}h ${String(mins).padStart(2, '0')}m · ~${route.elevEst} hm · ~${route.hairpinEst} Kehren`;
+    if (metaEl) metaEl.textContent = `Ab ${route.startName} · ${route.distanceKm} km (${tolBadge}) · ca. ${hrs}h ${String(mins).padStart(2, '0')}m · ~${route.elevEst} hm · ~${route.hairpinEst} Kehren`;
     document.getElementById('designed-route-why').textContent = route.why;
 
     const wpsWrap = document.getElementById('designed-route-wps');

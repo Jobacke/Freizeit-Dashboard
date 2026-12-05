@@ -436,7 +436,7 @@ window.KurvenCoach = (() => {
   }
 
   /* ========================================================================
-     4. Dynamic Motorcycle Training Route Designer (OSRM Road Routing + GPX)
+     4. Distance-Calibrated Motorcycle Route Designer (±10 km via OSRM)
      ======================================================================== */
   const START_HUBS = {
     neubiberg: { id: 'neubiberg', name: '85579 Neubiberg', lat: 48.0771, lon: 11.6581 },
@@ -447,150 +447,73 @@ window.KurvenCoach = (() => {
     innsbruck: { id: 'innsbruck', name: 'Innsbruck', lat: 47.2692, lon: 11.4041 }
   };
 
-  const TRAINING_CORRIDORS = [
+  // Curated scenic sectors around Upper Bavaria / Tirol for any target distance (40..350 km)
+  const ROUTE_SECTORS = [
     {
-      id: 'mangfall-irschenberg',
-      name: 'Mangfalltal – Irschenberg – Glonn Kurvenrunde',
-      distClass: 'short',
-      scenarios: ['hausrunde', 'nass', 'landstrasse'],
-      focuses: ['smoothness', 'symmetry', 'auto'],
-      elevEst: 680,
-      hairpinEst: 6,
-      why: 'Flüssige Wechselkurven im Mangfalltal mit gutem Asphalt & übersichtlichen Radien – ideal für ruhige Linienführung und L/R-Balance.',
-      waypoints: [
-        { name: 'Aying (Warmfahren)', lat: 47.9718, lon: 11.7782, note: 'Reifen warmfahren, lockerer Griff' },
-        { name: 'Weyarn – Mangfalltal', lat: 47.8615, lon: 11.7912, note: 'Wechselkurven: gleichmäßige Schräglage halten' },
-        { name: 'Irschenberg Südrampe', lat: 47.8318, lon: 11.9117, note: 'Später Einlenkpunkt, sauberer Exit' },
-        { name: 'Glonn – Höhenkirchen', lat: 47.9838, lon: 11.8698, note: 'Runde Landstraßen-Schwünge' }
-      ]
-    },
-    {
-      id: 'dietramszell-toelz-tegernsee',
-      name: 'Dietramszell – Bad Tölz – Tegernsee Schleife',
-      distClass: 'short',
-      scenarios: ['hausrunde', 'landstrasse', 'nass'],
+      id: 'se-mangfall',
+      label: 'Südost-Schleife (Mangfalltal · Schliersee · Irschenberg)',
+      bearing: 146,
+      spread: 26,
+      scenarios: ['hausrunde', 'alpenpass', 'landstrasse', 'nass'],
       focuses: ['symmetry', 'smoothness', 'trailbrake', 'auto'],
-      elevEst: 840,
-      hairpinEst: 9,
-      why: 'Abwechslungsreiche Voralpen-Hausrunde mit ausgeglichenem Links-/Rechts-Anteil und flüssigen Kurvenkombinationen.',
-      waypoints: [
-        { name: 'Sauerlach – Dietramszell', lat: 47.8505, lon: 11.5955, note: 'Fließende S-Kurven für Blickführung' },
-        { name: 'Bad Tölz – Gaißach', lat: 47.7438, lon: 11.5764, note: 'Sanftes Trail-Braking vor engen Bögen' },
-        { name: 'Gmund am Tegernsee', lat: 47.7497, lon: 11.7376, note: 'Konstante Haltephase im Scheitel' },
-        { name: 'Holzkirchen – Otterfing', lat: 47.8808, lon: 11.6989, note: 'Locker ausfahren & Flow prüfen' }
-      ]
+      elevFactor: 8.2,
+      hairpinFactor: 0.14,
+      why: 'Rhythmische Wechselkurven Richtung Mangfalltal & Voralpen mit ausgeglichenem L/R-Verhältnis und sehr gutem Grip.'
     },
     {
-      id: 'kesselberg-walchensee-jachenau',
-      name: 'Kesselberg – Walchensee – Jachenau Technikrunde',
-      distClass: 'medium',
+      id: 's-toelz',
+      label: 'Süd-Runde (Dietramszell · Bad Tölz · Sylvenstein)',
+      bearing: 184,
+      spread: 25,
+      scenarios: ['hausrunde', 'alpenpass', 'landstrasse', 'nass'],
+      focuses: ['trailbrake', 'hairpin', 'symmetry', 'smoothness', 'auto'],
+      elevFactor: 9.4,
+      hairpinFactor: 0.17,
+      why: 'Abwechslungsreiche Voralpen-Strecke Richtung Isarwinkel & Karwendel – ideal für Brems-Flow und saubere Einlenkpunkte.'
+    },
+    {
+      id: 'sw-isar-kochel',
+      label: 'Südwest-Schleife (Isartal · Kochelsee · Kesselberg)',
+      bearing: 212,
+      spread: 24,
+      scenarios: ['alpenpass', 'hausrunde', 'landstrasse'],
+      focuses: ['hairpin', 'trailbrake', 'symmetry', 'auto'],
+      elevFactor: 10.2,
+      hairpinFactor: 0.19,
+      why: 'Kurvenstarke Südwest-Route Richtung Kesselberg, Kochelsee & Pfaffenwinkel mit markanten Brems- und Kehrensektoren.'
+    },
+    {
+      id: 'ese-glonn-chiemgau',
+      label: 'Ost-Südost-Runde (Glonn · Wasserburg · Samerberg)',
+      bearing: 114,
+      spread: 27,
+      scenarios: ['hausrunde', 'landstrasse', 'nass'],
+      focuses: ['smoothness', 'symmetry', 'auto'],
+      elevFactor: 6.5,
+      hairpinFactor: 0.10,
+      why: 'Flüssige, übersichtliche Landstraßen-Schwünge im hügeligen Voralpenland – ideal für hohe Smoothness und ruhige Blickführung.'
+    },
+    {
+      id: 'sse-sudelfeld',
+      label: 'Alpenrand-Runde (Tegernsee · Sudelfeld · Ursprung)',
+      bearing: 162,
+      spread: 23,
       scenarios: ['alpenpass', 'hausrunde'],
       focuses: ['hairpin', 'trailbrake', 'symmetry', 'auto'],
-      elevEst: 1450,
-      hairpinEst: 24,
-      why: 'Klassische bayerische Kurven-Referenz: Kesselberg-Kehren für Trail-Braking & Spitzkehren, anschließend flüssiger Flow durch die Jachenau.',
-      waypoints: [
-        { name: 'Kochel am See (Start Kesselberg)', lat: 47.6584, lon: 11.3688, note: 'Kesselberg-Kehren: 5–10% Restdruck beim Einlenken' },
-        { name: 'Kesselberg Passhöhe (858 m)', lat: 47.6263, lon: 11.3458, note: 'Spitzkehren-Stabilisierung mit Zug am Hinterrad' },
-        { name: 'Walchensee – Einsiedl', lat: 47.5655, lon: 11.3145, note: 'Saubere Uferkurven, Blick weit voraus' },
-        { name: 'Jachenau – Lenggries', lat: 47.6048, lon: 11.4342, note: 'Flow-Sektor: weicher Übergang Bremse → Gas' }
-      ]
+      elevFactor: 11.0,
+      hairpinFactor: 0.21,
+      why: 'Höhenmeter- & kehrenreiche Südost-Achse Richtung Sudelfeld & Tiroler Grenze für intensives Berg- und Spitzkehren-Training.'
     },
     {
-      id: 'sudelfeld-tatzelwurm-ursprung',
-      name: 'Sudelfeld – Tatzelwurm – Ursprungpass Runde',
-      distClass: 'medium',
-      scenarios: ['alpenpass', 'hausrunde', 'landstrasse'],
-      focuses: ['trailbrake', 'hairpin', 'symmetry', 'smoothness', 'auto'],
-      elevEst: 1680,
-      hairpinEst: 26,
-      why: 'Echte Traum-Trainingsstrecke: enge Kehren am Tatzelwurm, rhythmische Bergauf-Passagen am Sudelfeld und flüssiger Ursprungpass.',
-      waypoints: [
-        { name: 'Bayrischzell (Anfahrt Sudelfeld)', lat: 47.6731, lon: 12.0125, note: 'Aufwärmen vor der Pass-Auffahrt' },
-        { name: 'Sudelfeldpass (1.123 m)', lat: 47.6725, lon: 12.0468, note: 'Rhythmische Rechts-/Linkskehren, Symmetrie-Fokus' },
-        { name: 'Tatzelwurm – Oberaudorf', lat: 47.6695, lon: 12.1264, note: 'Spitzkehren: Hinterradbremse + konstanter Zug' },
-        { name: 'Ursprungpass – Thiersee', lat: 47.6012, lon: 12.0352, note: 'Schnelle, flüssige Landstraßen-Schwünge' }
-      ]
-    },
-    {
-      id: 'sylvenstein-achenpass-spitzing',
-      name: 'Sylvenstein – Achenpass – Spitzingsattel',
-      distClass: 'medium',
-      scenarios: ['hausrunde', 'landstrasse', 'alpenpass'],
-      focuses: ['smoothness', 'symmetry', 'trailbrake', 'auto'],
-      elevEst: 1320,
-      hairpinEst: 18,
-      why: 'Perfekte Kombination aus schnellen, weit einsehbaren Kurven am Sylvensteinspeicher und knackigen Kehren hinauf zum Spitzingsattel.',
-      waypoints: [
-        { name: 'Lenggries – Sylvensteinspeicher', lat: 47.5812, lon: 11.5458, note: 'Weite Sichtlinie, maximale Linien-Ruhe' },
-        { name: 'Achenpass (941 m)', lat: 47.5966, lon: 11.6442, note: 'Runde Wechselkurven bergauf' },
-        { name: 'Rottach-Egern – Schliersee', lat: 47.6905, lon: 11.7712, note: 'Übergang in Bergsektor' },
-        { name: 'Spitzingsattel (1.129 m)', lat: 47.6728, lon: 11.8832, note: 'Trail-Braking & sauberer Scheitel bergab' }
-      ]
-    },
-    {
-      id: 'starnberg-hohenpeissenberg-ammersee',
-      name: 'Starnberger See – Hohenpeißenberg – Ammersee',
-      distClass: 'medium',
+      id: 'wsw-ammersee',
+      label: 'West-Südwest-Schleife (Starnberg · Ammersee · Pfaffenwinkel)',
+      bearing: 242,
+      spread: 26,
       scenarios: ['landstrasse', 'nass', 'hausrunde'],
       focuses: ['smoothness', 'symmetry', 'auto'],
-      elevEst: 920,
-      hairpinEst: 8,
-      why: 'Übersichtliche, flüssige Landstraßen-Radien im Pfaffenwinkel – ideal für entspannte Grip-Reserve und hohe Smoothness-Werte.',
-      waypoints: [
-        { name: 'Wolfratshausen – Seeshaupt', lat: 47.8245, lon: 11.3005, note: 'Weiche Lastwechsel & Flow aufbauen' },
-        { name: 'Hohenpeißenberg (988 m)', lat: 47.8012, lon: 11.0135, note: 'Schöne Auf- und Abfahrtskurven' },
-        { name: 'Dießen am Ammersee', lat: 47.9495, lon: 11.1042, note: 'Flüssige Landstraße, Kamm-Kreis ≤ 55%' },
-        { name: 'Andechs – Starnberg', lat: 47.9752, lon: 11.1825, note: 'Ausbalancierte L/R-Bögen zum Abschluss' }
-      ]
-    },
-    {
-      id: 'plansee-namlostal-hahntennjoch',
-      name: 'Plansee – Namlostal – Hahntennjoch Alpen-Runde',
-      distClass: 'long',
-      scenarios: ['alpenpass', 'landstrasse'],
-      focuses: ['hairpin', 'trailbrake', 'symmetry', 'smoothness', 'auto'],
-      elevEst: 2650,
-      hairpinEst: 48,
-      why: 'Eine der kurvenreichsten Tagestouren der Nordalpen: endloser Wechselkurven-Flow im Namlostal + hochalpine Kehren am Hahntennjoch (1.894 m).',
-      waypoints: [
-        { name: 'Ettal – Ammersattel – Plansee', lat: 47.4685, lon: 10.8082, note: 'Rhythmische Uferkurven zum Eingrooven' },
-        { name: 'Namlostal (Berwang → Stanzach)', lat: 47.3585, lon: 10.6582, note: 'Dauer-Kurvensektor: Symmetrie & Smoothness' },
-        { name: 'Hahntennjoch Passhöhe (1.894 m)', lat: 47.2875, lon: 10.6525, note: 'Hochalpine Spitzkehren & Trail-Braking' },
-        { name: 'Fernpass / Mittenwald Rückweg', lat: 47.4418, lon: 11.2615, note: 'Konzentrierter Heimweg mit Reserve' }
-      ]
-    },
-    {
-      id: 'kuehtai-brenner-jaufenpass',
-      name: 'Kühtai – Brenner – Jaufenpass Pässe-Training',
-      distClass: 'long',
-      scenarios: ['alpenpass'],
-      focuses: ['hairpin', 'trailbrake', 'auto'],
-      elevEst: 3150,
-      hairpinEst: 56,
-      why: 'Anspruchsvolle Hochalpen-Mission über Kühtai (2.017 m) und Jaufenpass (2.094 m) – maximales Spitzkehren- und Brems-Training.',
-      waypoints: [
-        { name: 'Zirl – Sellrain – Kühtai (2.017 m)', lat: 47.2138, lon: 11.0215, note: 'Weite Bergauf-Kehren, Blick hoch' },
-        { name: 'Oetz – Ötztal – Brenner', lat: 47.0032, lon: 11.5055, note: 'Flüssige Verbindungs-Sektion' },
-        { name: 'Sterzing – Jaufenpass (2.094 m)', lat: 46.8406, lon: 11.3212, note: 'Königsetappe: Trail-Braking + späte Scheitel' },
-        { name: 'Gries am Brenner – Seefeld', lat: 47.3282, lon: 11.1888, note: 'Kontrollierter Abschluss-Flow' }
-      ]
-    },
-    {
-      id: 'samerberg-rossfeld-chiemgau',
-      name: 'Samerberg – Chiemgau – Roßfeld Panoramastraße',
-      distClass: 'long',
-      scenarios: ['alpenpass', 'landstrasse', 'hausrunde'],
-      focuses: ['smoothness', 'symmetry', 'trailbrake', 'auto'],
-      elevEst: 2150,
-      hairpinEst: 34,
-      why: 'Südost-Alpen-Genussrunde mit Samerberg-Hügeln, Deutschen Alpenstraßen-Schwüngen und der Roßfeld-Panoramastraße (1.570 m).',
-      waypoints: [
-        { name: 'Samerberg – Achenmühle', lat: 47.7685, lon: 12.2082, note: 'Warmfahren auf kleinen Nebenstraßen' },
-        { name: 'Reit im Winkl – Ruhpolding', lat: 47.6765, lon: 12.4685, note: 'Schnelle, weite Alpenstraßen-Radien' },
-        { name: 'Roßfeld Panoramastraße (1.570 m)', lat: 47.6285, lon: 13.0912, note: 'Steile Kehren + perfekter Asphalt' },
-        { name: 'Inzell – Chiemsee Süd', lat: 47.7645, lon: 12.7485, note: 'Runder Ausklang mit hohem Flow' }
-      ]
+      elevFactor: 5.8,
+      hairpinFactor: 0.08,
+      why: 'Weit einsehbare Landstraßen-Radien westlich der Isar – perfekt für entspannte Grip-Reserve und konstante Schräglage.'
     }
   ];
 
@@ -604,78 +527,154 @@ window.KurvenCoach = (() => {
     return START_HUBS.neubiberg;
   }
 
-  function pickMatchingCorridors(distanceClass, scenario, focus) {
-    const scored = TRAINING_CORRIDORS.map((c) => {
-      let s = 0;
-      if (c.distClass === distanceClass) s += 45;
-      else if ((distanceClass === 'medium' && c.distClass !== 'medium') || c.distClass === 'medium') s += 15;
-      if (c.scenarios.includes(scenario)) s += 35;
-      if (c.focuses.includes(focus)) s += 25;
-      return { corridor: c, score: s };
-    });
-    scored.sort((a, b) => b.score - a.score);
-    return scored.map((x) => x.corridor);
+  // Geodesic destination point from (lat, lon) given bearing (deg) and distance (km)
+  function destPoint(lat, lon, bearingDeg, distKm) {
+    const R = 6371.0;
+    const brng = (bearingDeg * Math.PI) / 180;
+    const dR = distKm / R;
+    const lat1 = (lat * Math.PI) / 180;
+    const lon1 = (lon * Math.PI) / 180;
+    const lat2 = Math.asin(Math.sin(lat1) * Math.cos(dR) + Math.cos(lat1) * Math.sin(dR) * Math.cos(brng));
+    const lon2 = lon1 + Math.atan2(Math.sin(brng) * Math.sin(dR) * Math.cos(lat1), Math.cos(dR) - Math.sin(lat1) * Math.sin(lat2));
+    return { lat: +((lat2 * 180) / Math.PI).toFixed(5), lon: +((lon2 * 180) / Math.PI).toFixed(5) };
   }
 
-  async function designTrainingRoute({ startHubId, distanceClass, scenario, focus, variantIdx = 0 }) {
-    const startHub = startHubId === 'home' ? getDefaultStartHub() : (START_HUBS[startHubId] || START_HUBS.neubiberg);
-    const ranked = pickMatchingCorridors(distanceClass, scenario, focus);
-    const corridor = ranked[variantIdx % ranked.length];
+  function pickMatchingSectors(scenario, focus) {
+    const scored = ROUTE_SECTORS.map((sec) => {
+      let s = 0;
+      if (sec.scenarios.includes(scenario)) s += 35;
+      if (sec.focuses.includes(focus)) s += 25;
+      if (scenario === 'alpenpass' && sec.elevFactor >= 9) s += 18;
+      if (scenario === 'nass' && sec.elevFactor <= 8.5) s += 15;
+      return { sec, score: s };
+    });
+    scored.sort((a, b) => b.score - a.score);
+    return scored.map((x) => x.sec);
+  }
 
-    const fullWaypoints = [
-      { name: `START: ${startHub.name}`, lat: startHub.lat, lon: startHub.lon, note: 'Start der Trainings-Mission' },
-      ...corridor.waypoints,
-      { name: `ZIEL: ${startHub.name}`, lat: startHub.lat, lon: startHub.lon, note: 'Nach der Fahrt RideLink JSON/GPX importieren & unter Post-Ride auswerten' }
-    ];
-
-    // Fetch real road-following route via public OSRM API (with clean offline fallback)
-    let trackCoords = fullWaypoints.map((w) => [w.lat, w.lon]);
-    let distanceKm = distanceClass === 'short' ? 95 : distanceClass === 'long' ? 255 : 165;
-    let durationMin = Math.round(distanceKm * 1.05);
-    let routed = false;
-
+  async function queryOsrmLoop(pts) {
+    const coordStr = pts.map((w) => `${w.lon.toFixed(5)},${w.lat.toFixed(5)}`).join(';');
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
     try {
-      const coordStr = fullWaypoints.map((w) => `${w.lon.toFixed(5)},${w.lat.toFixed(5)}`).join(';');
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 5500);
       const res = await fetch(
         `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson`,
         { signal: ctrl.signal }
       );
       clearTimeout(timer);
-      if (res.ok) {
-        const json = await res.json();
-        const r0 = json.routes && json.routes[0];
-        if (r0 && r0.geometry && Array.isArray(r0.geometry.coordinates) && r0.geometry.coordinates.length > 5) {
-          // Downsample slightly if > 450 pts so GPX & canvas stay ultra-snappy
-          const raw = r0.geometry.coordinates;
-          const step = Math.max(1, Math.floor(raw.length / 420));
-          trackCoords = [];
-          for (let i = 0; i < raw.length; i += step) {
-            trackCoords.push([+raw[i][1].toFixed(5), +raw[i][0].toFixed(5)]);
-          }
-          const lastRaw = raw[raw.length - 1];
-          trackCoords.push([+lastRaw[1].toFixed(5), +lastRaw[0].toFixed(5)]);
-          distanceKm = +(r0.distance / 1000).toFixed(1);
-          durationMin = Math.round(r0.duration / 60);
-          routed = true;
-        }
-      }
+      if (!res.ok) return null;
+      const json = await res.json();
+      const r0 = json.routes && json.routes[0];
+      if (!r0 || !r0.geometry || !Array.isArray(r0.geometry.coordinates) || r0.geometry.coordinates.length < 5) return null;
+      return {
+        distanceKm: +(r0.distance / 1000).toFixed(1),
+        durationMin: Math.round(r0.duration / 60),
+        rawCoords: r0.geometry.coordinates,
+        osrmWaypoints: json.waypoints || []
+      };
     } catch {
-      // Offline fallback uses waypoints directly
+      clearTimeout(timer);
+      return null;
+    }
+  }
+
+  async function designTrainingRoute({ startHubId, targetKm, scenario, focus, variantIdx = 0 }) {
+    const desiredKm = clamp(Math.round(Number(targetKm) || 120), 40, 350);
+    const startHub = startHubId === 'home' ? getDefaultStartHub() : (START_HUBS[startHubId] || START_HUBS.neubiberg);
+    const ranked = pickMatchingSectors(scenario, focus);
+    const sector = ranked[variantIdx % ranked.length];
+
+    const focusCue = {
+      symmetry: 'Symmetrie-Sektor: L/R bewusst gleichmäßig einlenken',
+      trailbrake: 'Brems-Sektor: 5–10% Restdruck weich bis zum Scheitel abbauen',
+      smoothness: 'Flow-Sektor: einmal einlenken, Schräglage ruhig halten',
+      hairpin: 'Kehren-Sektor: Hinterradbremse + konstanter Zug am Ausgang',
+      auto: 'Kurven-Fokus: späte Scheitel & ruhige Linienführung'
+    }[focus] || 'Kurven-Fokus';
+
+    const buildLoopPoints = (radiusKm) => {
+      const p1 = destPoint(startHub.lat, startHub.lon, sector.bearing - sector.spread, radiusKm * 0.86);
+      const p2 = destPoint(startHub.lat, startHub.lon, sector.bearing, radiusKm * 1.18);
+      const p3 = destPoint(startHub.lat, startHub.lon, sector.bearing + sector.spread, radiusKm * 0.86);
+      return [
+        { name: `START: ${startHub.name}`, lat: startHub.lat, lon: startHub.lon, note: `Trainings-Mission (Ziel ${desiredKm} ± 10 km)` },
+        { name: 'Sektor 1 · Warmfahren', lat: p1.lat, lon: p1.lon, note: 'Reifen auf Temperatur bringen, Blick weit voraus' },
+        { name: 'Sektor 2 · Kurven-Kern', lat: p2.lat, lon: p2.lon, note: focusCue },
+        { name: 'Sektor 3 · Rückweg-Flow', lat: p3.lat, lon: p3.lon, note: 'Konzentrierter Flow & saubere Linie bis zum Ziel' },
+        { name: `ZIEL: ${startHub.name}`, lat: startHub.lat, lon: startHub.lon, note: 'Nach der Fahrt RideLink JSON/GPX importieren & unter Post-Ride auswerten' }
+      ];
+    };
+
+    // Iterative OSRM calibration so actual road distance hits desiredKm ± 10 km!
+    let radiusKm = clamp(desiredKm / 3.9, 6, 115);
+    let bestResult = null;
+    let bestPts = buildLoopPoints(radiusKm);
+    let bestErr = Infinity;
+
+    for (let iter = 0; iter < 6; iter++) {
+      const pts = buildLoopPoints(radiusKm);
+      const res = await queryOsrmLoop(pts);
+      if (!res) break;
+      const err = Math.abs(res.distanceKm - desiredKm);
+      if (err < bestErr) {
+        bestErr = err;
+        bestResult = res;
+        bestPts = pts;
+      }
+      if (err <= 10.0) break; // Within ±10 km tolerance!
+      // Proportional scaling toward desiredKm
+      const ratio = desiredKm / Math.max(10, res.distanceKm);
+      radiusKm = clamp(radiusKm * Math.pow(ratio, 0.96), 5, 145);
     }
 
+    let trackCoords = bestPts.map((w) => [w.lat, w.lon]);
+    let distanceKm = desiredKm;
+    let durationMin = Math.round(desiredKm * 1.05);
+    let routed = false;
+
+    if (bestResult) {
+      routed = true;
+      distanceKm = bestResult.distanceKm;
+      durationMin = bestResult.durationMin;
+      const raw = bestResult.rawCoords;
+      const step = Math.max(1, Math.floor(raw.length / 420));
+      trackCoords = [];
+      for (let i = 0; i < raw.length; i += step) {
+        trackCoords.push([+raw[i][1].toFixed(5), +raw[i][0].toFixed(5)]);
+      }
+      const lastRaw = raw[raw.length - 1];
+      trackCoords.push([+lastRaw[1].toFixed(5), +lastRaw[0].toFixed(5)]);
+
+      // Enrich waypoint labels with real OSRM snapped street/location names
+      bestResult.osrmWaypoints.forEach((ow, idx) => {
+        if (idx >= 1 && idx <= 3 && ow && ow.name && ow.name.trim()) {
+          const cleanName = ow.name.trim();
+          bestPts[idx].name = `Sektor ${idx}: ${cleanName}`;
+          if (Array.isArray(ow.location) && ow.location.length === 2) {
+            bestPts[idx].lon = +ow.location[0].toFixed(5);
+            bestPts[idx].lat = +ow.location[1].toFixed(5);
+          }
+        }
+      });
+    }
+
+    const elevEst = Math.round(distanceKm * sector.elevFactor);
+    const hairpinEst = Math.max(3, Math.round(distanceKm * sector.hairpinFactor));
+    const withinTol = Math.abs(distanceKm - desiredKm) <= 10.0;
+
     return {
-      id: `${corridor.id}-${startHub.id}`,
-      name: corridor.name,
+      id: `${sector.id}-${startHub.id}-${desiredKm}`,
+      name: sector.label,
       startName: startHub.name,
-      why: corridor.why,
+      why: sector.why,
+      targetKm: desiredKm,
       distanceKm,
+      withinTol,
       durationMin,
-      elevEst: corridor.elevEst,
-      hairpinEst: corridor.hairpinEst,
+      elevEst,
+      hairpinEst,
       routed,
-      waypoints: fullWaypoints,
+      waypoints: bestPts,
       trackCoords
     };
   }
