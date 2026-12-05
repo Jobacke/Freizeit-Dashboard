@@ -1,5 +1,5 @@
 {
-  "version": "1.2.7",
+  "version": "1.2.8",
   "date": "2026-12-05",
-  "notes": "Kurvenchronik v1.2.7: 100% reale OSRM-Straßen-Distanzmatrix über echte bayerische & alpine Orte/Pässe (keine Luftlinien- oder Fantasie-Ortsnamen mehr)"
+  "notes": "Kurvenchronik v1.2.8: Auf macOS direkter GPX-Datei-Download statt AirDrop-Teilen-Menü (Share-Sheet nur noch auf iPhone/iPad)"
 }
