@@ -158,8 +158,15 @@ html[data-theme="light"] .kc-icon-btn .icon-sun { display: none; }
 }
 
 /* Filter Bar */
-.kc-filter-bar {
-  padding: 14px 16px;
+.kc-filter-bar { padding: 14px 16px; }
+.kc-filter-mobile-head { display: none; }
+.kc-filter-toggle-btn {
+  padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border-subtle);
+  background: var(--bg-input); color: var(--text-primary); font-size: 0.76rem; font-weight: 600;
+  cursor: pointer; white-space: nowrap; flex-shrink: 0;
+}
+.kc-filter-toggle-btn.active { border-color: var(--accent-gold); color: var(--accent-gold); }
+.kc-filter-fields {
   display: grid;
   grid-template-columns: repeat(3, minmax(140px, 1fr)) minmax(220px, 1.5fr) auto;
   gap: 12px; align-items: end;
@@ -672,7 +679,7 @@ html[data-theme="light"] .kc-3d-canvas-wrap {
 /* Responsive */
 @media (max-width: 1180px) {
   .kc-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .kc-filter-bar { grid-template-columns: repeat(2, 1fr); }
+  .kc-filter-fields { grid-template-columns: repeat(2, 1fr); }
   .kc-3d-grid { grid-template-columns: 1fr; }
   .coach-drills-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -683,13 +690,59 @@ html[data-theme="light"] .kc-3d-canvas-wrap {
   .m3d-sliders { grid-template-columns: 1fr; }
   .briefing-form { grid-template-columns: 1fr; }
 }
-@media (max-width: 600px) {
-  .kc-header-inner { padding: 10px 14px; }
-  .kc-main { padding: 12px 12px 24px; }
-  .kc-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kc-filter-bar { grid-template-columns: 1fr; }
+@media (max-width: 680px) {
+  .kc-header-inner { padding: 8px 12px; gap: 8px; }
+  .kc-subtitle { display: none; }
+  .kc-logo-wrap { width: 32px; height: 32px; border-radius: 9px; }
+  .kc-logo { width: 20px; height: 20px; }
+  .kc-title { font-size: 1.05rem; }
+  .kc-back-pill { padding: 5px 9px; font-size: 0.76rem; }
+  .kc-header-actions { width: 100%; justify-content: space-between; }
+  .kc-pill-btn { padding: 6px 10px; font-size: 0.74rem; }
+  .kc-icon-btn { width: 32px; height: 32px; }
+
+  .kc-main { padding: 10px 10px 24px; gap: 12px; }
+  .kc-card { padding: 14px; border-radius: 16px; gap: 10px; }
+  .kc-card-head h2 { font-size: 0.96rem; }
+
+  /* Compact collapsible filter bar on iPhone */
+  .kc-filter-bar { padding: 10px 12px; border-radius: 14px; }
+  .kc-filter-mobile-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .kc-filter-mobile-head .kc-filter-badge {
+    font-size: 0.71rem; padding: 5px 8px; overflow: hidden; text-overflow: ellipsis;
+  }
+  .kc-filter-fields { display: none; margin-top: 10px; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kc-filter-bar.open .kc-filter-fields { display: grid; }
+  .kc-filter-fields .kc-filter-ride { grid-column: 1 / -1; }
+  .kc-filter-fields .kc-filter-meta { grid-column: 1 / -1; justify-content: flex-end; }
+  .kc-filter-fields .kc-filter-meta .kc-filter-badge { display: none; }
+
+  /* 3x2 Tab Grid so all 6 views are immediately visible on iPhone */
+  .kc-tabs {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px; overflow: visible; padding-bottom: 0;
+  }
+  .kc-tab {
+    justify-content: center; padding: 8px 6px; border-radius: 12px;
+    font-size: 0.72rem; gap: 4px;
+  }
+  .kc-tab .tab-ico { font-size: 0.85rem; }
+
+  .kc-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kc-kpi { padding: 11px 12px; gap: 3px; }
+  .kc-kpi-val { font-size: 1.28rem; }
+  .kc-kpi-sub { font-size: 0.67rem; }
+
+  .sym-row-head { flex-wrap: wrap; gap: 4px; font-size: 0.73rem; }
+  .sym-row-head span:nth-child(2) { width: 100%; order: -1; color: var(--text-muted); font-size: 0.7rem; }
+
   .coach-drills-grid { grid-template-columns: 1fr; }
   .kc-coach-scores { grid-template-columns: repeat(2, 1fr); }
-  .kc-3d-canvas-wrap { height: 320px; }
-  .reg-row { grid-template-columns: 115px 1fr 78px; }
+  .kc-3d-canvas-wrap { height: 270px; }
+  .reg-row { grid-template-columns: 110px 1fr 72px; font-size: 0.74rem; }
+  .h-270, .h-260 { height: 220px; }
+  .h-340 { height: 270px; }
+  .h-300 { height: 250px; }
 }

@@ -1,5 +1,5 @@
 {
-  "version": "1.2.9",
+  "version": "1.3.0",
   "date": "2026-12-05",
-  "notes": "Kurvenchronik v1.2.9: Echter HTTPS-Attachment-Download (Content-Disposition: attachment) über Service Worker für macOS-Apps (Freizeit-Board.app & Kurvenchronik.app) ohne blob:/data:-Finder-Fehler"
+  "notes": "Kurvenchronik v1.3.0: iPhone-Ladefehler behoben (SW JSON-Fallback & URL-Resilience) + komplettes kompaktes iPhone-Layout (klappbare Filter, 3x2-Tab-Grid)"
 }

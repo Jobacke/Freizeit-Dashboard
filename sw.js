@@ -1,4 +1,4 @@
-const CACHE_NAME = 'freizeit-dashboard-v1.2.9';
+const CACHE_NAME = 'freizeit-dashboard-v1.3.0';
 const ASSETS = [
   './',
   './index.html',
@@ -67,7 +67,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+    fetch(event.request)
       .then((response) => {
         if (response && response.status === 200) {
           const copy = response.clone();
@@ -75,6 +75,12 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request, { ignoreSearch: true }).then((r) => r || caches.match('./index.html')))
+      .catch(() =>
+        caches.match(event.request, { ignoreSearch: true }).then((r) => {
+          if (r) return r;
+          if (event.request.mode === 'navigate') return caches.match('./index.html');
+          return new Response('', { status: 503 });
+        })
+      )
   );
 });

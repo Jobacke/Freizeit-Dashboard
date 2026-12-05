@@ -422,7 +422,7 @@ window.KurvenCharts = (() => {
 
     const cx = w / 2;
     const cy = h / 2 + 4;
-    const R = Math.min(w, h) * 0.34;
+    const R = Math.min(w, h) * (w < 380 ? 0.27 : 0.34);
     const n = dims.length;
 
     // Web polygons

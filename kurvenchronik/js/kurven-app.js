@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.2.9';
+  const KC_VERSION = '1.3.0';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -78,9 +78,7 @@
     }
 
     try {
-      const res = await fetch('data/kurven-dataset.json?v=1');
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      state.dataset = await res.json();
+      state.dataset = await loadDatasetResilient();
       state.importedRides = window.KurvenImport.loadImportedRides();
       rebuildAllRides();
       populateFilterOptions();
@@ -89,10 +87,36 @@
       handleAutoGpxFromUrl();
     } catch (err) {
       console.error('Fehler beim Laden des Kurven-Datensatzes:', err);
-      document.getElementById('kc-filter-summary').textContent = 'Fehler beim Laden';
-      showToast('Datensatz konnte nicht geladen werden.');
+      const errTxt = 'Ladefehler – tippen zum Neu laden';
+      const s1 = document.getElementById('kc-filter-summary');
+      const s2 = document.getElementById('kc-filter-summary-mobile');
+      if (s1) s1.textContent = errTxt;
+      if (s2) s2.textContent = errTxt;
+      showToast('Datensatz konnte nicht geladen werden. Bitte neu laden.');
     }
   });
+
+  async function loadDatasetResilient() {
+    const urls = [
+      './data/kurven-dataset.json?v=3',
+      '/kurvenchronik/data/kurven-dataset.json?v=3',
+      'data/kurven-dataset.json'
+    ];
+    let lastErr = null;
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { cache: 'default' });
+        if (!res.ok) { lastErr = new Error('HTTP ' + res.status); continue; }
+        const text = await res.text();
+        if (!text || text.trim().startsWith('<')) { lastErr = new Error('HTML statt JSON'); continue; }
+        const parsed = JSON.parse(text);
+        if (parsed && Array.isArray(parsed.rides)) return parsed;
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error('Datensatz nicht erreichbar');
+  }
 
   function rebuildAllRides() {
     const base = (state.dataset && state.dataset.rides) || [];
@@ -215,6 +239,14 @@
   }
 
   function initFilterListeners() {
+    const mobileToggle = document.getElementById('kc-filter-toggle-btn');
+    const filterBar = document.getElementById('kc-filter-bar');
+    mobileToggle?.addEventListener('click', () => {
+      const open = filterBar?.classList.toggle('open');
+      mobileToggle.classList.toggle('active', Boolean(open));
+      mobileToggle.setAttribute('aria-expanded', String(Boolean(open)));
+    });
+
     ['filter-region', 'filter-month', 'filter-type', 'filter-ride'].forEach((id) => {
       document.getElementById(id)?.addEventListener('change', () => {
         state.filters.region = document.getElementById('filter-region').value;
@@ -250,8 +282,11 @@
 
     const totalKm = state.filteredRides.reduce((s, r) => s + r.distanceKm, 0);
     const totalCurves = state.filteredRides.reduce((s, r) => s + r.curveCount, 0);
-    document.getElementById('kc-filter-summary').textContent =
-      `${state.filteredRides.length} Touren · ${Math.round(totalKm).toLocaleString('de-DE')} km · ${totalCurves.toLocaleString('de-DE')} Kurven`;
+    const summaryText = `${state.filteredRides.length} Touren · ${Math.round(totalKm).toLocaleString('de-DE')} km · ${totalCurves.toLocaleString('de-DE')} Kurven`;
+    const sDesk = document.getElementById('kc-filter-summary');
+    const sMob = document.getElementById('kc-filter-summary-mobile');
+    if (sDesk) sDesk.textContent = summaryText;
+    if (sMob) sMob.textContent = summaryText;
 
     if (f.rideId !== 'all' && state.filteredRides.length === 1) {
       loadRideInto3D(state.filteredRides[0]);
