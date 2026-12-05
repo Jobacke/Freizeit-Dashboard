@@ -493,53 +493,21 @@ window.Kurven3D = (() => {
         new window.THREE.GLTFLoader().load('./models/versys-1000-se.glb', (gltf) => {
           const glbModel = gltf.scene;
           glbModel.rotation.y = Math.PI;
-          glbModel.updateMatrixWorld(true);
 
-          const rawBox = new window.THREE.Box3().setFromObject(glbModel);
-          const rawSize = rawBox.getSize(new window.THREE.Vector3());
-
-          // Einziges Material mit Vertex-Farben für punktgenaue Mehrfarbigkeit
-          const multiColorMat = new window.THREE.MeshStandardMaterial({
-            vertexColors: true,
-            metalness: 0.45,
-            roughness: 0.30
+          // Hochglanz-Klarlack-Shader (Anthrazit-Metallic: 0x262c34 | Racing-Green: 0x2e8b12)
+          const paintMat = new window.THREE.MeshPhysicalMaterial({
+            color: 0x262c34,
+            metalness: 0.72,
+            roughness: 0.22,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.08
           });
 
-          const cTire   = new window.THREE.Color(0x111418); // Reifen: Tiefschwarz
-          const cMetal  = new window.THREE.Color(0x9aa5b1); // Gabel, Felgen, Auspuff, Motor: Stahl/Alu
-          const cScreen = new window.THREE.Color(0x16202a); // Windschild & Scheinwerfer: Dunkel getönt
-          const cGreen  = new window.THREE.Color(0x4cb812); // Kawasaki Lime-Green (oder 0x262c34 für Anthrazit)
-
           glbModel.traverse((child) => {
-            if (!child.isMesh || !child.geometry) return;
+            if (!child.isMesh) return;
             child.castShadow = true;
             child.receiveShadow = true;
-
-            const pos = child.geometry.attributes.position;
-            const colors = new Float32Array(pos.count * 3);
-            const v = new window.THREE.Vector3();
-
-            for (let i = 0; i < pos.count; i++) {
-              v.fromBufferAttribute(pos, i).applyMatrix4(child.matrixWorld);
-              const relY = (v.y - rawBox.min.y) / (rawSize.y || 1);
-              const relZ = (v.z - rawBox.min.z) / (rawSize.z || 1);
-
-              let col = cGreen;
-              if (relY < 0.24 && (relZ < 0.30 || relZ > 0.70)) {
-                col = cTire;   // Vorder- und Hinterreifen unten
-              } else if (relY > 0.76 && relZ > 0.52 && relZ < 0.78) {
-                col = cScreen; // Windschild oben an der Kanzel
-              } else if (relY < 0.44 || (relZ < 0.16 && relY > 0.45)) {
-                col = cMetal;  // Motorblock, Krümmer, Gabel & Endschalldämpfer
-              }
-
-              colors[i * 3]     = col.r;
-              colors[i * 3 + 1] = col.g;
-              colors[i * 3 + 2] = col.b;
-            }
-
-            child.geometry.setAttribute('color', new window.THREE.BufferAttribute(colors, 3));
-            child.material = multiColorMat;
+            child.material = paintMat;
           });
 
           const box = new window.THREE.Box3().setFromObject(glbModel);
