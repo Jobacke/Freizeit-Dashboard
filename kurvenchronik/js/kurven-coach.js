@@ -982,7 +982,10 @@ ${trkXml}
   }
 
   async function downloadGpxFile(filename, gpxXml, autoGpxParams, forceDirectDownload = false) {
-    const safeName = (filename.replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 64) || 'kurvenchronik-trainingsroute') + '.gpx';
+    const asciiName = filename
+      .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+      .replace(/Ä/g, 'Ae').replace(/Ö/g, 'Oe').replace(/Ü/g, 'Ue');
+    const safeName = (asciiName.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 64) || 'kurvenchronik-trainingsroute') + '.gpx';
     const blob = new Blob([gpxXml], { type: 'application/gpx+xml;charset=utf-8' });
     const ua = navigator.userAgent || '';
     const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);

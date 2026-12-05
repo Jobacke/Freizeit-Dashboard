@@ -1,5 +1,5 @@
 {
-  "version": "1.3.7",
+  "version": "1.3.8",
   "date": "2026-12-05",
-  "notes": "Kurvenchronik v1.3.7: Klare 2-Schritte-GPX-Speicherung für TomTom (Safari ?auto_gpx=1 Endlosschleife behoben → lädt sofort direkt in ~/Downloads)"
+  "notes": "Kurvenchronik v1.3.8: Reine ASCII-GPX-Dateinamen (ä/ö/ü/ß -> ae/oe/ue/ss) für maximale TomTom- & iOS-Kompatibilität"
 }
