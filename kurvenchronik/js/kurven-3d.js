@@ -202,7 +202,6 @@ window.Kurven3D = (() => {
     }
 
     _drawCurvedRoad(ctx, w, h, latG, spdMs) {
-      // Base subtle grid
       for (let x = -2.4; x <= 2.41; x += 0.6) {
         this.drawLine(ctx, [x, 0, -2.4], [x, 0, 3.0], w, h, 'rgba(148, 163, 184, 0.08)', 1);
       }
@@ -211,7 +210,6 @@ window.Kurven3D = (() => {
         this.drawLine(ctx, [-2.4, 0, z], [2.4, 0, z], w, h, 'rgba(148, 163, 184, 0.08)', 1);
       }
 
-      // Live curved lane matching current radius R = v^2 / (g * |latG|)
       const absLat = Math.abs(latG);
       const radiusM = absLat > 0.03 ? (spdMs * spdMs) / (9.81 * absLat) : 9999;
       const dir = latG >= 0 ? 1 : -1;
@@ -237,7 +235,6 @@ window.Kurven3D = (() => {
         rightEdge.push([cx + nx * roadHalfW, 0.004, cz + nz * roadHalfW]);
       }
 
-      // Asphalt ribbon polygon
       const roadPoly = [...leftEdge, ...rightEdge.slice().reverse()];
       this.drawPoly(ctx, roadPoly, w, h, 'rgba(30, 41, 59, 0.36)', null);
 
@@ -284,14 +281,11 @@ window.Kurven3D = (() => {
           this.drawPoly(ctx, pts, w, h, fill, stroke, 1.5);
         }
       };
-      // Dry limit (0.95 G) & Wet limit (0.55 G)
       drawRing(0.95, 'rgba(16, 185, 129, 0.05)', 'rgba(16, 185, 129, 0.45)');
       drawRing(0.55, null, 'rgba(245, 184, 46, 0.5)', [4, 4]);
-      // Crosshair axes on Kamm circle
       this.drawLine(ctx, [-0.95 * kammScale, 0.012, 0], [0.95 * kammScale, 0.012, 0], w, h, 'rgba(148, 163, 184, 0.2)', 1);
       this.drawLine(ctx, [0, 0.012, -0.95 * kammScale], [0, 0.012, 0.95 * kammScale], w, h, 'rgba(148, 163, 184, 0.2)', 1);
 
-      // Kamm ghost trail (shows trail-braking curve into apex)
       this.kammTrail.forEach((pt, idx) => {
         const sp = this._toScreen([pt.latG * kammScale, 0.016, pt.accX * kammScale], w, h);
         if (!sp) return;
@@ -302,7 +296,6 @@ window.Kurven3D = (() => {
         ctx.fill();
       });
 
-      // Active 2D Tire Grip Vector
       const groundForceColor = totalG > 0.78 ? '#fb7185' : totalG > 0.52 ? '#f5b82e' : '#10b981';
       const tip3d = [latG * kammScale, 0.02, this.accX * kammScale];
       this.drawLine(ctx, [0, 0.02, 0], tip3d, w, h, groundForceColor, 3.2);
@@ -400,7 +393,6 @@ window.Kurven3D = (() => {
       if (Math.abs(latG) > 0.04) {
         this.drawLine(ctx, cog, fzEnd, w, h, '#ff6b7a', 2.4);
         this.drawLine(ctx, cog, fresEnd, w, h, '#f5b82e', 2.8);
-        // Dashed parallelogram closure
         this.drawLine(ctx, fgEnd, fresEnd, w, h, 'rgba(245, 184, 46, 0.45)', 1.2, [3, 3]);
         this.drawLine(ctx, fzEnd, fresEnd, w, h, 'rgba(255, 107, 122, 0.45)', 1.2, [3, 3]);
       }
@@ -506,7 +498,6 @@ window.Kurven3D = (() => {
       const minE = Math.min(...elevs);
       const spanE = Math.max(60, Math.max(...elevs) - minE);
 
-      // Larger normalized footprint (3.8 instead of 2.8) so route fills 75-80% of canvas
       this.normPts = tr.map((p, i) => ({
         x: (xs[i] / span) * 3.8,
         y: ((p[2] - minE) / spanE) * 1.25 + 0.12,
@@ -604,7 +595,6 @@ window.Kurven3D = (() => {
         ctx.fillStyle = fillCol;
         ctx.fill();
 
-        // Subtle elevation rib every 6th point
         if (i % 6 === 0) {
           ctx.beginPath();
           ctx.moveTo(sa[0], sa[1]);
@@ -614,7 +604,6 @@ window.Kurven3D = (() => {
           ctx.stroke();
         }
 
-        // Thick telemetry route line
         ctx.beginPath();
         ctx.moveTo(a[0], a[1]);
         ctx.lineTo(b[0], b[1]);
@@ -680,7 +669,6 @@ window.Kurven3D = (() => {
         });
       });
 
-      // Screen-space collision avoidance (also avoids active rider beacon)
       const cur = projTrack[ai];
       const occupied = cur ? [{ x: cur[0], y: cur[1], w: 34, h: 28 }] : [];
       badges.sort((a, b) => a.anchorX - b.anchorX);
@@ -692,7 +680,6 @@ window.Kurven3D = (() => {
         }
         occupied.push({ x: b.x, y: b.y, w: badgeW, h: badgeH });
 
-        // Leader line from apex pin to badge
         ctx.beginPath();
         ctx.moveTo(b.anchorX, b.anchorY - 5);
         ctx.lineTo(b.x, b.y + badgeH * 0.5);
@@ -700,7 +687,6 @@ window.Kurven3D = (() => {
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // Pill background
         const rx = b.x - badgeW * 0.5;
         const ry = b.y - badgeH * 0.5;
         ctx.fillStyle = 'rgba(10, 18, 15, 0.88)';
