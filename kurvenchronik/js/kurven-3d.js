@@ -92,7 +92,7 @@ window.Kurven3D = (() => {
       this.canvas = canvas;
       this.camYaw = 0.36;
       this.camPitch = 0.28;
-      this.camDist = 4.25;
+      this.camDist = 4.35;
       this.leanDeg = 0;
       this.speedKmh = 75;
       this.accX = 0;
@@ -145,10 +145,10 @@ window.Kurven3D = (() => {
     }
 
     _toScreen(pt, w, h) {
-      let q = [pt[0], pt[1] - 0.62, pt[2]];
+      let q = [pt[0], pt[1] - 0.55, pt[2]];
       q = rotY(q, this.camYaw);
       q = rotX(q, this.camPitch);
-      return project(q, w, h, Math.min(w, h) * 0.96, this.camDist, 0.55);
+      return project(q, w, h, Math.min(w, h) * 0.94, this.camDist, 0.50);
     }
 
     _bikePoint(p, rollRad, pitchRad) {
@@ -404,15 +404,15 @@ window.Kurven3D = (() => {
         ctx.fill();
       }
 
-      // High-contrast Legend + Live Radius HUD inside Canvas
+      // High-contrast Legend positioned cleanly ABOVE the bottom HTML grip overlay
       ctx.font = '600 10.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#10b981'; ctx.fillText('● F_G Schwerkraft', 12, h - 42);
-      ctx.fillStyle = '#ff6b7a'; ctx.fillText('● F_Z Fliehkraft', 12, h - 26);
-      ctx.fillStyle = '#f5b82e'; ctx.fillText('● F_R Resultierende', 148, h - 42);
+      ctx.fillStyle = '#10b981'; ctx.fillText('● F_G Schwerkraft', 14, h - 68);
+      ctx.fillStyle = '#ff6b7a'; ctx.fillText('● F_Z Fliehkraft', 14, h - 52);
+      ctx.fillStyle = '#f5b82e'; ctx.fillText('● F_R Resultierende', 152, h - 68);
       ctx.fillStyle = '#94a3b8';
       const rTxt = radiusM < 600 ? `R ≈ ${Math.round(radiusM)} m · Kamm ${(totalG / 0.95 * 100).toFixed(0)}%` : 'Gerade · Kamm 0%';
-      ctx.fillText(rTxt, 148, h - 26);
+      ctx.fillText(rTxt, 152, h - 52);
     }
   }
 
@@ -498,10 +498,11 @@ window.Kurven3D = (() => {
       const minE = Math.min(...elevs);
       const spanE = Math.max(60, Math.max(...elevs) - minE);
 
+      // Balanced footprint + elevation scale so mountain passes never clip at top
       this.normPts = tr.map((p, i) => ({
-        x: (xs[i] / span) * 3.8,
-        y: ((p[2] - minE) / spanE) * 1.25 + 0.12,
-        z: (zs[i] / span) * 3.8,
+        x: (xs[i] / span) * 3.15,
+        y: ((p[2] - minE) / spanE) * 1.05 + 0.10,
+        z: (zs[i] / span) * 3.15,
         elev: p[2],
         spd: p[3],
         lean: p[4],
@@ -510,10 +511,10 @@ window.Kurven3D = (() => {
     }
 
     _toScreen(p, w, h) {
-      let q = [p[0], p[1] - 0.52, p[2]];
+      let q = [p[0], p[1] - 0.62, p[2]];
       q = rotY(q, this.camYaw);
       q = rotX(q, this.camPitch);
-      return project(q, w, h, Math.min(w, h) * 1.08 * this.camZoom, 4.1, 0.56);
+      return project(q, w, h, Math.min(w, h) * 0.96 * this.camZoom, 4.75, 0.58);
     }
 
     render(dt) {
@@ -526,8 +527,8 @@ window.Kurven3D = (() => {
       }
 
       // Base Terrain Grid (Y = 0)
-      const gridLim = 2.1;
-      for (let g = -gridLim; g <= gridLim + 0.01; g += 0.525) {
+      const gridLim = 1.75;
+      for (let g = -gridLim; g <= gridLim + 0.01; g += 0.4375) {
         const a = this._toScreen([g, 0, -gridLim], w, h);
         const b = this._toScreen([g, 0, gridLim], w, h);
         if (a && b) {
@@ -543,7 +544,7 @@ window.Kurven3D = (() => {
       }
 
       // North Compass Indicator on North edge (-Z)
-      const nTip = this._toScreen([0, 0.02, -gridLim - 0.25], w, h);
+      const nTip = this._toScreen([0, 0.02, -gridLim - 0.22], w, h);
       if (nTip) {
         ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
         ctx.font = '700 10px "JetBrains Mono", monospace';
@@ -665,7 +666,7 @@ window.Kurven3D = (() => {
           text: `#${idx + 1} ${tc.peakLean}°`,
           accent: tc.dir === 'L' ? '#38bdf8' : '#f5b82e',
           x: pt[0],
-          y: pt[1] - 24
+          y: Math.max(58, pt[1] - 24)
         });
       });
 
