@@ -1,7 +1,7 @@
 /* ==========================================================================
    Kurvenchronik · Interactive 3D Engine (Zero-Dependency Perspective 3D)
    1) 3D Motorcycle Lean, Pitch, Kamm Circle & Curvature Road Model
-   2) 3D Terrain Ribbon & De-Overlapped Curve Track Model
+   2) 3D Terrain Ribbon, De-Overlapped Badges & Smooth Curve Camera Focus
    ========================================================================== */
 
 window.Kurven3D = (() => {
@@ -417,20 +417,31 @@ window.Kurven3D = (() => {
   }
 
   /* ========================================================================
-     2. 3D TERRAIN RIBBON & DE-OVERLAPPED CURVE TRACK MODEL
+     2. 3D TERRAIN RIBBON, DE-OVERLAPPED BADGES & SMOOTH CURVE CAMERA FOCUS
      ======================================================================== */
   class Track3DView {
-    constructor(canvas) {
+    constructor(canvas, onSelectIndex = null) {
       this.canvas = canvas;
+      this.onSelectIndex = onSelectIndex;
       this.camYaw = 0.65;
       this.camPitch = 0.56;
       this.camZoom = 1.0;
+      this.camOffset = [0, 0, 0];
+
+      // Smooth camera transition targets
+      this.goalYaw = 0.65;
+      this.goalPitch = 0.56;
+      this.goalZoom = 1.0;
+      this.goalOffset = [0, 0, 0];
+
       this.autoOrbit = true;
       this.colorMode = 'lean'; // lean | speed | gforce
       this.ride = null;
       this.normPts = [];
       this.activeIdx = 0;
+      this.hitBadges = [];
       this.dragging = false;
+      this.movedDist = 0;
       this.lastX = 0;
       this.lastY = 0;
       this._bindControls();
@@ -440,23 +451,43 @@ window.Kurven3D = (() => {
       if (!this.canvas) return;
       const onDown = (e) => {
         this.dragging = true;
-        this.autoOrbit = false;
+        this.movedDist = 0;
         const pt = e.touches ? e.touches[0] : e;
         this.lastX = pt.clientX;
         this.lastY = pt.clientY;
-        document.getElementById('m3d-orbit-btn')?.classList.remove('active');
       };
       const onMove = (e) => {
         if (!this.dragging) return;
         const pt = e.touches ? e.touches[0] : e;
         const dx = pt.clientX - this.lastX;
         const dy = pt.clientY - this.lastY;
+        this.movedDist += Math.hypot(dx, dy);
         this.lastX = pt.clientX;
         this.lastY = pt.clientY;
-        this.camYaw += dx * 0.008;
-        this.camPitch = Math.max(0.16, Math.min(1.42, this.camPitch + dy * 0.006));
+        if (this.movedDist > 4) {
+          this.autoOrbit = false;
+          document.getElementById('m3d-orbit-btn')?.classList.remove('active');
+        }
+        this.goalYaw += dx * 0.008;
+        this.goalPitch = Math.max(0.16, Math.min(1.42, this.goalPitch + dy * 0.006));
+        this.camYaw = this.goalYaw;
+        this.camPitch = this.goalPitch;
       };
-      const onUp = () => { this.dragging = false; };
+      const onUp = (e) => {
+        if (this.dragging && this.movedDist <= 5 && this.onSelectIndex) {
+          const rect = this.canvas.getBoundingClientRect();
+          const pt = e.changedTouches ? e.changedTouches[0] : e;
+          const cx = pt.clientX - rect.left;
+          const cy = pt.clientY - rect.top;
+          const hit = this.hitBadges.find(
+            (hb) => Math.abs(cx - hb.x) <= hb.w * 0.65 && Math.abs(cy - hb.y) <= hb.h * 0.85
+          );
+          if (hit) {
+            this.onSelectIndex(hit.trackIdx);
+          }
+        }
+        this.dragging = false;
+      };
       this.canvas.addEventListener('mousedown', onDown);
       window.addEventListener('mousemove', onMove);
       window.addEventListener('mouseup', onUp);
@@ -465,19 +496,51 @@ window.Kurven3D = (() => {
       this.canvas.addEventListener('touchend', onUp);
       this.canvas.addEventListener('wheel', (e) => {
         e.preventDefault();
-        this.camZoom = Math.max(0.55, Math.min(2.6, this.camZoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+        this.goalZoom = Math.max(0.55, Math.min(3.2, this.goalZoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+        this.camZoom = this.goalZoom;
       }, { passive: false });
     }
 
     resetCamera() {
-      this.camYaw = 0.65;
-      this.camPitch = 0.56;
-      this.camZoom = 1.0;
+      this.goalYaw = 0.65;
+      this.goalPitch = 0.56;
+      this.goalZoom = 1.0;
+      this.goalOffset = [0, 0, 0];
+    }
+
+    focusOnIndex(idx) {
+      if (!this.normPts.length) return;
+      const clamped = Math.max(0, Math.min(this.normPts.length - 1, Math.round(idx)));
+      const pt = this.normPts[clamped];
+      if (!pt) return;
+
+      this.autoOrbit = false;
+      document.getElementById('m3d-orbit-btn')?.classList.remove('active');
+
+      // Center camera smoothly on the selected curve apex and zoom in
+      this.goalOffset = [-pt.x, -(pt.y - 0.55), -pt.z];
+      this.goalZoom = 1.85;
+      this.goalPitch = 0.64;
+
+      // Orient camera roughly perpendicular to travel direction for best apex visibility
+      const prev = this.normPts[Math.max(0, clamped - 3)];
+      const next = this.normPts[Math.min(this.normPts.length - 1, clamped + 3)];
+      const dx = next.x - prev.x;
+      const dz = next.z - prev.z;
+      if (Math.hypot(dx, dz) > 0.001) {
+        this.goalYaw = Math.atan2(dx, dz) + 0.85;
+      }
     }
 
     setRide(ride) {
       this.ride = ride;
       this.activeIdx = 0;
+      this.resetCamera();
+      this.camYaw = this.goalYaw;
+      this.camPitch = this.goalPitch;
+      this.camZoom = this.goalZoom;
+      this.camOffset = [...this.goalOffset];
+
       const tr = (ride && ride.track) || [];
       if (tr.length < 2) {
         this.normPts = [];
@@ -498,7 +561,6 @@ window.Kurven3D = (() => {
       const minE = Math.min(...elevs);
       const spanE = Math.max(60, Math.max(...elevs) - minE);
 
-      // Balanced footprint + elevation scale so mountain passes never clip at top
       this.normPts = tr.map((p, i) => ({
         x: (xs[i] / span) * 3.15,
         y: ((p[2] - minE) / spanE) * 1.05 + 0.10,
@@ -511,7 +573,11 @@ window.Kurven3D = (() => {
     }
 
     _toScreen(p, w, h) {
-      let q = [p[0], p[1] - 0.62, p[2]];
+      let q = [
+        p[0] + this.camOffset[0],
+        (p[1] - 0.62) + this.camOffset[1],
+        p[2] + this.camOffset[2]
+      ];
       q = rotY(q, this.camYaw);
       q = rotX(q, this.camPitch);
       return project(q, w, h, Math.min(w, h) * 0.96 * this.camZoom, 4.75, 0.58);
@@ -522,9 +588,16 @@ window.Kurven3D = (() => {
       if (!s) return;
       const { ctx, w, h } = s;
 
+      const damp = Math.min(1, dt * 6.5);
       if (this.autoOrbit && !this.dragging) {
-        this.camYaw += dt * 0.18;
+        this.goalYaw += dt * 0.18;
       }
+      this.camYaw += (this.goalYaw - this.camYaw) * damp;
+      this.camPitch += (this.goalPitch - this.camPitch) * damp;
+      this.camZoom += (this.goalZoom - this.camZoom) * damp;
+      this.camOffset[0] += (this.goalOffset[0] - this.camOffset[0]) * damp;
+      this.camOffset[1] += (this.goalOffset[1] - this.camOffset[1]) * damp;
+      this.camOffset[2] += (this.goalOffset[2] - this.camOffset[2]) * damp;
 
       // Base Terrain Grid (Y = 0)
       const gridLim = 1.75;
@@ -586,7 +659,6 @@ window.Kurven3D = (() => {
           fillCol = leanFillRgba(p.lean, 0.14);
         }
 
-        // Translucent elevation curtain quad
         ctx.beginPath();
         ctx.moveTo(a[0], a[1]);
         ctx.lineTo(b[0], b[1]);
@@ -627,7 +699,7 @@ window.Kurven3D = (() => {
           if (!pt) continue;
           if (k === sIdx) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]);
         }
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
         ctx.lineWidth = 6.5;
         ctx.stroke();
       }
@@ -647,7 +719,7 @@ window.Kurven3D = (() => {
         ctx.fill();
       }
 
-      // De-overlapped Top Curve Pins & Leader-Line Badges (#1 - #4)
+      // De-overlapped Top Curve Pins & Clickable Leader-Line Badges (#1 - #4)
       const badges = [];
       topC.forEach((tc, idx) => {
         const pt = projTrack[tc.trackIdx];
@@ -661,6 +733,7 @@ window.Kurven3D = (() => {
         ctx.stroke();
 
         badges.push({
+          trackIdx: tc.trackIdx,
           anchorX: pt[0],
           anchorY: pt[1],
           text: `#${idx + 1} ${tc.peakLean}°`,
@@ -674,12 +747,14 @@ window.Kurven3D = (() => {
       const occupied = cur ? [{ x: cur[0], y: cur[1], w: 34, h: 28 }] : [];
       badges.sort((a, b) => a.anchorX - b.anchorX);
       const badgeW = 64, badgeH = 18;
+      this.hitBadges = [];
 
       for (const b of badges) {
         while (occupied.some((o) => Math.abs(o.x - b.x) < (o.w + badgeW) * 0.5 && Math.abs(o.y - b.y) < (o.h + badgeH) * 0.5)) {
           b.y -= (badgeH + 4);
         }
         occupied.push({ x: b.x, y: b.y, w: badgeW, h: badgeH });
+        this.hitBadges.push({ trackIdx: b.trackIdx, x: b.x, y: b.y, w: badgeW, h: badgeH });
 
         ctx.beginPath();
         ctx.moveTo(b.anchorX, b.anchorY - 5);
