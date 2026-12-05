@@ -1,5 +1,5 @@
 {
-  "version": "1.3.1",
+  "version": "1.3.2",
   "date": "2026-12-05",
-  "notes": "Kurvenchronik v1.3.1: Ehrlicher, zuverlässiger GPX-Export-Dialog für Safari & Freizeit-Board.app (inkl. Direkt-Download, Safari-Download & Kopieren)"
+  "notes": "Kurvenchronik v1.3.2: RideLink-kompatibles GPX-1.1-Format (inkl. ele, time, rte & Rundtour-Schutz gegen KotlinException-0) + Kurviger & Google Maps Direkt-Buttons"
 }

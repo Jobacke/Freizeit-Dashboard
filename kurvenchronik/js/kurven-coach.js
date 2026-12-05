@@ -875,32 +875,101 @@ window.KurvenCoach = (() => {
 
   function buildDesignedRouteGpx(route, missionTitle, targets, focusText) {
     if (!route || !route.trackCoords || route.trackCoords.length < 2) return null;
-    const nowIso = new Date().toISOString();
-    const desc = `Kurvenchronik Trainings-Mission | Fokus: ${focusText} | Ziele: Flow >= ${targets.flow}, Smoothness >= ${targets.smooth}, L/R Diff <= ${targets.asymMax}°, Trail-Braking >= ${targets.trailMin}%, Kamm-Limit <= ${targets.kammMax}%`;
+    const baseMs = Date.now();
+    const nowIso = new Date(baseMs).toISOString();
+    const desc = `Kurvenchronik | ${focusText} | Flow>=${targets.flow}, Smooth>=${targets.smooth}, LR<=${targets.asymMax}deg, Trail>=${targets.trailMin}%, Kamm<=${targets.kammMax}%`;
 
-    const wptXml = route.waypoints.map((w) => `  <wpt lat="${w.lat}" lon="${w.lon}">
-    <name>${xmlEsc(w.name)}</name>
-    <desc>${xmlEsc(w.note || desc)}</desc>
-  </wpt>`).join('\n');
+    // 1. Deduplicate track points and thin to max ~200 clean road points (optimal for RideLink/Calimoto/Garmin)
+    const raw = route.trackCoords;
+    const dedup = [];
+    for (let i = 0; i < raw.length; i++) {
+      const p = raw[i];
+      if (!dedup.length || Math.abs(p[0] - dedup[dedup.length - 1][0]) > 0.00008 || Math.abs(p[1] - dedup[dedup.length - 1][1]) > 0.00008) {
+        dedup.push([+p[0].toFixed(6), +p[1].toFixed(6)]);
+      }
+    }
+    const maxPts = 200;
+    const trk = [];
+    if (dedup.length <= maxPts) {
+      dedup.forEach((p) => trk.push(p));
+    } else {
+      const step = (dedup.length - 1) / (maxPts - 1);
+      for (let k = 0; k < maxPts; k++) {
+        trk.push(dedup[Math.round(k * step)]);
+      }
+    }
 
-    const trkXml = route.trackCoords.map((p) => `      <trkpt lat="${p[0]}" lon="${p[1]}"></trkpt>`).join('\n');
+    // 2. Prevent RideLink KotlinException-0 on closed loops where first == last coordinate:
+    //    keep the final track point ~80m before the exact start coordinate
+    if (trk.length >= 3) {
+      const first = trk[0];
+      const last = trk[trk.length - 1];
+      if (Math.abs(first[0] - last[0]) < 0.0006 && Math.abs(first[1] - last[1]) < 0.0006) {
+        trk.pop();
+      }
+    }
+
+    // 3. Interpolate realistic elevation & monotonic ISO timestamps (required by RideLink GPX parser)
+    const totalSec = Math.max(600, (route.durationMin || 60) * 60);
+    const startElev = (route.waypoints && route.waypoints[0] && route.waypoints[0].elev) || 555;
+    const peakElev = route.maxElev || startElev + 150;
+
+    const trkXml = trk.map((p, idx) => {
+      const frac = idx / Math.max(1, trk.length - 1);
+      const ele = Math.round(startElev + Math.sin(frac * Math.PI) * Math.max(20, peakElev - startElev));
+      const tIso = new Date(baseMs + Math.round(frac * totalSec) * 1000).toISOString();
+      return `      <trkpt lat="${p[0]}" lon="${p[1]}">
+        <ele>${ele}</ele>
+        <time>${tIso}</time>
+      </trkpt>`;
+    }).join('\n');
+
+    // 4. Clean <rte> block with distinct waypoints (offset final waypoint slightly so Start != End)
+    const rtePts = (route.waypoints || []).map((w, idx, arr) => {
+      let lat = +Number(w.lat).toFixed(6);
+      let lon = +Number(w.lon).toFixed(6);
+      if (idx === arr.length - 1 && arr.length >= 2) {
+        const lastTrk = trk[trk.length - 1];
+        if (lastTrk) { lat = lastTrk[0]; lon = lastTrk[1]; }
+      }
+      return `    <rtept lat="${lat}" lon="${lon}">
+      <ele>${Math.round(w.elev || startElev)}</ele>
+      <name>${xmlEsc(w.name)}</name>
+    </rtept>`;
+    }).join('\n');
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Kurvenchronik v1.2.4 (freizeit.vjbackhaus.de)" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx creator="Kurvenchronik" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
   <metadata>
     <name>${xmlEsc(missionTitle)}</name>
     <desc>${xmlEsc(desc)}</desc>
     <time>${nowIso}</time>
   </metadata>
-${wptXml}
+  <rte>
+    <name>${xmlEsc(missionTitle)}</name>
+${rtePts}
+  </rte>
   <trk>
     <name>${xmlEsc(missionTitle)}</name>
-    <desc>${xmlEsc(desc)}</desc>
     <trkseg>
 ${trkXml}
     </trkseg>
   </trk>
 </gpx>`;
+  }
+
+  function buildExternalNaviUrls(route) {
+    if (!route || !route.waypoints || route.waypoints.length < 2) return { kurviger: '#', gmaps: '#' };
+    const wps = route.waypoints;
+    const kurvParams = wps.map((w) => `point=${w.lat.toFixed(5)}%2C${w.lon.toFixed(5)}`).join('&');
+    const kurviger = `https://kurviger.de/?${kurvParams}&locale=de&vehicle=motorcycle&weighting=curvature&additional_weighting=&ch.disable=true`;
+
+    const origin = `${wps[0].lat.toFixed(5)},${wps[0].lon.toFixed(5)}`;
+    const dest = `${wps[wps.length - 1].lat.toFixed(5)},${wps[wps.length - 1].lon.toFixed(5)}`;
+    const mids = wps.slice(1, -1).map((w) => `${w.lat.toFixed(5)},${w.lon.toFixed(5)}`).join('|');
+    const gmaps = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}${mids ? `&waypoints=${encodeURIComponent(mids)}` : ''}&travelmode=driving`;
+
+    return { kurviger, gmaps };
   }
 
   async function downloadGpxFile(filename, gpxXml, autoGpxParams) {
@@ -987,6 +1056,7 @@ ${trkXml}
     designTrainingRoute,
     drawRoutePreview,
     buildDesignedRouteGpx,
+    buildExternalNaviUrls,
     downloadGpxFile
   };
 })();

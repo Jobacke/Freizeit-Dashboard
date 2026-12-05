@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.3.1';
+  const KC_VERSION = '1.3.2';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -979,6 +979,13 @@
     ).join('');
 
     window.KurvenCoach.drawRoutePreview(document.getElementById('canvas-mission-route'), route);
+
+    // Update 1-click Kurviger & Google Maps direct navigation links
+    const naviUrls = window.KurvenCoach.buildExternalNaviUrls(route);
+    const kLink = document.getElementById('mission-kurviger-link');
+    const gLink = document.getElementById('mission-gmaps-link');
+    if (kLink) kLink.href = naviUrls.kurviger;
+    if (gLink) gLink.href = naviUrls.gmaps;
 
     const missions = window.KurvenCoach.loadMissions();
     document.getElementById('mission-count-hint').textContent = `${missions.length} gespeicherte Mission${missions.length === 1 ? '' : 'en'}`;
