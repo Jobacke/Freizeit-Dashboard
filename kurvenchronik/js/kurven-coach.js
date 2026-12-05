@@ -959,7 +959,7 @@ ${trkXml}
   }
 
   function buildExternalNaviUrls(route) {
-    if (!route || !route.waypoints || route.waypoints.length < 2) return { kurviger: '#', gmaps: '#' };
+    if (!route || !route.waypoints || route.waypoints.length < 2) return { kurviger: '#', gmaps: '#', appleMaps: '#' };
     const wps = route.waypoints;
     const kurvParams = wps.map((w) => `point=${w.lat.toFixed(5)}%2C${w.lon.toFixed(5)}`).join('&');
     const kurviger = `https://kurviger.de/?${kurvParams}&locale=de&vehicle=motorcycle&weighting=curvature&additional_weighting=&ch.disable=true`;
@@ -969,7 +969,11 @@ ${trkXml}
     const mids = wps.slice(1, -1).map((w) => `${w.lat.toFixed(5)},${w.lon.toFixed(5)}`).join('|');
     const gmaps = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}${mids ? `&waypoints=${encodeURIComponent(mids)}` : ''}&travelmode=driving`;
 
-    return { kurviger, gmaps };
+    // Apple Maps Multi-Stop URL (iOS 16+ & macOS): saddr + daddr with "+to:" stops
+    const appleStops = wps.slice(1).map((w) => `${w.lat.toFixed(5)},${w.lon.toFixed(5)}`).join('+to:');
+    const appleMaps = `https://maps.apple.com/?saddr=${encodeURIComponent(origin)}&daddr=${appleStops}&dirflg=d`;
+
+    return { kurviger, gmaps, appleMaps };
   }
 
   async function downloadGpxFile(filename, gpxXml, autoGpxParams) {
