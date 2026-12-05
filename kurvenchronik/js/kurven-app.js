@@ -615,7 +615,18 @@
      ======================================================================== */
   function init3DListeners() {
     state.m3d.bikeView = new window.Kurven3D.Bike3DView(document.getElementById('canvas-3d-bike'));
-    state.m3d.trackView = new window.Kurven3D.Track3DView(document.getElementById('canvas-3d-track'));
+    state.m3d.trackView = new window.Kurven3D.Track3DView(
+  document.getElementById('canvas-3d-track'),
+  (idx) => {
+    state.m3d.manualMode = false;
+    state.m3d.playing = false;
+    document.getElementById('m3d-play-btn').textContent = '▶ Replay starten';
+    state.m3d.idxFloat = idx;
+    sync3DFromTrackIndex(idx);
+    state.m3d.trackView.focusOnIndex(idx);
+  }
+);
+
 
     document.getElementById('m3d-ride-select')?.addEventListener('change', (e) => {
       const r = state.allRides.find((x) => String(x.id) === e.target.value);
@@ -732,12 +743,16 @@
       </button>
     `).join('');
     jumps.querySelectorAll('.m3d-jump-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.m3d.manualMode = false;
-        state.m3d.idxFloat = Number(btn.dataset.idx);
-        sync3DFromTrackIndex(Number(btn.dataset.idx));
-      });
-    });
+  btn.addEventListener('click', () => {
+    const targetIdx = Number(btn.dataset.idx);
+    state.m3d.manualMode = false;
+    state.m3d.playing = false;
+    document.getElementById('m3d-play-btn').textContent = '▶ Replay starten';
+    state.m3d.idxFloat = targetIdx;
+    sync3DFromTrackIndex(targetIdx);
+    state.m3d.trackView.focusOnIndex(targetIdx);
+  });
+});
 
     sync3DFromTrackIndex(jumpIdx);
   }
