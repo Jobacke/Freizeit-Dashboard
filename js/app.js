@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.1.3';
+const APP_VERSION = '1.1.4';
 const APP_BUILD_DATE = '04.12.2026';
 
 const STORAGE = {
@@ -825,7 +825,11 @@ function initThemeToggle() {
     const next = cur === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     localStorage.setItem(STORAGE.theme, next);
-    document.getElementById('meta-theme-color')?.setAttribute('content', next === 'light' ? '#f2f6f3' : '#070d0b');
+    const bg = next === 'light' ? '#f2f6f3' : '#070d0b';
+    document.getElementById('meta-theme-color')?.setAttribute('content', bg);
+    if (window.self !== window.top) {
+      try { window.parent.postMessage({ type: 'board-switch-theme', bg }, '*'); } catch (_) {}
+    }
   });
 }
 
@@ -1225,22 +1229,96 @@ window.getISOWeek = getISOWeek;
 window.showToast = showToast;
 document.addEventListener('DOMContentLoaded', () => {
   const link = document.getElementById('aufgaben-switch-pill');
-  if (link) {
-    const ua = navigator.userAgent || '';
-    const plat = navigator.platform || '';
-    const isTouchMac = /Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1;
-    const isMacDesktop = (/Mac/i.test(plat) || /Macintosh/i.test(ua)) && !/iPhone|iPad|iPod/i.test(ua) && !isTouchMac;
-    if (isMacDesktop) {
-      link.addEventListener('click', (e) => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        e.preventDefault();
-        const a = document.createElement('a');
-        a.href = 'aufgabenboard://open';
-        a.style.display = 'none';
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => a.remove(), 200);
-      });
-    }
+  if (!link) return;
+  const ua = navigator.userAgent || '';
+  const plat = navigator.platform || '';
+  const isTouchMac = /Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || isTouchMac;
+  const isMacDesktop = (/Mac/i.test(plat) || /Macintosh/i.test(ua)) && !isIOS;
+  const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  const isEmbedded = window.self !== window.top;
+
+  const getOwnThemeBg = () => (document.documentElement.dataset.theme === 'light' ? '#f2f6f3' : '#070d0b');
+
+  /* Eingebettet im Aufgaben-Board (iOS-Vollbildwechsel): beim Klick sauber zurückschalten */
+  if (isEmbedded) {
+    try {
+      window.parent.postMessage({ type: 'board-switch-theme', bg: getOwnThemeBg() }, '*');
+    } catch (_) {}
+    link.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      try {
+        window.parent.postMessage({ type: 'board-switch-close' }, '*');
+      } catch (_) {}
+    });
+    return;
+  }
+
+  /* iPhone/iPad Home-Screen-PWA: Aufgaben-Board im echten Vollbild-Overlay öffnen (kein iOS-Safari-X) */
+  if (isIOS && isStandalone) {
+    let overlay = null;
+
+    const closeOverlay = () => {
+      if (!overlay) return;
+      const toRemove = overlay;
+      overlay = null;
+      toRemove.classList.remove('visible');
+      document.body.style.overflow = '';
+      document.getElementById('meta-theme-color')?.setAttribute('content', getOwnThemeBg());
+      setTimeout(() => toRemove.remove(), 180);
+    };
+
+    window.addEventListener('message', (event) => {
+      if (event.origin !== 'https://aufgaben.vjbackhaus.de') return;
+      const data = event.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'board-switch-close') {
+        closeOverlay();
+      } else if (data.type === 'board-switch-theme' && typeof data.bg === 'string' && overlay) {
+        overlay.style.background = data.bg;
+        document.getElementById('meta-theme-color')?.setAttribute('content', data.bg);
+      }
+    });
+
+    link.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      if (overlay) return;
+
+      const targetBg = '#080a0f';
+      overlay = document.createElement('div');
+      overlay.id = 'board-switch-overlay';
+      overlay.className = 'board-switch-overlay';
+      overlay.style.background = targetBg;
+
+      const iframe = document.createElement('iframe');
+      iframe.className = 'board-switch-iframe';
+      iframe.src = 'https://aufgaben.vjbackhaus.de/?embedded=1';
+      iframe.title = 'Aufgaben-Board';
+      iframe.setAttribute('allow', 'geolocation; clipboard-write; fullscreen');
+      iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      overlay.appendChild(iframe);
+
+      document.body.appendChild(overlay);
+      document.body.style.overflow = 'hidden';
+      document.getElementById('meta-theme-color')?.setAttribute('content', targetBg);
+      requestAnimationFrame(() => overlay?.classList.add('visible'));
+    });
+    return;
+  }
+
+  /* macOS Desktop: natives Aufgaben-Board.app über URL-Schema starten */
+  if (isMacDesktop) {
+    link.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      const a = document.createElement('a');
+      a.href = 'aufgabenboard://open';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 200);
+    });
   }
 });
