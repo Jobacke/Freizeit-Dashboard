@@ -1,11 +1,27 @@
 /* ==========================================================================
    Kurvenchronik · Interactive WebGL 3D Engine (Three.js)
-   1) Studio-Lit 3D Sport-Tourer (Tire-Contact Roll, Kamm Circle & Curved Road)
+   1) 1:1 Scale Kawasaki Versys 1000 SE (2021, Anthracite) + Rider + Kamm Circle
    2) 3D CNC Terrain Relief Block, Banked Road Ribbon, Lean Sails & Curve Zoom
    ========================================================================== */
 
 window.Kurven3D = (() => {
   const DEG = Math.PI / 180;
+
+  // Exact 2021 Kawasaki Versys 1000 SE factory dimensions (in meters, 1 unit = 1 m)
+  const VERSYS_2021_SPECS = {
+    wheelbase: 1.520,       // 1520 mm -> rear z = -0.760, front z = +0.760
+    seatHeight: 0.840,      // 840 mm
+    overallHeight: 1.510,   // 1490-1530 mm (screen mid-high)
+    handlebarWidth: 0.950,  // 950 mm
+    groundClearance: 0.150, // 150 mm
+    rakeDeg: 27.0,          // 27° steering head angle
+    frontWheelRadius: 0.300,// 120/70 ZR17 (~600 mm outer diameter)
+    rearWheelRadius: 0.315, // 180/55 ZR17 (~630 mm outer diameter)
+    frontTireTube: 0.060,   // 120 mm width
+    rearTireTube: 0.088,    // 180 mm width
+    frontDiscRadius: 0.155, // 310 mm dual petal discs
+    rearDiscRadius: 0.125   // 250 mm rear petal disc
+  };
 
   function hasThree() {
     return typeof window.THREE !== 'undefined';
@@ -83,55 +99,66 @@ window.Kurven3D = (() => {
     return { ctx, w, h };
   }
 
-  /** Builds a bright Titanium-Silver Sport-Tourer 3D mesh with high-contrast rider */
-  function createSportTourerMesh() {
+  /**
+   * Builds a 1:1 true-dimension Kawasaki Versys 1000 SE (2021, Anthracite Metallic)
+   * with twin-LED nose, tall touring screen, handguards, 1043cc inline-4, right exhaust,
+   * dual 310mm front brake discs, 840mm stepped seat and upright adventure-touring rider.
+   */
+  function createVersys1000SEMesh() {
     const THREE = window.THREE;
+    const S = VERSYS_2021_SPECS;
+    const zFront = S.wheelbase * 0.5;  // +0.760 m
+    const zRear = -S.wheelbase * 0.5;  // -0.760 m
+    const rakeRad = S.rakeDeg * DEG;   // 27°
+
     const root = new THREE.Group();
     const pitchGroup = new THREE.Group();
     const tiltGroup = new THREE.Group();
     root.add(pitchGroup);
     pitchGroup.add(tiltGroup);
 
-    const paintMat = new THREE.MeshPhysicalMaterial({
-      color: 0x9aa6b8,
-      roughness: 0.28,
-      metalness: 0.35,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.14
+    // 2021 Kawasaki Versys 1000 SE Anthracite Metallic Palette
+    const anthraciteMat = new THREE.MeshPhysicalMaterial({
+      color: 0x5c6672, // Metallic Anthracite / Pearl Storm Gray
+      roughness: 0.26,
+      metalness: 0.42,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.12
     });
-    const trimMat = new THREE.MeshStandardMaterial({
-      color: 0x475569,
+    const darkShroudMat = new THREE.MeshStandardMaterial({
+      color: 0x2c343e, // Metallic Flat Spark Black lower panels
       roughness: 0.45,
-      metalness: 0.25
+      metalness: 0.30
     });
-    const accentMat = new THREE.MeshStandardMaterial({
-      color: 0xf5b82e,
-      emissive: 0xf5b82e,
-      emissiveIntensity: 0.45,
-      roughness: 0.28,
-      metalness: 0.35
+    const kawaAccentMat = new THREE.MeshStandardMaterial({
+      color: 0x84cc16, // Subtle Kawasaki SE lime-silver pinstripe
+      emissive: 0x4d7c0f,
+      emissiveIntensity: 0.35,
+      roughness: 0.3,
+      metalness: 0.4
     });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x26303d, roughness: 0.55, metalness: 0.25 });
-    const tireMat = new THREE.MeshStandardMaterial({ color: 0x1a2028, roughness: 0.82, metalness: 0.08 });
-    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.65 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x3b4450, roughness: 0.42, metalness: 0.55 });
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x181d24, roughness: 0.84, metalness: 0.06 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0xdbe3ec, roughness: 0.22, metalness: 0.72 });
     const forkGoldMat = new THREE.MeshStandardMaterial({
-      color: 0xfacc15,
-      emissive: 0x854d0e,
-      emissiveIntensity: 0.25,
-      roughness: 0.25,
-      metalness: 0.65
+      color: 0xeab308, // 43mm Showa KECS gold USD tubes
+      emissive: 0x713f12,
+      emissiveIntensity: 0.22,
+      roughness: 0.24,
+      metalness: 0.7
     });
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0xbae6fd,
-      roughness: 0.08,
+    const screenMat = new THREE.MeshPhysicalMaterial({
+      color: 0xcbe7fa,
+      roughness: 0.06,
       metalness: 0.05,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.44,
       side: THREE.DoubleSide
     });
-    const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf0f9ff, emissiveIntensity: 1.8 });
+    const ledMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf0f9ff, emissiveIntensity: 2.0 });
     const brakeMat = new THREE.MeshStandardMaterial({ color: 0x9f1239, emissive: 0xff2244, emissiveIntensity: 0.45 });
-    const suitMat = new THREE.MeshStandardMaterial({ color: 0x4b586e, roughness: 0.62, metalness: 0.12 });
+    const seatMat = new THREE.MeshStandardMaterial({ color: 0x222831, roughness: 0.68, metalness: 0.12 });
+    const suitMat = new THREE.MeshStandardMaterial({ color: 0x48556a, roughness: 0.62, metalness: 0.12 });
     const armorMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4, metalness: 0.3 });
     const helmetMat = new THREE.MeshPhysicalMaterial({
       color: 0xf8fafc,
@@ -148,98 +175,161 @@ window.Kurven3D = (() => {
       return m;
     };
 
+    // 1. Wheels & Petal Brake Discs (120/70 ZR17 front, 180/55 ZR17 rear)
     const wheelGroups = [];
-    const tireGeo = new THREE.TorusGeometry(0.245, 0.072, 16, 36);
-    tireGeo.rotateY(Math.PI / 2);
-    const rimGeo = new THREE.CylinderGeometry(0.185, 0.185, 0.07, 24);
-    rimGeo.rotateZ(Math.PI / 2);
-    const discGeo = new THREE.CylinderGeometry(0.155, 0.155, 0.012, 24);
-    discGeo.rotateZ(Math.PI / 2);
-
-    for (const z of [0.76, -0.76]) {
+    const buildWheel = (zPos, outerR, tubeR, discR, dualDisc) => {
       const wg = new THREE.Group();
-      wg.position.set(0, 0.317, z);
+      wg.position.set(0, outerR, zPos);
       tiltGroup.add(wg);
+
+      const tireGeo = new THREE.TorusGeometry(outerR - tubeR, tubeR, 18, 40);
+      tireGeo.rotateY(Math.PI / 2);
       add(tireGeo, tireMat, 0, 0, 0, 0, 0, 0, wg);
-      add(rimGeo, trimMat, 0, 0, 0, 0, 0, 0, wg);
-      add(discGeo, chromeMat, 0.048, 0, 0, 0, 0, 0, wg);
-      for (let s = 0; s < 5; s++) {
-        const spoke = add(new THREE.BoxGeometry(0.025, 0.34, 0.018), chromeMat, 0, 0, 0, (s / 5) * Math.PI, 0, 0, wg);
-        spoke.rotation.x = (s / 5) * Math.PI;
+
+      const rimR = outerR - tubeR * 1.45;
+      const rimGeo = new THREE.CylinderGeometry(rimR, rimR, tubeR * 1.35, 24);
+      rimGeo.rotateZ(Math.PI / 2);
+      add(rimGeo, darkShroudMat, 0, 0, 0, 0, 0, 0, wg);
+
+      // 6 Y-spokes
+      for (let s = 0; s < 6; s++) {
+        add(new THREE.BoxGeometry(0.022, rimR * 1.85, 0.018), frameMat, 0, 0, 0, (s / 6) * Math.PI, 0, 0, wg);
+      }
+
+      // Brake discs (310mm dual front, 250mm single right rear)
+      const discGeo = new THREE.CylinderGeometry(discR, discR, 0.008, 28);
+      discGeo.rotateZ(Math.PI / 2);
+      if (dualDisc) {
+        add(discGeo, steelMat, -0.058, 0, 0, 0, 0, 0, wg);
+        add(discGeo, steelMat, 0.058, 0, 0, 0, 0, 0, wg);
+      } else {
+        add(discGeo, steelMat, -0.068, 0, 0, 0, 0, 0, wg); // right side (-X)
       }
       wheelGroups.push(wg);
+    };
+    buildWheel(zFront, S.frontWheelRadius, S.frontTireTube, S.frontDiscRadius, true);
+    buildWheel(zRear, S.rearWheelRadius, S.rearTireTube, S.rearDiscRadius, false);
+
+    // 2. 43mm Showa KECS Upside-Down Fork (27° Rake) & Aluminium Swingarm
+    const forkLen = 0.78;
+    const forkGeo = new THREE.CylinderGeometry(0.022, 0.021, forkLen, 14);
+    const upperForkGeo = new THREE.CylinderGeometry(0.027, 0.027, 0.34, 14);
+    for (const x of [-0.102, 0.102]) {
+      add(forkGeo, forkGoldMat, x, S.frontWheelRadius + Math.cos(rakeRad) * 0.34, zFront - Math.sin(rakeRad) * 0.34, -rakeRad);
+      add(upperForkGeo, darkShroudMat, x, S.frontWheelRadius + Math.cos(rakeRad) * 0.54, zFront - Math.sin(rakeRad) * 0.54, -rakeRad);
     }
+    // Front fender
+    const fenderGeo = new THREE.CylinderGeometry(S.frontWheelRadius + 0.022, S.frontWheelRadius + 0.022, 0.14, 18, 1, true, -0.4, 1.55);
+    fenderGeo.rotateZ(Math.PI / 2);
+    fenderGeo.rotateY(Math.PI / 2);
+    add(fenderGeo, anthraciteMat, 0, S.frontWheelRadius, zFront);
 
-    const forkGeo = new THREE.CylinderGeometry(0.022, 0.02, 0.68, 12);
-    for (const x of [-0.095, 0.095]) {
-      add(forkGeo, forkGoldMat, x, 0.62, 0.62, -0.36);
+    // Twin-spar aluminium frame & rear swingarm
+    add(new THREE.BoxGeometry(0.042, 0.065, 0.64), steelMat, -0.115, 0.37, -0.44, -0.15);
+    add(new THREE.BoxGeometry(0.042, 0.065, 0.64), steelMat, 0.115, 0.37, -0.44, -0.15);
+    add(new THREE.BoxGeometry(0.032, 0.075, 0.66), frameMat, -0.155, 0.72, 0.10, 0.24);
+    add(new THREE.BoxGeometry(0.032, 0.075, 0.66), frameMat, 0.155, 0.72, 0.10, 0.24);
+
+    // 3. 1043cc Liquid-Cooled Inline-4 Engine, 4 Header Pipes & High Right Exhaust Muffler
+    add(new THREE.BoxGeometry(0.36, 0.34, 0.44), darkShroudMat, 0, 0.46, 0.08);
+    // 4 exhaust header tubes at front of engine
+    const hdrGeo = new THREE.CylinderGeometry(0.017, 0.017, 0.32, 10);
+    for (const hx of [-0.11, -0.038, 0.038, 0.11]) {
+      add(hdrGeo, steelMat, hx, 0.36, 0.33, 0.38);
     }
-    add(new THREE.BoxGeometry(0.045, 0.06, 0.62), chromeMat, -0.105, 0.36, -0.44, -0.14);
-    add(new THREE.BoxGeometry(0.045, 0.06, 0.62), chromeMat, 0.105, 0.36, -0.44, -0.14);
+    // Belly pan at 150mm ground clearance
+    add(new THREE.BoxGeometry(0.28, 0.12, 0.62), darkShroudMat, 0, S.groundClearance + 0.07, 0.06, -0.04);
+    // Signature Versys 1000 high-swept right-side stainless muffler (-X = right)
+    const mufflerGeo = new THREE.CylinderGeometry(0.052, 0.036, 0.56, 16);
+    mufflerGeo.rotateX(Math.PI / 2);
+    add(mufflerGeo, steelMat, -0.20, 0.46, -0.46, 0.28, -0.05, 0);
 
-    add(new THREE.BoxGeometry(0.28, 0.32, 0.42), trimMat, 0, 0.44, 0.06);
-    const belly = add(new THREE.BoxGeometry(0.24, 0.11, 0.56), paintMat, 0, 0.27, 0.12, -0.08);
-    belly.scale.set(0.95, 1, 1);
-    const exGeo = new THREE.CylinderGeometry(0.042, 0.032, 0.48, 14);
-    exGeo.rotateX(Math.PI / 2);
-    add(exGeo, chromeMat, -0.17, 0.42, -0.44, 0.24, -0.06, 0);
-
-    const tankGeo = new THREE.CapsuleGeometry(0.155, 0.34, 10, 20);
+    // 4. Sculpted 21L Fuel Tank & Wide Versys Side Fairing Shrouds
+    const tankGeo = new THREE.CapsuleGeometry(0.175, 0.36, 12, 22);
     tankGeo.rotateX(Math.PI / 2);
-    const tank = add(tankGeo, paintMat, 0, 0.84, 0.16, 0.12);
-    tank.scale.set(1.18, 0.92, 1.0);
-    add(new THREE.BoxGeometry(0.37, 0.024, 0.34), accentMat, 0, 0.83, 0.18, 0.12);
+    const tank = add(tankGeo, anthraciteMat, 0, 0.94, 0.12, 0.10);
+    tank.scale.set(1.24, 0.95, 1.0);
 
-    const cowlGeo = new THREE.BoxGeometry(0.32, 0.32, 0.34);
-    add(cowlGeo, paintMat, 0, 0.82, 0.48, -0.22);
-    const noseGeo = new THREE.ConeGeometry(0.15, 0.28, 4);
-    noseGeo.rotateX(Math.PI / 2);
-    add(noseGeo, paintMat, 0, 0.77, 0.72, 0.2, 0, Math.PI / 4);
-    add(new THREE.BoxGeometry(0.22, 0.048, 0.04), headMat, 0, 0.80, 0.72);
-    add(new THREE.PlaneGeometry(0.26, 0.30), glassMat, 0, 1.06, 0.54, -0.58);
+    // Upper side cowling wings (characteristic broad Versys shoulders)
+    add(new THREE.BoxGeometry(0.42, 0.34, 0.44), anthraciteMat, 0, 0.92, 0.42, -0.16);
+    add(new THREE.BoxGeometry(0.36, 0.24, 0.38), darkShroudMat, 0, 0.68, 0.40, -0.10);
+    // Kawasaki SE green-silver accent line along fairing
+    add(new THREE.BoxGeometry(0.43, 0.018, 0.42), kawaAccentMat, 0, 0.93, 0.42, -0.16);
 
-    add(new THREE.BoxGeometry(0.25, 0.08, 0.42), darkMat, 0, 0.78, -0.24, 0.05);
-    add(new THREE.BoxGeometry(0.22, 0.12, 0.36), paintMat, 0, 0.83, -0.58, 0.22);
-    add(new THREE.BoxGeometry(0.16, 0.045, 0.03), brakeMat, 0, 0.87, -0.76);
+    // Twin-LED Slanted Nose Cowl & Tall Touring Windscreen (1510 mm overall height)
+    const noseL = add(new THREE.ConeGeometry(0.11, 0.32, 4), anthraciteMat, -0.075, 0.90, 0.72, Math.PI * 0.46, 0, Math.PI * 0.25);
+    const noseR = add(new THREE.ConeGeometry(0.11, 0.32, 4), anthraciteMat, 0.075, 0.90, 0.72, Math.PI * 0.46, 0, Math.PI * 0.25);
+    noseL.scale.set(1.1, 1.0, 0.75);
+    noseR.scale.set(1.1, 1.0, 0.75);
 
-    const barGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.68, 12);
+    // Dual slanted LED headlights
+    add(new THREE.BoxGeometry(0.11, 0.036, 0.04), ledMat, -0.085, 0.90, 0.74, 0.08, -0.22, -0.14);
+    add(new THREE.BoxGeometry(0.11, 0.036, 0.04), ledMat, 0.085, 0.90, 0.74, 0.08, 0.22, 0.14);
+
+    // Tall adjustable Versys Touring Windscreen
+    add(new THREE.PlaneGeometry(0.34, 0.44), screenMat, 0, 1.27, 0.56, -0.44);
+    add(new THREE.BoxGeometry(0.022, 0.32, 0.022), darkShroudMat, -0.11, 1.22, 0.55, -0.44);
+    add(new THREE.BoxGeometry(0.022, 0.32, 0.022), darkShroudMat, 0.11, 1.22, 0.55, -0.44);
+
+    // 5. 840 mm Stepped Comfort Seat, Passenger Grab Rails, Tail & Rear Fender
+    add(new THREE.BoxGeometry(0.28, 0.09, 0.38), seatMat, 0, S.seatHeight, -0.22, 0.04);        // Rider seat @ 840mm
+    add(new THREE.BoxGeometry(0.26, 0.09, 0.30), seatMat, 0, S.seatHeight + 0.08, -0.52, 0.08); // Pillion seat
+    add(new THREE.BoxGeometry(0.26, 0.13, 0.40), anthraciteMat, 0, 0.86, -0.62, 0.18);
+    // Pillion grab rails
+    add(new THREE.BoxGeometry(0.024, 0.024, 0.32), steelMat, -0.155, 0.93, -0.56, 0.12);
+    add(new THREE.BoxGeometry(0.024, 0.024, 0.32), steelMat, 0.155, 0.93, -0.56, 0.12);
+    // LED Taillight & rear license bracket
+    add(new THREE.BoxGeometry(0.18, 0.048, 0.03), brakeMat, 0, 0.91, -0.82);
+    add(new THREE.BoxGeometry(0.11, 0.24, 0.03), darkShroudMat, 0, 0.72, -0.88, 0.48);
+
+    // 6. Wide 950 mm Adventure Handlebars, Handguards & Mirrors
+    const halfBar = S.handlebarWidth * 0.5; // 0.475 m
+    const barGeo = new THREE.CylinderGeometry(0.016, 0.016, S.handlebarWidth * 0.84, 12);
     barGeo.rotateZ(Math.PI / 2);
-    add(barGeo, chromeMat, 0, 0.97, 0.40);
-    add(new THREE.BoxGeometry(0.09, 0.045, 0.018), trimMat, -0.26, 1.09, 0.46);
-    add(new THREE.BoxGeometry(0.09, 0.045, 0.018), trimMat, 0.26, 1.09, 0.46);
+    add(barGeo, steelMat, 0, 1.11, 0.36);
+    // Signature Versys SE Handguards
+    add(new THREE.BoxGeometry(0.15, 0.095, 0.11), darkShroudMat, -halfBar + 0.06, 1.11, 0.41, 0.15, -0.18, 0);
+    add(new THREE.BoxGeometry(0.15, 0.095, 0.11), darkShroudMat, halfBar - 0.06, 1.11, 0.41, 0.15, 0.18, 0);
+    // Mirrors
+    add(new THREE.BoxGeometry(0.11, 0.055, 0.02), darkShroudMat, -0.32, 1.25, 0.44);
+    add(new THREE.BoxGeometry(0.11, 0.055, 0.02), darkShroudMat, 0.32, 1.25, 0.44);
 
+    // 7. Upright Adventure-Touring Rider positioned on the 840 mm seat
     const riderGroup = new THREE.Group();
-    riderGroup.position.set(0, 0.82, -0.20);
+    riderGroup.position.set(0, S.seatHeight + 0.03, -0.22);
     tiltGroup.add(riderGroup);
 
-    const thighGeo = new THREE.CapsuleGeometry(0.058, 0.26, 6, 12);
+    const thighGeo = new THREE.CapsuleGeometry(0.062, 0.28, 6, 12);
     thighGeo.rotateX(Math.PI / 2);
-    add(thighGeo, suitMat, -0.14, 0.02, 0.16, 0.32, 0, 0, riderGroup);
-    add(thighGeo, suitMat, 0.14, 0.02, 0.16, 0.32, 0, 0, riderGroup);
+    add(thighGeo, suitMat, -0.16, 0.02, 0.16, 0.36, 0, 0, riderGroup);
+    add(thighGeo, suitMat, 0.16, 0.02, 0.16, 0.36, 0, 0, riderGroup);
 
-    add(new THREE.SphereGeometry(0.048, 10, 10), armorMat, -0.17, -0.05, 0.27, 0, 0, 0, riderGroup);
-    add(new THREE.SphereGeometry(0.048, 10, 10), armorMat, 0.17, -0.05, 0.27, 0, 0, 0, riderGroup);
+    add(new THREE.SphereGeometry(0.048, 10, 10), armorMat, -0.19, -0.06, 0.28, 0, 0, 0, riderGroup);
+    add(new THREE.SphereGeometry(0.048, 10, 10), armorMat, 0.19, -0.06, 0.28, 0, 0, 0, riderGroup);
 
-    const shinGeo = new THREE.CapsuleGeometry(0.048, 0.28, 6, 12);
-    add(shinGeo, trimMat, -0.16, -0.19, 0.18, -0.35, 0, 0, riderGroup);
-    add(shinGeo, trimMat, 0.16, -0.19, 0.18, -0.35, 0, 0, riderGroup);
+    const shinGeo = new THREE.CapsuleGeometry(0.050, 0.32, 6, 12);
+    add(shinGeo, darkShroudMat, -0.17, -0.23, 0.16, -0.24, 0, 0, riderGroup);
+    add(shinGeo, darkShroudMat, 0.17, -0.23, 0.16, -0.24, 0, 0, riderGroup);
 
-    const torsoGeo = new THREE.CapsuleGeometry(0.13, 0.30, 8, 16);
-    const torso = add(torsoGeo, suitMat, 0, 0.26, 0.08, 0.42, 0, 0, riderGroup);
-    torso.scale.set(1.22, 1, 0.85);
+    // More upright adventure-touring torso posture
+    const torsoGeo = new THREE.CapsuleGeometry(0.135, 0.32, 8, 16);
+    const torso = add(torsoGeo, suitMat, 0, 0.28, 0.05, 0.22, 0, 0, riderGroup);
+    torso.scale.set(1.24, 1, 0.85);
 
-    add(new THREE.SphereGeometry(0.068, 12, 12), armorMat, -0.18, 0.39, 0.18, 0, 0, 0, riderGroup);
-    add(new THREE.SphereGeometry(0.068, 12, 12), armorMat, 0.18, 0.39, 0.18, 0, 0, 0, riderGroup);
+    add(new THREE.SphereGeometry(0.070, 12, 12), armorMat, -0.19, 0.43, 0.11, 0, 0, 0, riderGroup);
+    add(new THREE.SphereGeometry(0.070, 12, 12), armorMat, 0.19, 0.43, 0.11, 0, 0, 0, riderGroup);
 
-    const armGeo = new THREE.CapsuleGeometry(0.042, 0.34, 6, 12);
-    add(armGeo, suitMat, -0.19, 0.26, 0.34, -0.88, -0.14, 0, riderGroup);
-    add(armGeo, suitMat, 0.19, 0.26, 0.34, -0.88, 0.14, 0, riderGroup);
+    // Arms reaching wide 950mm handlebars
+    const armGeo = new THREE.CapsuleGeometry(0.044, 0.38, 6, 12);
+    add(armGeo, suitMat, -0.28, 0.34, 0.32, -1.05, -0.34, 0, riderGroup);
+    add(armGeo, suitMat, 0.28, 0.34, 0.32, -1.05, 0.34, 0, riderGroup);
 
-    add(new THREE.SphereGeometry(0.135, 22, 18), helmetMat, 0, 0.56, 0.25, 0, 0, 0, riderGroup);
-    const visorGeo = new THREE.CylinderGeometry(0.138, 0.138, 0.065, 18, 1, true, -0.85, 1.7);
-    add(visorGeo, darkMat, 0, 0.56, 0.255, 0.12, 0, 0, riderGroup);
+    // Helmet + Dark Visor
+    add(new THREE.SphereGeometry(0.138, 22, 18), helmetMat, 0, 0.61, 0.15, 0, 0, 0, riderGroup);
+    const visorGeo = new THREE.CylinderGeometry(0.141, 0.141, 0.068, 18, 1, true, -0.85, 1.7);
+    add(visorGeo, darkShroudMat, 0, 0.61, 0.155, 0.10, 0, 0, riderGroup);
 
-    return { root, pitchGroup, tiltGroup, riderGroup, wheelGroups, brakeMat, accentMat };
+    return { root, pitchGroup, tiltGroup, riderGroup, wheelGroups, brakeMat, accentMat: kawaAccentMat };
   }
 
   function createArrow3D(colorHex) {
@@ -281,9 +371,9 @@ window.Kurven3D = (() => {
     constructor(canvas) {
       this.canvas = canvas;
       this.hudCanvas = attachHudCanvas(canvas);
-      this.camYaw = 0.42;
-      this.camPitch = 0.26;
-      this.camDist = 3.55;
+      this.camYaw = 0.44;
+      this.camPitch = 0.25;
+      this.camDist = 3.75;
       this.leanDeg = 0;
       this.speedKmh = 75;
       this.accX = 0;
@@ -331,7 +421,7 @@ window.Kurven3D = (() => {
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x131d1a);
-      scene.fog = new THREE.FogExp2(0x131d1a, 0.055);
+      scene.fog = new THREE.FogExp2(0x131d1a, 0.052);
 
       const camera = new THREE.PerspectiveCamera(40, w / h, 0.05, 50);
       const renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
@@ -354,7 +444,7 @@ window.Kurven3D = (() => {
       const grid = new THREE.GridHelper(10, 20, 0x33443e, 0x1d2925);
       scene.add(grid);
 
-      const roadGeo = new THREE.PlaneGeometry(1.38, 8.5, 8, 28);
+      const roadGeo = new THREE.PlaneGeometry(1.42, 8.5, 8, 28);
       roadGeo.rotateX(-Math.PI / 2);
       const roadMat = new THREE.MeshStandardMaterial({ color: 0x263038, roughness: 0.84, metalness: 0.08 });
       const roadMesh = new THREE.Mesh(roadGeo, roadMat);
@@ -372,7 +462,6 @@ window.Kurven3D = (() => {
         dashes.push(d);
       }
 
-      // Kamm's Circle Rings elevated cleanly ABOVE the asphalt surface (y = 0.014)
       const kammScale = 1.05;
       const dryRing = new THREE.Mesh(
         new THREE.RingGeometry(0.925 * kammScale, 0.96 * kammScale, 56).rotateX(-Math.PI / 2),
@@ -388,15 +477,15 @@ window.Kurven3D = (() => {
       wetRing.position.y = 0.014;
       scene.add(wetRing);
 
-      const arcGeo = new THREE.RingGeometry(1.22, 1.26, 40, 1, Math.PI * 0.22, Math.PI * 0.56);
+      const arcGeo = new THREE.RingGeometry(1.32, 1.36, 40, 1, Math.PI * 0.22, Math.PI * 0.56);
       const arcMesh = new THREE.Mesh(
         arcGeo,
         new THREE.MeshBasicMaterial({ color: 0xcbd5e1, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
       );
-      arcMesh.position.set(0, 0.02, -1.12);
+      arcMesh.position.set(0, 0.02, -1.16);
       scene.add(arcMesh);
 
-      const bike = createSportTourerMesh();
+      const bike = createVersys1000SEMesh();
       scene.add(bike.root);
 
       const arrowFg = createArrow3D(0x10b981);
@@ -406,7 +495,6 @@ window.Kurven3D = (() => {
       arrowGround.position.y = 0.022;
       scene.add(arrowFg, arrowFz, arrowFr, arrowGround);
 
-      // Dashed parallelogram connector lines between F_G, F_Z and F_R
       const paraGeo = new THREE.BufferGeometry();
       paraGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
       const paraMat = new THREE.LineDashedMaterial({ color: 0xf5b82e, dashSize: 0.05, gapSize: 0.04, transparent: true, opacity: 0.65 });
@@ -447,19 +535,16 @@ window.Kurven3D = (() => {
       const wheelDelta = dt * Math.min(28, spdMs * 1.6);
       bike.wheelGroups.forEach((wg) => { wg.rotation.x += wheelDelta; });
 
-      // Lean & Pitch with Tire-Contact Offset so inner tire edge never sinks into asphalt
+      // Lean & Pitch with 180/55 ZR17 tire-crown contact offset
       const rollRad = this.leanDeg * DEG;
       const pitchRad = Math.max(-0.14, Math.min(0.14, -this.accX * 0.16));
-      const tireCrownR = 0.072;
+      const tireCrownR = VERSYS_2021_SPECS.rearTireTube;
       bike.tiltGroup.rotation.z = rollRad;
       bike.tiltGroup.position.y = Math.sin(Math.abs(rollRad)) * tireCrownR;
       bike.pitchGroup.rotation.x = pitchRad;
-      bike.riderGroup.rotation.z = rollRad * 0.24;
-      bike.riderGroup.position.x = -Math.sin(rollRad) * 0.07;
+      bike.riderGroup.rotation.z = rollRad * 0.22;
+      bike.riderGroup.position.x = -Math.sin(rollRad) * 0.06;
 
-      const accHex = this.leanDeg < -4 ? 0x38bdf8 : this.leanDeg > 4 ? 0xf5b82e : 0x10b981;
-      bike.accentMat.color.setHex(accHex);
-      bike.accentMat.emissive.setHex(accHex);
       bike.brakeMat.emissiveIntensity = this.accX < -0.15 ? 2.8 : 0.45;
 
       const latG = Math.tan(Math.max(-48, Math.min(48, this.leanDeg)) * DEG);
@@ -470,7 +555,7 @@ window.Kurven3D = (() => {
 
       const posAttr = roadGeo.attributes.position;
       for (let i = 0; i < posAttr.count; i++) {
-        const origX = (i % 9) * (1.38 / 8) - 0.69;
+        const origX = (i % 9) * (1.42 / 8) - 0.71;
         const row = Math.floor(i / 9);
         const z = -4.25 + (row / 28) * 8.5;
         let cx = 0, cz = z, nx = 1, nz = 0;
@@ -497,24 +582,23 @@ window.Kurven3D = (() => {
         }
       });
 
-      const cogX = -Math.sin(rollRad) * 0.68;
-      const cogY = Math.cos(rollRad) * 0.68 + bike.tiltGroup.position.y;
+      const cogX = -Math.sin(rollRad) * 0.72;
+      const cogY = Math.cos(rollRad) * 0.72 + bike.tiltGroup.position.y;
       arrowFg.position.set(cogX, cogY, 0);
       arrowFz.position.set(cogX, cogY, 0);
       arrowFr.position.set(cogX, cogY, 0);
 
-      arrowFg.setVector(0, -0.62, 0);
-      arrowFz.setVector(latG * 0.62, 0, 0);
-      arrowFr.setVector(latG * 0.62, -0.62, 0);
+      arrowFg.setVector(0, -0.66, 0);
+      arrowFz.setVector(latG * 0.66, 0, 0);
+      arrowFr.setVector(latG * 0.66, -0.66, 0);
 
-      // Update closed parallelogram dashed lines
       if (Math.abs(latG) > 0.04) {
         paraLines.visible = true;
         const pArr = paraLines.geometry.attributes.position.array;
-        pArr[0] = cogX; pArr[1] = cogY - 0.62; pArr[2] = 0;
-        pArr[3] = cogX + latG * 0.62; pArr[4] = cogY - 0.62; pArr[5] = 0;
-        pArr[6] = cogX + latG * 0.62; pArr[7] = cogY; pArr[8] = 0;
-        pArr[9] = cogX + latG * 0.62; pArr[10] = cogY - 0.62; pArr[11] = 0;
+        pArr[0] = cogX; pArr[1] = cogY - 0.66; pArr[2] = 0;
+        pArr[3] = cogX + latG * 0.66; pArr[4] = cogY - 0.66; pArr[5] = 0;
+        pArr[6] = cogX + latG * 0.66; pArr[7] = cogY; pArr[8] = 0;
+        pArr[9] = cogX + latG * 0.66; pArr[10] = cogY - 0.66; pArr[11] = 0;
         paraLines.geometry.attributes.position.needsUpdate = true;
         paraLines.computeLineDistances();
       } else {
@@ -532,16 +616,16 @@ window.Kurven3D = (() => {
       const sinPhi = Math.cos(this.camPitch);
       camera.position.set(
         this.camDist * sinPhi * Math.sin(this.camYaw),
-        0.58 + this.camDist * Math.sin(this.camPitch),
+        0.64 + this.camDist * Math.sin(this.camPitch),
         this.camDist * sinPhi * Math.cos(this.camYaw)
       );
-      camera.lookAt(0, 0.62, 0);
+      camera.lookAt(0, 0.68, 0);
 
       renderer.render(scene, camera);
 
       const hud = prep2dHud(this.hudCanvas, this.canvas);
       if (hud) {
-        const { ctx, h: hh } = hud;
+        const { ctx, w: hw, h: hh } = hud;
         ctx.font = '600 10.5px "JetBrains Mono", monospace';
         ctx.textAlign = 'left';
         ctx.fillStyle = '#10b981'; ctx.fillText('● F_G Schwerkraft', 14, hh - 68);
@@ -550,6 +634,12 @@ window.Kurven3D = (() => {
         ctx.fillStyle = '#cbd5e1';
         const rTxt = radiusM < 600 ? `R ≈ ${Math.round(radiusM)} m · Kamm ${(totalG / 0.95 * 100).toFixed(0)}%` : 'Gerade · Kamm 0%';
         ctx.fillText(rTxt, 152, hh - 52);
+
+        // Subtle model tag top-right
+        ctx.textAlign = 'right';
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+        ctx.font = '600 9.5px "JetBrains Mono", monospace';
+        ctx.fillText('Versys 1000 SE · 1520 mm · 257 kg', hw - 14, 24);
       }
     }
   }
@@ -712,7 +802,6 @@ window.Kurven3D = (() => {
       const dx = next.x - prev.x;
       const dz = next.z - prev.z;
       if (Math.hypot(dx, dz) > 0.001) {
-        // Angle perpendicular to track tangent in XZ plane
         this.goalYaw = Math.atan2(dz, dx) + 0.65;
       }
     }
@@ -818,7 +907,6 @@ window.Kurven3D = (() => {
           pos[k * 3 + 1] = y;
           pos[k * 3 + 2] = z;
 
-          // Richer Anthracite-Emerald relief shading + crisp topographic contour lines
           let r = 0.09 + hn * 0.19;
           let g = 0.14 + hn * 0.24;
           let b = 0.13 + hn * 0.22;
@@ -1076,5 +1164,5 @@ window.Kurven3D = (() => {
     }
   }
 
-  return { Bike3DView, Track3DView };
+  return { Bike3DView, Track3DView, VERSYS_2021_SPECS };
 })();
