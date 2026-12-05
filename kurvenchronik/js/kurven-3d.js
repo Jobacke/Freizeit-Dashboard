@@ -490,20 +490,73 @@ window.Kurven3D = (() => {
       
 // Optional Blender .glb override (place file at kurvenchronik/models/versys-1000-se.glb)
 if (window.THREE && window.THREE.GLTFLoader) {
-  new window.THREE.GLTFLoader().load('./models/versys-1000-se.glb', (gltf) => {
-    const glbModel = gltf.scene;
-    glbModel.rotation.y = Math.PI; 
-    const box = new window.THREE.Box3().setFromObject(glbModel);
-    const size = box.getSize(new window.THREE.Vector3());
-    const maxDim = Math.max(size.x, size.y, size.z) || 1;
-    const scale = 2.27 / maxDim; // Exact 2270 mm Versys 1000 SE length
-    glbModel.scale.setScalar(scale);
-    box.setFromObject(glbModel);
-    const center = box.getCenter(new window.THREE.Vector3());
-    glbModel.position.set(-center.x, -box.min.y, -center.z);
-    while (bike.tiltGroup.children.length) bike.tiltGroup.remove(bike.tiltGroup.children[0]);
-    bike.tiltGroup.add(glbModel);
-  }, undefined, () => { /* Keep built-in 1:1 Versys mesh if .glb not present yet */ });
+      new window.THREE.GLTFLoader().load('./models/versys-1000-se.glb', (gltf) => {
+      const glbModel = gltf.scene;
+      glbModel.rotation.y = Math.PI;
+
+      // Bounding-Box vorab berechnen für intelligente Bauteil-Einfärbung
+      const rawBox = new window.THREE.Box3().setFromObject(glbModel);
+      const rawSize = rawBox.getSize(new window.THREE.Vector3());
+
+      // Kawasaki Farbpalette (Anthrazit-Metallic, Matt-Schwarz, Lime-Akzente, Chrom, Getöntes Windschild)
+      const matBodyAnthracite = new window.THREE.MeshStandardMaterial({
+        color: 0x262c34, metalness: 0.68, roughness: 0.24
+      });
+      const matLimeAccent = new window.THREE.MeshStandardMaterial({
+        color: 0x58c416, metalness: 0.45, roughness: 0.28, emissive: 0x163804, emissiveIntensity: 0.35
+      });
+      const matTireRubber = new window.THREE.MeshStandardMaterial({
+        color: 0x121519, metalness: 0.08, roughness: 0.85
+      });
+      const matChromeSteel = new window.THREE.MeshStandardMaterial({
+        color: 0xb8c2cc, metalness: 0.88, roughness: 0.20
+      });
+      const matTintedScreen = new window.THREE.MeshStandardMaterial({
+        color: 0x1b2836, metalness: 0.15, roughness: 0.10, transparent: true, opacity: 0.55
+      });
+      const matHeadlight = new window.THREE.MeshStandardMaterial({
+        color: 0xffffff, emissive: 0xdbeafe, emissiveIntensity: 1.4
+      });
+
+      glbModel.traverse((child) => {
+        if (!child.isMesh) return;
+        child.castShadow = true;
+        child.receiveShadow = true;
+
+        const name = (child.name + ' ' + (child.material?.name || '')).toLowerCase();
+        const meshBox = new window.THREE.Box3().setFromObject(child);
+        const meshCenter = meshBox.getCenter(new window.THREE.Vector3());
+        const relY = (meshCenter.y - rawBox.min.y) / (rawSize.y || 1);
+
+        if (name.includes('glass') || name.includes('wind') || name.includes('screen') || relY > 0.78) {
+          child.material = matTintedScreen;
+        } else if (name.includes('light') || name.includes('lamp') || name.includes('head')) {
+          child.material = matHeadlight;
+        } else if (name.includes('tire') || name.includes('wheel') || name.includes('tyre') || relY < 0.28) {
+          child.material = matTireRubber;
+        } else if (name.includes('chrome') || name.includes('steel') || name.includes('fork') || name.includes('disc') || name.includes('exhaust')) {
+          child.material = matChromeSteel;
+        } else if (name.includes('green') || name.includes('lime') || name.includes('decal') || name.includes('stripe')) {
+          child.material = matLimeAccent;
+        } else {
+          // Hauptverkleidung & Tank in edlem Kawasaki Anthrazit-Metallic
+          child.material = matBodyAnthracite;
+        }
+      });
+
+      const box = new window.THREE.Box3().setFromObject(glbModel);
+      const size = box.getSize(new window.THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const scale = 2.27 / maxDim; // Exact 2270 mm Versys 1000 SE length
+      glbModel.scale.setScalar(scale);
+      box.setFromObject(glbModel);
+      const center = box.getCenter(new window.THREE.Vector3());
+      glbModel.position.set(-center.x, -box.min.y, -center.z);
+      while (bike.tiltGroup.children.length) bike.tiltGroup.remove(bike.tiltGroup.children[0]);
+      bike.tiltGroup.add(glbModel);
+    }, undefined, () => { /* Keep built-in 1:1 Versys mesh if .glb not present yet */ });
+  }
+
 }
 
 
