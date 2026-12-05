@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/kurven.css?v=6" />
+  <link rel="stylesheet" href="css/kurven.css?v=7" />
   <script>
     try {
       const savedTheme = localStorage.getItem('freizeit_board_theme') || 'dark';
@@ -46,7 +46,7 @@
         <div class="kc-brand-text">
           <div class="kc-title-row">
             <h1 class="kc-title">Kurvenchronik</h1>
-            <span class="kc-version-badge" id="kc-version-badge">v1.3.4</span>
+            <span class="kc-version-badge" id="kc-version-badge">v1.3.5</span>
           </div>
           <span class="kc-subtitle">RideLink Telemetrie · 3D-Modell · Trainingscoach</span>
         </div>
@@ -462,14 +462,17 @@
             <div class="briefing-form">
               <div class="kc-filter-group">
                 <label for="mission-start-hub">Start- &amp; Zielort (Rundtour)</label>
-                <select id="mission-start-hub">
-                  <option value="home">Heimatort (85579 Neubiberg)</option>
-                  <option value="badtoelz">Bad Tölz</option>
-                  <option value="tegernsee">Tegernsee</option>
-                  <option value="rosenheim">Rosenheim</option>
-                  <option value="garmisch">Garmisch-Partenkirchen</option>
-                  <option value="innsbruck">Innsbruck</option>
-                </select>
+                <div class="start-hub-row">
+                  <select id="mission-start-hub">
+                    <option value="home" id="mission-home-opt">Heimatort (85579 Neubiberg)</option>
+                    <option value="badtoelz">Bad Tölz</option>
+                    <option value="tegernsee">Tegernsee</option>
+                    <option value="rosenheim">Rosenheim</option>
+                    <option value="garmisch">Garmisch-Partenkirchen</option>
+                    <option value="innsbruck">Innsbruck</option>
+                  </select>
+                  <button type="button" class="hub-pin-btn" id="mission-home-btn" title="Eigene Hausadresse oder GPS lokal als Startort speichern" aria-label="Eigene Startadresse festlegen">📍</button>
+                </div>
               </div>
               <div class="kc-filter-group">
                 <label for="mission-target-km">Wunsch-Distanz (± 10 km)</label>
@@ -667,7 +670,7 @@
     </section>
 
     <footer class="kc-footer">
-      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.3.4</strong></span>
+      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.3.5</strong></span>
       <span>·</span>
       <span>RideLink Telemetrie-Engine</span>
       <span>·</span>
@@ -697,12 +700,35 @@
     </div>
   </div>
 
+  <!-- Modal: Private Local Home Address / GPS Start Picker -->
+  <div class="kc-modal-backdrop" id="kc-home-modal" hidden>
+    <div class="kc-modal-box glass-panel" role="dialog" aria-modal="true" aria-labelledby="kc-home-modal-title">
+      <div class="kc-card-head">
+        <div>
+          <h2 id="kc-home-modal-title">🏠 Eigene Startadresse festlegen</h2>
+          <p class="kc-card-sub">Wird 100 % privat &amp; lokal auf diesem Gerät gespeichert (nie auf GitHub)</p>
+        </div>
+        <button type="button" class="kc-reset-btn" id="kc-home-close">✕</button>
+      </div>
+      <button type="button" class="kc-btn-primary" id="kc-home-gps-btn">🎯 Aktuellen GPS-Standort als Start fixieren</button>
+      <form id="kc-home-search-form" style="display:flex;gap:8px;">
+        <input type="text" id="kc-home-search-input" class="kc-search-input" placeholder="Straße, Hausnr., Ort (z. B. Hauptstr. 12, Neubiberg)" autocomplete="street-address" />
+        <button type="submit" class="kc-btn-gpx">Suchen</button>
+      </form>
+      <div id="kc-home-results" class="kc-home-results"></div>
+      <div class="mission-actions-row">
+        <span class="mission-saved-hint" id="kc-home-current-hint">Standard: 85579 Neubiberg</span>
+        <button type="button" class="kc-reset-btn" id="kc-home-reset-btn" hidden>Adresse entfernen</button>
+      </div>
+    </div>
+  </div>
+
   <div class="kc-toast-container" id="kc-toast-container" aria-live="polite"></div>
 
   <script src="js/kurven-charts.js?v=2"></script>
   <script src="js/kurven-3d.js?v=1"></script>
-  <script src="js/kurven-coach.js?v=14"></script>
+  <script src="js/kurven-coach.js?v=15"></script>
   <script src="js/kurven-import.js?v=1"></script>
-  <script src="js/kurven-app.js?v=15"></script>
+  <script src="js/kurven-app.js?v=16"></script>
 </body>
 </html>

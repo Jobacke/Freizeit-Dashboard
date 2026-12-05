@@ -630,6 +630,22 @@ html[data-theme="light"] .kc-3d-canvas-wrap {
 }
 .kc-install-step strong { color: var(--text-primary); }
 
+.start-hub-row { display: flex; gap: 6px; align-items: center; }
+.start-hub-row select { flex: 1; min-width: 0; }
+.hub-pin-btn {
+  width: 36px; height: 35px; flex-shrink: 0; border-radius: var(--radius-sm);
+  border: 1px solid rgba(245, 184, 46, 0.42); background: rgba(245, 184, 46, 0.12);
+  cursor: pointer; font-size: 0.95rem; display: grid; place-items: center; transition: all 0.15s ease;
+}
+.hub-pin-btn:hover { background: rgba(245, 184, 46, 0.25); }
+.kc-home-results { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
+.kc-home-res-btn {
+  text-align: left; padding: 9px 11px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle); background: var(--bg-input); color: var(--text-primary);
+  font-size: 0.8rem; cursor: pointer; transition: all 0.15s ease;
+}
+.kc-home-res-btn:hover { border-color: var(--accent-emerald); background: rgba(16, 185, 129, 0.12); }
+
 .km-input-combo {
   display: flex; align-items: center; gap: 8px;
   padding: 5px 9px; border-radius: var(--radius-sm);

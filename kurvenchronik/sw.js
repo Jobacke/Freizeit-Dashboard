@@ -1,4 +1,4 @@
-const KC_CACHE_NAME = 'kurvenchronik-v1.3.4';
+const KC_CACHE_NAME = 'kurvenchronik-v1.3.5';
 const KC_ASSETS = [
   './',
   './index.html',

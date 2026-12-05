@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.3.4';
+  const KC_VERSION = '1.3.5';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -821,6 +821,107 @@
     document.getElementById('eval-run-btn')?.addEventListener('click', runMissionEvaluation);
     document.getElementById('eval-goto-import-btn')?.addEventListener('click', () => switchTab('import'));
     document.getElementById('eval-delete-mission-btn')?.addEventListener('click', deleteSelectedMission);
+
+    initHomeAddressModal();
+  }
+
+  function updateHomeOptionLabel() {
+    const hub = window.KurvenCoach.getDefaultStartHub();
+    const custom = window.KurvenCoach.loadSavedHomeAddress();
+    const opt = document.getElementById('mission-home-opt');
+    if (opt) opt.textContent = custom ? `🏠 ${hub.name}` : `Heimatort (${hub.name})`;
+    const hint = document.getElementById('kc-home-current-hint');
+    if (hint) hint.textContent = custom ? `Aktiv: ${hub.name} (${hub.lat.toFixed(4)}, ${hub.lon.toFixed(4)})` : `Standard: ${hub.name}`;
+    const resetBtn = document.getElementById('kc-home-reset-btn');
+    if (resetBtn) resetBtn.hidden = !custom;
+  }
+
+  function initHomeAddressModal() {
+    const modal = document.getElementById('kc-home-modal');
+    const openBtn = document.getElementById('mission-home-btn');
+    const closeBtn = document.getElementById('kc-home-close');
+    const gpsBtn = document.getElementById('kc-home-gps-btn');
+    const form = document.getElementById('kc-home-search-form');
+    const input = document.getElementById('kc-home-search-input');
+    const results = document.getElementById('kc-home-results');
+    const resetBtn = document.getElementById('kc-home-reset-btn');
+
+    updateHomeOptionLabel();
+
+    const applyAndClose = (addr) => {
+      window.KurvenCoach.saveHomeAddress(addr);
+      updateHomeOptionLabel();
+      const sel = document.getElementById('mission-start-hub');
+      if (sel) sel.value = 'home';
+      if (modal) modal.hidden = true;
+      state.routeVariantIdx = 0;
+      refreshDesignedMissionRoute(false);
+      showToast(addr ? `Startadresse lokal gespeichert: ${addr.name}` : 'Startadresse zurückgesetzt.');
+    };
+
+    openBtn?.addEventListener('click', () => {
+      updateHomeOptionLabel();
+      if (results) results.innerHTML = '';
+      if (modal) modal.hidden = false;
+    });
+    closeBtn?.addEventListener('click', () => { if (modal) modal.hidden = true; });
+    modal?.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
+
+    resetBtn?.addEventListener('click', () => applyAndClose(null));
+
+    gpsBtn?.addEventListener('click', () => {
+      if (!navigator.geolocation) { showToast('GPS auf diesem Gerät nicht verfügbar.'); return; }
+      gpsBtn.textContent = '⏳ Ermittle GPS-Position…';
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        const lat = +pos.coords.latitude.toFixed(5);
+        const lon = +pos.coords.longitude.toFixed(5);
+        let name = `Meine GPS-Adresse (${lat.toFixed(3)}, ${lon.toFixed(3)})`;
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=de`);
+          if (res.ok) {
+            const j = await res.json();
+            const a = j.address || {};
+            const road = [a.road, a.house_number].filter(Boolean).join(' ');
+            const city = a.city || a.town || a.village || a.municipality || '';
+            if (road && city) name = `${road}, ${city}`;
+            else if (city) name = city;
+          }
+        } catch {}
+        gpsBtn.textContent = '🎯 Aktuellen GPS-Standort als Start fixieren';
+        applyAndClose({ name, lat, lon });
+      }, () => {
+        gpsBtn.textContent = '🎯 Aktuellen GPS-Standort als Start fixieren';
+        showToast('GPS-Freigabe abgelehnt oder nicht verfügbar.');
+      }, { enableHighAccuracy: true, timeout: 8000 });
+    });
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = (input?.value || '').trim();
+      if (!q) return;
+      results.innerHTML = '<div class="kc-note-box">Suche Adresse…</div>';
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=de&q=${encodeURIComponent(q)}`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const items = await res.json();
+        if (!items.length) {
+          results.innerHTML = '<div class="kc-note-box">Keine Adresse gefunden. Bitte Straße + Ort prüfen.</div>';
+          return;
+        }
+        results.innerHTML = items.map((it, idx) =>
+          `<button type="button" class="kc-home-res-btn" data-addr-idx="${idx}">📍 ${escapeHtml(it.display_name)}</button>`
+        ).join('');
+        results.querySelectorAll('[data-addr-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const it = items[Number(btn.getAttribute('data-addr-idx'))];
+            const shortName = it.display_name.split(',').slice(0, 2).join(',').trim();
+            applyAndClose({ name: shortName, lat: +Number(it.lat).toFixed(5), lon: +Number(it.lon).toFixed(5) });
+          });
+        });
+      } catch {
+        results.innerHTML = '<div class="kc-note-box">Adresssuche aktuell nicht erreichbar.</div>';
+      }
+    });
   }
 
   function switchMissionView(view) {

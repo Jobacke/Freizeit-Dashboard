@@ -495,7 +495,29 @@ window.KurvenCoach = (() => {
 
   const osrmTableCache = new Map();
 
+  const HOME_ADDR_KEY = 'kurvenchronik_home_address_v1';
+
+  function loadSavedHomeAddress() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(HOME_ADDR_KEY) || 'null');
+      if (saved && saved.lat && saved.lon) return saved;
+    } catch {}
+    return null;
+  }
+
+  function saveHomeAddress(addr) {
+    try {
+      if (!addr) localStorage.removeItem(HOME_ADDR_KEY);
+      else localStorage.setItem(HOME_ADDR_KEY, JSON.stringify(addr));
+      osrmTableCache.clear();
+    } catch {}
+  }
+
   function getDefaultStartHub() {
+    const custom = loadSavedHomeAddress();
+    if (custom) {
+      return { id: 'home', name: custom.name || 'Meine Adresse', lat: Number(custom.lat), lon: Number(custom.lon), elev: Number(custom.elev || 555) };
+    }
     try {
       const saved = JSON.parse(localStorage.getItem('freizeit_board_weather_city') || 'null');
       if (saved && saved.lat && saved.lon) {
@@ -1034,6 +1056,9 @@ ${trkXml}
     saveDoneDrills,
     loadMissions,
     saveMissions,
+    loadSavedHomeAddress,
+    saveHomeAddress,
+    getDefaultStartHub,
     rideTrailPct,
     ridePeakKammPct,
     evaluateRider,
