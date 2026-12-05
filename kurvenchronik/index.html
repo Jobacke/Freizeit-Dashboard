@@ -46,7 +46,7 @@
         <div class="kc-brand-text">
           <div class="kc-title-row">
             <h1 class="kc-title">Kurvenchronik</h1>
-            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum sofortigen Prüfen &amp; Laden von Updates">v1.3.6</span>
+            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum sofortigen Prüfen &amp; Laden von Updates">v1.3.7</span>
           </div>
           <span class="kc-subtitle">RideLink Telemetrie · 3D-Modell · Trainingscoach</span>
         </div>
@@ -674,7 +674,7 @@
     </section>
 
     <footer class="kc-footer">
-      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.3.6</strong></span>
+      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.3.7</strong></span>
       <span>·</span>
       <span>RideLink Telemetrie-Engine</span>
       <span>·</span>
@@ -682,24 +682,23 @@
     </footer>
   </main>
 
-  <!-- Explicit GPX Export Modal for Safari / macOS WebKit Apps (where showSaveFilePicker is unavailable) -->
+  <!-- Clear 2-Step TomTom GPX Export Modal (for macOS Safari / Freizeit-Board.app) -->
   <div class="kc-modal-backdrop" id="kc-gpx-modal" hidden>
     <div class="kc-modal-box glass-panel" role="dialog" aria-modal="true" aria-labelledby="kc-gpx-modal-title">
       <div class="kc-card-head">
         <div>
-          <h2 id="kc-gpx-modal-title">📥 GPX-Datei fürs Navi exportieren</h2>
-          <p class="kc-card-sub" id="kc-gpx-modal-sub">Wähle Download nach ~/Downloads oder Kopieren</p>
+          <h2 id="kc-gpx-modal-title">📥 GPX für TomTom speichern</h2>
+          <p class="kc-card-sub" id="kc-gpx-modal-sub">In 2 Schritten direkt zu plan.tomtom.com</p>
         </div>
         <button type="button" class="kc-reset-btn" id="kc-gpx-close">✕</button>
       </div>
       <div class="kc-note-box" id="kc-gpx-modal-hint">
-        <strong>Für TomTom Rider &amp; TomTom GO App:</strong> Die GPX-Datei ist als reiner <code>&lt;trk&gt;</code>-Track für TomTom optimiert. Datei laden → auf <a href="https://plan.tomtom.com/" target="_blank" rel="noopener" style="color:var(--accent-gold);font-weight:600;">plan.tomtom.com</a> unter <em>Meine Elemente → Routen → GPX importieren</em> hochladen → synchronisiert automatisch per Cloud aufs TomTom-Navi &amp; iPhone!
+        <strong>Schritt 1:</strong> Datei per Klick unten automatisch in deinen Mac-Ordner <code>Downloads</code> herunterladen.<br/>
+        <strong>Schritt 2:</strong> Auf <strong>plan.tomtom.com</strong> → <em>Meine Elemente → Routen → GPX importieren</em> die eben geladene Datei auswählen.
       </div>
       <div class="mission-actions-row">
-        <a href="#" class="kc-btn-primary" id="kc-gpx-direct-link" download style="text-decoration:none;" hidden>⬇️ Direkt laden</a>
-        <a href="#" target="_blank" rel="noopener" class="kc-btn-gpx" id="kc-gpx-safari-link" style="text-decoration:none;">🌐 In Safari laden (~/Downloads)</a>
-        <a href="https://plan.tomtom.com/" target="_blank" rel="noopener" class="kc-reset-btn" style="text-decoration:none;">📍 Plan.TomTom öffnen</a>
-        <button type="button" class="kc-reset-btn" id="kc-gpx-copy-btn">📋 GPX kopieren</button>
+        <a href="#" target="_blank" rel="noopener" class="kc-btn-primary" id="kc-gpx-safari-link" style="text-decoration:none;">⬇️ 1. GPX in Downloads speichern</a>
+        <a href="https://plan.tomtom.com/" target="_blank" rel="noopener" class="kc-btn-gpx" style="text-decoration:none;">📍 2. Plan.TomTom öffnen</a>
       </div>
     </div>
   </div>
@@ -731,8 +730,8 @@
 
   <script src="js/kurven-charts.js?v=2"></script>
   <script src="js/kurven-3d.js?v=1"></script>
-  <script src="js/kurven-coach.js?v=15"></script>
+  <script src="js/kurven-coach.js?v=16"></script>
   <script src="js/kurven-import.js?v=1"></script>
-  <script src="js/kurven-app.js?v=17"></script>
+  <script src="js/kurven-app.js?v=18"></script>
 </body>
 </html>

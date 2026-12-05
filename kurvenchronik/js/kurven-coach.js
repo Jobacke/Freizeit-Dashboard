@@ -981,15 +981,15 @@ ${trkXml}
     return { gmaps, appleMaps };
   }
 
-  async function downloadGpxFile(filename, gpxXml, autoGpxParams) {
+  async function downloadGpxFile(filename, gpxXml, autoGpxParams, forceDirectDownload = false) {
     const safeName = (filename.replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 64) || 'kurvenchronik-trainingsroute') + '.gpx';
     const blob = new Blob([gpxXml], { type: 'application/gpx+xml;charset=utf-8' });
     const ua = navigator.userAgent || '';
     const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
-    const isWebKitNoPicker = typeof window.showSaveFilePicker !== 'function';
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
-    // 1. Native "Speichern unter..." Dialog (Chrome / Edge Desktop — guaranteed file write)
-    if (!isWebKitNoPicker) {
+    // 1. Native "Speichern unter..." Dialog (Chrome / Edge Desktop)
+    if (!forceDirectDownload && typeof window.showSaveFilePicker === 'function') {
       try {
         const handle = await window.showSaveFilePicker({
           suggestedName: safeName,
@@ -1004,12 +1004,12 @@ ${trkXml}
       }
     }
 
-    // 2. iPhone / iPad ONLY: Native iOS Share Sheet ("In Dateien sichern", Calimoto, RideLink)
+    // 2. iPhone / iPad: Native iOS Share Sheet ("TomTom GPX" Kurzbefehl / "In Dateien sichern")
     if (isIOS) {
       try {
         const file = new File([gpxXml], safeName, { type: 'application/gpx+xml' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: safeName, text: 'Kurvenchronik Trainings-Route (GPX)' });
+          await navigator.share({ files: [file], title: safeName, text: 'TomTom GPX-Route' });
           return { ok: true, method: 'share', filename: safeName };
         }
       } catch (e) {
@@ -1017,36 +1017,30 @@ ${trkXml}
       }
     }
 
-    // 3. Stage real HTTPS attachment URL in Service Worker cache if SW is active
-    let swDownloadUrl = null;
-    if ('caches' in window && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {
-      try {
-        const dlUrl = new URL(`./__download_gpx__/${encodeURIComponent(safeName)}`, window.location.href).href;
-        const cache = await caches.open('kurvenchronik-gpx-dl');
-        await cache.put(dlUrl, new Response(gpxXml, {
-          status: 200,
-          headers: {
-            'Content-Type': 'application/gpx+xml; charset=utf-8',
-            'Content-Disposition': `attachment; filename="${safeName}"`,
-            'Cache-Control': 'no-store'
-          }
-        }));
-        swDownloadUrl = dlUrl;
-      } catch {}
+    // 3. Inside macOS Standalone App (Freizeit-Board.app / Kurvenchronik.app) where WKWebView
+    //    cannot save files directly -> show clean 2-step dialog (1. Save via Safari -> 2. Plan.TomTom)
+    const isMacDesktop = /Macintosh/i.test(ua) && !isIOS;
+    if (!forceDirectDownload && isMacDesktop && (isStandalone || typeof window.showSaveFilePicker !== 'function')) {
+      return {
+        ok: false,
+        needsExportDialog: true,
+        filename: safeName,
+        sizeKb: (new TextEncoder().encode(gpxXml).length / 1024).toFixed(1),
+        gpxXml,
+        autoGpxParams
+      };
     }
 
-    // 4. On macOS Safari / Freizeit-Board.app / Kurvenchronik.app (no showSaveFilePicker):
-    //    NEVER silently pretend it saved — open the explicit GPX Export Dialog so user can
-    //    download directly to ~/Downloads, open in Safari, or copy the GPX cleanly!
-    return {
-      ok: false,
-      needsExportDialog: true,
-      filename: safeName,
-      sizeKb: (new TextEncoder().encode(gpxXml).length / 1024).toFixed(1),
-      swDownloadUrl,
-      gpxXml,
-      autoGpxParams
-    };
+    // 4. Direct Browser Download (Safari via ?auto_gpx=1, Firefox, Chrome -> saves directly to ~/Downloads!)
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = safeName;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 2500);
+    return { ok: true, method: 'download', filename: safeName };
   }
 
   return {

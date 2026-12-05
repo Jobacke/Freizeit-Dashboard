@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.3.6';
+  const KC_VERSION = '1.3.7';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -1154,12 +1154,11 @@
     state.routeVariantIdx = variantIdx;
 
     await refreshDesignedMissionRoute(true);
-    await exportDesignedMissionGpx();
+    await exportDesignedMissionGpx(true);
     window.history.replaceState(null, '', window.location.pathname + '?tab=coach');
   }
 
-  let pendingGpxXml = '';
-  async function exportDesignedMissionGpx() {
+  async function exportDesignedMissionGpx(forceDirectDownload = false) {
     if (!state.designedRoute) {
       showToast('Route wird noch entworfen – bitte kurz warten.');
       return;
@@ -1187,25 +1186,14 @@
       v: String(state.routeVariantIdx || 0)
     });
 
-    const res = await window.KurvenCoach.downloadGpxFile(title, gpxXml, autoParams.toString());
+    const res = await window.KurvenCoach.downloadGpxFile(title, gpxXml, autoParams.toString(), forceDirectDownload);
     if (res && res.ok) {
-      showToast(`GPX fürs Navi gespeichert: ${res.filename}`);
+      showToast(`✓ GPX gespeichert (${res.filename}) – bereit für plan.tomtom.com!`);
     } else if (res && res.needsExportDialog) {
-      pendingGpxXml = gpxXml;
       const modal = document.getElementById('kc-gpx-modal');
-      const directLink = document.getElementById('kc-gpx-direct-link');
       const safariLink = document.getElementById('kc-gpx-safari-link');
       const sub = document.getElementById('kc-gpx-modal-sub');
-      if (sub) sub.textContent = `${res.filename} · ${route.distanceKm} km · ${res.sizeKb} KB (${route.trackCoords.length} Trackpunkte)`;
-      if (directLink) {
-        if (res.swDownloadUrl) {
-          directLink.href = res.swDownloadUrl;
-          directLink.setAttribute('download', res.filename);
-          directLink.hidden = false;
-        } else {
-          directLink.hidden = true;
-        }
-      }
+      if (sub) sub.textContent = `${res.filename} · ${route.distanceKm} km · ${res.sizeKb} KB`;
       if (safariLink) safariLink.href = `${window.location.origin}${window.location.pathname}?${autoParams.toString()}`;
       if (modal) modal.hidden = false;
     }
@@ -1215,12 +1203,6 @@
     if (e.target?.id === 'kc-gpx-close' || e.target?.id === 'kc-gpx-modal') {
       const m = document.getElementById('kc-gpx-modal');
       if (m) m.hidden = true;
-    } else if (e.target?.id === 'kc-gpx-copy-btn' && pendingGpxXml) {
-      navigator.clipboard?.writeText(pendingGpxXml).then(() => {
-        showToast('GPX-Inhalt in die Zwischenablage kopiert!');
-        const m = document.getElementById('kc-gpx-modal');
-        if (m) m.hidden = true;
-      }).catch(() => showToast('Kopieren fehlgeschlagen.'));
     }
   });
 
