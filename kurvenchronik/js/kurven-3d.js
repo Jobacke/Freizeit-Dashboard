@@ -492,7 +492,6 @@ window.Kurven3D = (() => {
 if (window.THREE && window.THREE.GLTFLoader) {
   new window.THREE.GLTFLoader().load('./models/versys-1000-se.glb', (gltf) => {
     const glbModel = gltf.scene;
-     glbModel.rotation.x = Math.PI / 2;
     const box = new window.THREE.Box3().setFromObject(glbModel);
     const size = box.getSize(new window.THREE.Vector3());
     const maxDim = Math.max(size.x, size.y, size.z) || 1;
