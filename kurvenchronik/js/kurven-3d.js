@@ -1,6 +1,6 @@
 /* ==========================================================================
    Kurvenchronik · Interactive WebGL 3D Engine (Three.js)
-   1) Studio-Lit 3D Sport-Tourer (Titanium Silver), Rider, Kamm Circle & Road
+   1) Studio-Lit 3D Sport-Tourer (Tire-Contact Roll, Kamm Circle & Curved Road)
    2) 3D CNC Terrain Relief Block, Banked Road Ribbon, Lean Sails & Curve Zoom
    ========================================================================== */
 
@@ -92,13 +92,12 @@ window.Kurven3D = (() => {
     root.add(pitchGroup);
     pitchGroup.add(tiltGroup);
 
-    // Bright Titanium Silver bodywork (low metalness so studio lights model every curve)
     const paintMat = new THREE.MeshPhysicalMaterial({
       color: 0x9aa6b8,
-      roughness: 0.30,
+      roughness: 0.28,
       metalness: 0.35,
       clearcoat: 0.85,
-      clearcoatRoughness: 0.15
+      clearcoatRoughness: 0.14
     });
     const trimMat = new THREE.MeshStandardMaterial({
       color: 0x475569,
@@ -113,7 +112,7 @@ window.Kurven3D = (() => {
       metalness: 0.35
     });
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x26303d, roughness: 0.55, metalness: 0.25 });
-    const tireMat = new THREE.MeshStandardMaterial({ color: 0x1c222b, roughness: 0.82, metalness: 0.08 });
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x1a2028, roughness: 0.82, metalness: 0.08 });
     const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.65 });
     const forkGoldMat = new THREE.MeshStandardMaterial({
       color: 0xfacc15,
@@ -149,7 +148,6 @@ window.Kurven3D = (() => {
       return m;
     };
 
-    // Wheels (front z = +0.76, rear z = -0.76, radius = 0.31)
     const wheelGroups = [];
     const tireGeo = new THREE.TorusGeometry(0.245, 0.072, 16, 36);
     tireGeo.rotateY(Math.PI / 2);
@@ -172,7 +170,6 @@ window.Kurven3D = (() => {
       wheelGroups.push(wg);
     }
 
-    // USD Front Forks & Swingarm
     const forkGeo = new THREE.CylinderGeometry(0.022, 0.02, 0.68, 12);
     for (const x of [-0.095, 0.095]) {
       add(forkGeo, forkGoldMat, x, 0.62, 0.62, -0.36);
@@ -180,7 +177,6 @@ window.Kurven3D = (() => {
     add(new THREE.BoxGeometry(0.045, 0.06, 0.62), chromeMat, -0.105, 0.36, -0.44, -0.14);
     add(new THREE.BoxGeometry(0.045, 0.06, 0.62), chromeMat, 0.105, 0.36, -0.44, -0.14);
 
-    // Engine Block, Belly Pan & Exhaust
     add(new THREE.BoxGeometry(0.28, 0.32, 0.42), trimMat, 0, 0.44, 0.06);
     const belly = add(new THREE.BoxGeometry(0.24, 0.11, 0.56), paintMat, 0, 0.27, 0.12, -0.08);
     belly.scale.set(0.95, 1, 1);
@@ -188,14 +184,12 @@ window.Kurven3D = (() => {
     exGeo.rotateX(Math.PI / 2);
     add(exGeo, chromeMat, -0.17, 0.42, -0.44, 0.24, -0.06, 0);
 
-    // Sculpted Fuel Tank
     const tankGeo = new THREE.CapsuleGeometry(0.155, 0.34, 10, 20);
     tankGeo.rotateX(Math.PI / 2);
     const tank = add(tankGeo, paintMat, 0, 0.84, 0.16, 0.12);
     tank.scale.set(1.18, 0.92, 1.0);
     add(new THREE.BoxGeometry(0.37, 0.024, 0.34), accentMat, 0, 0.83, 0.18, 0.12);
 
-    // Front Fairing, Nose, Headlight & Windscreen
     const cowlGeo = new THREE.BoxGeometry(0.32, 0.32, 0.34);
     add(cowlGeo, paintMat, 0, 0.82, 0.48, -0.22);
     const noseGeo = new THREE.ConeGeometry(0.15, 0.28, 4);
@@ -204,19 +198,16 @@ window.Kurven3D = (() => {
     add(new THREE.BoxGeometry(0.22, 0.048, 0.04), headMat, 0, 0.80, 0.72);
     add(new THREE.PlaneGeometry(0.26, 0.30), glassMat, 0, 1.06, 0.54, -0.58);
 
-    // Seat, Tail Cowling & Brake Light
     add(new THREE.BoxGeometry(0.25, 0.08, 0.42), darkMat, 0, 0.78, -0.24, 0.05);
     add(new THREE.BoxGeometry(0.22, 0.12, 0.36), paintMat, 0, 0.83, -0.58, 0.22);
     add(new THREE.BoxGeometry(0.16, 0.045, 0.03), brakeMat, 0, 0.87, -0.76);
 
-    // Handlebars & Mirrors
     const barGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.68, 12);
     barGeo.rotateZ(Math.PI / 2);
     add(barGeo, chromeMat, 0, 0.97, 0.40);
     add(new THREE.BoxGeometry(0.09, 0.045, 0.018), trimMat, -0.26, 1.09, 0.46);
     add(new THREE.BoxGeometry(0.09, 0.045, 0.018), trimMat, 0.26, 1.09, 0.46);
 
-    // Rider Group (leans into the corner - Hanging Off)
     const riderGroup = new THREE.Group();
     riderGroup.position.set(0, 0.82, -0.20);
     tiltGroup.add(riderGroup);
@@ -226,7 +217,6 @@ window.Kurven3D = (() => {
     add(thighGeo, suitMat, -0.14, 0.02, 0.16, 0.32, 0, 0, riderGroup);
     add(thighGeo, suitMat, 0.14, 0.02, 0.16, 0.32, 0, 0, riderGroup);
 
-    // Knee sliders
     add(new THREE.SphereGeometry(0.048, 10, 10), armorMat, -0.17, -0.05, 0.27, 0, 0, 0, riderGroup);
     add(new THREE.SphereGeometry(0.048, 10, 10), armorMat, 0.17, -0.05, 0.27, 0, 0, 0, riderGroup);
 
@@ -238,7 +228,6 @@ window.Kurven3D = (() => {
     const torso = add(torsoGeo, suitMat, 0, 0.26, 0.08, 0.42, 0, 0, riderGroup);
     torso.scale.set(1.22, 1, 0.85);
 
-    // Shoulder armor pads
     add(new THREE.SphereGeometry(0.068, 12, 12), armorMat, -0.18, 0.39, 0.18, 0, 0, 0, riderGroup);
     add(new THREE.SphereGeometry(0.068, 12, 12), armorMat, 0.18, 0.39, 0.18, 0, 0, 0, riderGroup);
 
@@ -246,7 +235,6 @@ window.Kurven3D = (() => {
     add(armGeo, suitMat, -0.19, 0.26, 0.34, -0.88, -0.14, 0, riderGroup);
     add(armGeo, suitMat, 0.19, 0.26, 0.34, -0.88, 0.14, 0, riderGroup);
 
-    // Helmet + Dark Visor
     add(new THREE.SphereGeometry(0.135, 22, 18), helmetMat, 0, 0.56, 0.25, 0, 0, 0, riderGroup);
     const visorGeo = new THREE.CylinderGeometry(0.138, 0.138, 0.065, 18, 1, true, -0.85, 1.7);
     add(visorGeo, darkMat, 0, 0.56, 0.255, 0.12, 0, 0, riderGroup);
@@ -352,7 +340,6 @@ window.Kurven3D = (() => {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.28;
 
-      // Bright 3-point studio lighting so bike & rider stand out clearly
       scene.add(new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.35));
       const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
       keyLight.position.set(4, 7, 5);
@@ -364,15 +351,14 @@ window.Kurven3D = (() => {
       rimLight.position.set(-5, 5, -5);
       scene.add(rimLight);
 
-      // Floor grid + brighter Asphalt strip
       const grid = new THREE.GridHelper(10, 20, 0x33443e, 0x1d2925);
       scene.add(grid);
 
       const roadGeo = new THREE.PlaneGeometry(1.38, 8.5, 8, 28);
       roadGeo.rotateX(-Math.PI / 2);
-      const roadMat = new THREE.MeshStandardMaterial({ color: 0x2c3640, roughness: 0.82, metalness: 0.08 });
+      const roadMat = new THREE.MeshStandardMaterial({ color: 0x263038, roughness: 0.84, metalness: 0.08 });
       const roadMesh = new THREE.Mesh(roadGeo, roadMat);
-      roadMesh.position.y = 0.003;
+      roadMesh.position.y = 0.002;
       scene.add(roadMesh);
 
       const dashes = [];
@@ -386,20 +372,20 @@ window.Kurven3D = (() => {
         dashes.push(d);
       }
 
-      // Kamm's Circle Rings on ground (Dry 0.95G & Wet 0.55G)
+      // Kamm's Circle Rings elevated cleanly ABOVE the asphalt surface (y = 0.014)
       const kammScale = 1.05;
       const dryRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.93 * kammScale, 0.96 * kammScale, 48).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+        new THREE.RingGeometry(0.925 * kammScale, 0.96 * kammScale, 56).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.82 })
       );
-      dryRing.position.y = 0.008;
+      dryRing.position.y = 0.014;
       scene.add(dryRing);
 
       const wetRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.535 * kammScale, 0.555 * kammScale, 48).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: 0xf5b82e, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+        new THREE.RingGeometry(0.53 * kammScale, 0.555 * kammScale, 56).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0xf5b82e, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
       );
-      wetRing.position.y = 0.008;
+      wetRing.position.y = 0.014;
       scene.add(wetRing);
 
       const arcGeo = new THREE.RingGeometry(1.22, 1.26, 40, 1, Math.PI * 0.22, Math.PI * 0.56);
@@ -417,10 +403,17 @@ window.Kurven3D = (() => {
       const arrowFz = createArrow3D(0xff6b7a);
       const arrowFr = createArrow3D(0xf5b82e);
       const arrowGround = createArrow3D(0x10b981);
-      arrowGround.position.y = 0.015;
+      arrowGround.position.y = 0.022;
       scene.add(arrowFg, arrowFz, arrowFr, arrowGround);
 
-      this.gl = { scene, camera, renderer, roadGeo, dashes, bike, arrowFg, arrowFz, arrowFr, arrowGround, kammScale };
+      // Dashed parallelogram connector lines between F_G, F_Z and F_R
+      const paraGeo = new THREE.BufferGeometry();
+      paraGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
+      const paraMat = new THREE.LineDashedMaterial({ color: 0xf5b82e, dashSize: 0.05, gapSize: 0.04, transparent: true, opacity: 0.65 });
+      const paraLines = new THREE.LineSegments(paraGeo, paraMat);
+      scene.add(paraLines);
+
+      this.gl = { scene, camera, renderer, roadGeo, dashes, bike, arrowFg, arrowFz, arrowFr, arrowGround, paraLines, kammScale };
     }
 
     setState(leanDeg, speedKmh, accX) {
@@ -437,7 +430,7 @@ window.Kurven3D = (() => {
 
     render(dt) {
       if (!this.gl || !this.canvas) return;
-      const { scene, camera, renderer, roadGeo, dashes, bike, arrowFg, arrowFz, arrowFr, arrowGround, kammScale } = this.gl;
+      const { scene, camera, renderer, roadGeo, dashes, bike, arrowFg, arrowFz, arrowFr, arrowGround, paraLines, kammScale } = this.gl;
 
       const rect = this.canvas.getBoundingClientRect();
       const w = Math.max(200, Math.floor(rect.width));
@@ -454,9 +447,12 @@ window.Kurven3D = (() => {
       const wheelDelta = dt * Math.min(28, spdMs * 1.6);
       bike.wheelGroups.forEach((wg) => { wg.rotation.x += wheelDelta; });
 
+      // Lean & Pitch with Tire-Contact Offset so inner tire edge never sinks into asphalt
       const rollRad = this.leanDeg * DEG;
       const pitchRad = Math.max(-0.14, Math.min(0.14, -this.accX * 0.16));
+      const tireCrownR = 0.072;
       bike.tiltGroup.rotation.z = rollRad;
+      bike.tiltGroup.position.y = Math.sin(Math.abs(rollRad)) * tireCrownR;
       bike.pitchGroup.rotation.x = pitchRad;
       bike.riderGroup.rotation.z = rollRad * 0.24;
       bike.riderGroup.position.x = -Math.sin(rollRad) * 0.07;
@@ -485,7 +481,7 @@ window.Kurven3D = (() => {
           nx = Math.cos(ang);
           nz = -dir * Math.sin(ang);
         }
-        posAttr.setXYZ(i, cx + nx * origX, 0.003, cz + nz * origX);
+        posAttr.setXYZ(i, cx + nx * origX, 0.002, cz + nz * origX);
       }
       posAttr.needsUpdate = true;
 
@@ -502,7 +498,7 @@ window.Kurven3D = (() => {
       });
 
       const cogX = -Math.sin(rollRad) * 0.68;
-      const cogY = Math.cos(rollRad) * 0.68;
+      const cogY = Math.cos(rollRad) * 0.68 + bike.tiltGroup.position.y;
       arrowFg.position.set(cogX, cogY, 0);
       arrowFz.position.set(cogX, cogY, 0);
       arrowFr.position.set(cogX, cogY, 0);
@@ -510,6 +506,20 @@ window.Kurven3D = (() => {
       arrowFg.setVector(0, -0.62, 0);
       arrowFz.setVector(latG * 0.62, 0, 0);
       arrowFr.setVector(latG * 0.62, -0.62, 0);
+
+      // Update closed parallelogram dashed lines
+      if (Math.abs(latG) > 0.04) {
+        paraLines.visible = true;
+        const pArr = paraLines.geometry.attributes.position.array;
+        pArr[0] = cogX; pArr[1] = cogY - 0.62; pArr[2] = 0;
+        pArr[3] = cogX + latG * 0.62; pArr[4] = cogY - 0.62; pArr[5] = 0;
+        pArr[6] = cogX + latG * 0.62; pArr[7] = cogY; pArr[8] = 0;
+        pArr[9] = cogX + latG * 0.62; pArr[10] = cogY - 0.62; pArr[11] = 0;
+        paraLines.geometry.attributes.position.needsUpdate = true;
+        paraLines.computeLineDistances();
+      } else {
+        paraLines.visible = false;
+      }
 
       const totalG = Math.hypot(latG, this.accX);
       const gHex = totalG > 0.78 ? 0xfb7185 : totalG > 0.52 ? 0xf5b82e : 0x10b981;
@@ -645,13 +655,13 @@ window.Kurven3D = (() => {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(w, h, false);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.22;
+      renderer.toneMappingExposure = 1.15;
 
-      scene.add(new THREE.HemisphereLight(0xf8fafc, 0x26332f, 1.15));
-      const sun = new THREE.DirectionalLight(0xfffbeb, 1.65);
+      scene.add(new THREE.HemisphereLight(0xf1f5f9, 0x1e2926, 0.95));
+      const sun = new THREE.DirectionalLight(0xfffbeb, 1.55);
       sun.position.set(5, 9, 6);
       scene.add(sun);
-      const rim = new THREE.DirectionalLight(0x7dd3fc, 0.65);
+      const rim = new THREE.DirectionalLight(0x38bdf8, 0.55);
       rim.position.set(-6, 5, -5);
       scene.add(rim);
 
@@ -694,7 +704,7 @@ window.Kurven3D = (() => {
       document.getElementById('m3d-orbit-btn')?.classList.remove('active');
 
       this.goalTarget = { x: pt.x, y: pt.y, z: pt.z };
-      this.goalDist = 2.85;
+      this.goalDist = 3.1;
       this.goalPitch = 0.64;
 
       const prev = this.pts3d[Math.max(0, clamped - 3)];
@@ -702,7 +712,8 @@ window.Kurven3D = (() => {
       const dx = next.x - prev.x;
       const dz = next.z - prev.z;
       if (Math.hypot(dx, dz) > 0.001) {
-        this.goalYaw = Math.atan2(dx, dz) + 0.85;
+        // Angle perpendicular to track tangent in XZ plane
+        this.goalYaw = Math.atan2(dz, dx) + 0.65;
       }
     }
 
@@ -758,11 +769,11 @@ window.Kurven3D = (() => {
       }
       this.gl.builtMode = this.colorMode;
 
-      const nx = 48, nz = 48;
+      const nx = 52, nz = 52;
       const size = 4.9;
       const plinthH = 0.22;
       const heights = new Float32Array(nx * nz);
-      const sampleStep = Math.max(1, Math.floor(this.pts3d.length / 170));
+      const sampleStep = Math.max(1, Math.floor(this.pts3d.length / 180));
       const refs = [];
       for (let i = 0; i < this.pts3d.length; i += sampleStep) refs.push(this.pts3d[i]);
 
@@ -774,7 +785,7 @@ window.Kurven3D = (() => {
           for (let r = 0; r < refs.length; r++) {
             const dx = x - refs[r].x;
             const dz = z - refs[r].z;
-            const d2 = dx * dx + dz * dz + 0.055;
+            const d2 = dx * dx + dz * dz + 0.05;
             const w = 1 / (d2 * d2);
             num += refs[r].rawEleNorm * w;
             den += w;
@@ -807,13 +818,13 @@ window.Kurven3D = (() => {
           pos[k * 3 + 1] = y;
           pos[k * 3 + 2] = z;
 
-          // Brighter mountain relief gradient (emerald-slate valley -> silver-granite ridge) + contour lines
-          let r = 0.14 + hn * 0.24;
-          let g = 0.20 + hn * 0.28;
-          let b = 0.18 + hn * 0.26;
-          const band = (hn * 10) % 1;
-          if (band < 0.08 || band > 0.92) {
-            r += 0.08; g += 0.10; b += 0.09;
+          // Richer Anthracite-Emerald relief shading + crisp topographic contour lines
+          let r = 0.09 + hn * 0.19;
+          let g = 0.14 + hn * 0.24;
+          let b = 0.13 + hn * 0.22;
+          const band = (hn * 12) % 1;
+          if (band < 0.09 || band > 0.91) {
+            r += 0.075; g += 0.10; b += 0.09;
           }
           col[k * 3] = r; col[k * 3 + 1] = g; col[k * 3 + 2] = b;
         }
@@ -829,7 +840,7 @@ window.Kurven3D = (() => {
       topGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       topGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
       topGeo.computeVertexNormals();
-      worldGroup.add(new THREE.Mesh(topGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.15 })));
+      worldGroup.add(new THREE.Mesh(topGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.12 })));
 
       const wallPos = [];
       const xAt = (ix) => (ix / (nx - 1) - 0.5) * size;
@@ -849,11 +860,11 @@ window.Kurven3D = (() => {
       const wallGeo = new THREE.BufferGeometry();
       wallGeo.setAttribute('position', new THREE.Float32BufferAttribute(wallPos, 3));
       wallGeo.computeVertexNormals();
-      worldGroup.add(new THREE.Mesh(wallGeo, new THREE.MeshStandardMaterial({ color: 0x1a2623, roughness: 0.55, metalness: 0.3, side: THREE.DoubleSide })));
+      worldGroup.add(new THREE.Mesh(wallGeo, new THREE.MeshStandardMaterial({ color: 0x15201d, roughness: 0.6, metalness: 0.28, side: THREE.DoubleSide })));
 
       const baseFrame = new THREE.Mesh(
         new THREE.BoxGeometry(size + 0.08, 0.04, size + 0.08),
-        new THREE.MeshStandardMaterial({ color: 0x33443e, roughness: 0.35, metalness: 0.65 })
+        new THREE.MeshStandardMaterial({ color: 0x2c3d37, roughness: 0.35, metalness: 0.65 })
       );
       baseFrame.position.y = -0.02;
       worldGroup.add(baseFrame);
