@@ -791,16 +791,54 @@ ${trkXml}
 </gpx>`;
   }
 
-  function downloadGpxFile(filename, gpxXml) {
-    const safeName = filename.replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 64) || 'kurvenchronik-trainingsroute';
-    const blob = new Blob([gpxXml], { type: 'application/gpx+xml;charset=utf-8' });
+  async function downloadGpxFile(filename, gpxXml, autoGpxParams) {
+    const safeName = (filename.replace(/[^a-zA-Z0-9äöüÄÖÜß_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 64) || 'kurvenchronik-trainingsroute') + '.gpx';
+    const blob = new Blob([gpxXml], { type: 'application/octet-stream' });
+
+    // 1. Native Save File Picker (Chrome / Edge Desktop)
+    if (typeof window.showSaveFilePicker === 'function') {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: safeName,
+          types: [{ description: 'GPX Navi-Route', accept: { 'application/gpx+xml': ['.gpx'] } }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        return { ok: true, method: 'picker', filename: safeName };
+      } catch (e) {
+        if (e && e.name === 'AbortError') return { ok: false, aborted: true };
+      }
+    }
+
+    // 2. Native Web Share API with File (iPhone / iPad / macOS Safari)
+    try {
+      const file = new File([gpxXml], safeName, { type: 'application/gpx+xml' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: safeName, text: 'Kurvenchronik Trainings-Route (GPX)' });
+        return { ok: true, method: 'share', filename: safeName };
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return { ok: false, aborted: true };
+    }
+
+    // 3. Detect macOS WKWebView (Freizeit-Board.app) where blob:/data: links trigger Finder error
+    const ua = navigator.userAgent || '';
+    const isMacWKWebView = /Macintosh/i.test(ua) && /AppleWebKit/i.test(ua) && !/Safari\//i.test(ua) && !/Chrome\//i.test(ua);
+    if (isMacWKWebView) {
+      return { ok: false, needsFallback: true, filename: safeName, gpxXml, autoGpxParams };
+    }
+
+    // 4. Standard Browser Download (Safari, Chrome, Firefox, Edge)
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${safeName}.gpx`;
+    a.download = safeName;
+    a.rel = 'noopener';
     document.body.appendChild(a);
     a.click();
-    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 250);
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
+    return { ok: true, method: 'download', filename: safeName };
   }
 
   return {

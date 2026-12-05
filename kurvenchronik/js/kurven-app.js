@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.2.5';
+  const KC_VERSION = '1.2.6';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -86,6 +86,7 @@
       populateFilterOptions();
       applyFiltersAndRender();
       startAnimationLoop();
+      handleAutoGpxFromUrl();
     } catch (err) {
       console.error('Fehler beim Laden des Kurven-Datensatzes:', err);
       document.getElementById('kc-filter-summary').textContent = 'Fehler beim Laden';
@@ -940,7 +941,30 @@
     document.getElementById('mission-count-hint').textContent = `${missions.length} gespeicherte Mission${missions.length === 1 ? '' : 'en'}`;
   }
 
-  function exportDesignedMissionGpx() {
+  async function handleAutoGpxFromUrl() {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('auto_gpx') !== '1') return;
+    switchTab('coach');
+    const hub = p.get('hub') || 'home';
+    const km = Number(p.get('km')) || 120;
+    const scenario = p.get('sc') || 'hausrunde';
+    const focus = p.get('fc') || 'auto';
+    const variantIdx = Number(p.get('v')) || 0;
+
+    if (document.getElementById('mission-start-hub')) document.getElementById('mission-start-hub').value = hub;
+    if (document.getElementById('mission-target-km')) document.getElementById('mission-target-km').value = String(km);
+    if (document.getElementById('mission-target-km-slider')) document.getElementById('mission-target-km-slider').value = String(km);
+    if (document.getElementById('briefing-scenario')) document.getElementById('briefing-scenario').value = scenario;
+    if (document.getElementById('briefing-focus')) document.getElementById('briefing-focus').value = focus;
+    state.routeVariantIdx = variantIdx;
+
+    await refreshDesignedMissionRoute(true);
+    await exportDesignedMissionGpx();
+    window.history.replaceState(null, '', window.location.pathname + '?tab=coach');
+  }
+
+  let pendingGpxXml = '';
+  async function exportDesignedMissionGpx() {
     if (!state.designedRoute) {
       showToast('Route wird noch entworfen – bitte kurz warten.');
       return;
@@ -958,9 +982,42 @@
     const title = `Kurvenchronik - ${route.name}`;
     const gpxXml = window.KurvenCoach.buildDesignedRouteGpx(route, title, targets, focusText);
     if (!gpxXml) { showToast('GPX konnte nicht erzeugt werden.'); return; }
-    window.KurvenCoach.downloadGpxFile(title, gpxXml);
-    showToast(`GPX fürs Navi exportiert: ${route.name} (${route.distanceKm} km)`);
+
+    const autoParams = new URLSearchParams({
+      auto_gpx: '1',
+      hub: document.getElementById('mission-start-hub')?.value || 'home',
+      km: String(route.targetKm || 120),
+      sc: document.getElementById('briefing-scenario')?.value || 'hausrunde',
+      fc: document.getElementById('briefing-focus')?.value || 'auto',
+      v: String(state.routeVariantIdx || 0)
+    });
+
+    const res = await window.KurvenCoach.downloadGpxFile(title, gpxXml, autoParams.toString());
+    if (res && res.ok) {
+      showToast(`GPX fürs Navi gespeichert: ${res.filename}`);
+    } else if (res && res.needsFallback) {
+      pendingGpxXml = gpxXml;
+      const modal = document.getElementById('kc-gpx-modal');
+      const link = document.getElementById('kc-gpx-safari-link');
+      const sub = document.getElementById('kc-gpx-modal-sub');
+      if (sub) sub.textContent = `${res.filename} (${route.distanceKm} km) · Direkt über Safari in Downloads sichern oder kopieren`;
+      if (link) link.href = `${window.location.origin}${window.location.pathname}?${autoParams.toString()}`;
+      if (modal) modal.hidden = false;
+    }
   }
+
+  document.addEventListener('click', (e) => {
+    if (e.target?.id === 'kc-gpx-close' || e.target?.id === 'kc-gpx-modal') {
+      const m = document.getElementById('kc-gpx-modal');
+      if (m) m.hidden = true;
+    } else if (e.target?.id === 'kc-gpx-copy-btn' && pendingGpxXml) {
+      navigator.clipboard?.writeText(pendingGpxXml).then(() => {
+        showToast('GPX-Inhalt in die Zwischenablage kopiert!');
+        const m = document.getElementById('kc-gpx-modal');
+        if (m) m.hidden = true;
+      }).catch(() => showToast('Kopieren fehlgeschlagen.'));
+    }
+  });
 
   function saveNewMission() {
     const route = state.designedRoute;

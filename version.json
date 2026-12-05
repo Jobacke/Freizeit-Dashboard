@@ -1,5 +1,5 @@
 {
-  "version": "1.2.5",
+  "version": "1.2.6",
   "date": "2026-12-05",
-  "notes": "Kurvenchronik v1.2.5: Feingranulare km-Vorgabe (40–350 km) mit iterativer OSRM-Kalibrierung (±10 km) – auch für alle Alternativ-Routen"
+  "notes": "Kurvenchronik v1.2.6: GPX-Download für macOS-App (WKWebView), Safari & iPhone ohne blob:-URL-Fehler repariert"
 }
