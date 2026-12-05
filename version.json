@@ -1,5 +1,5 @@
 {
-  "version": "1.3.8",
+  "version": "1.3.9",
   "date": "2026-12-05",
-  "notes": "Kurvenchronik v1.3.8: Reine ASCII-GPX-Dateinamen (ä/ö/ü/ß -> ae/oe/ue/ss) für maximale TomTom- & iOS-Kompatibilität"
+  "notes": "Kurvenchronik v1.3.9: Reine ASCII-GPX-Dateinamen (ä/ö/ü/ß -> ae/oe/ue/ss) für maximale TomTom- & iOS-Kompatibilität"
 }
