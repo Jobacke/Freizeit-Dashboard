@@ -557,9 +557,6 @@ if (window.THREE && window.THREE.GLTFLoader) {
     }, undefined, () => { /* Keep built-in 1:1 Versys mesh if .glb not present yet */ });
   }
 
-}
-
-
       const arrowFg = createArrow3D(0x10b981);
       const arrowFz = createArrow3D(0xff6b7a);
       const arrowFr = createArrow3D(0xf5b82e);
