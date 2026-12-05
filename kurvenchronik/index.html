@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/kurven.css?v=3" />
+  <link rel="stylesheet" href="css/kurven.css?v=4" />
   <script>
     try {
       const savedTheme = localStorage.getItem('freizeit_board_theme') || 'dark';
@@ -46,7 +46,7 @@
         <div class="kc-brand-text">
           <div class="kc-title-row">
             <h1 class="kc-title">Kurvenchronik</h1>
-            <span class="kc-version-badge" id="kc-version-badge">v1.2.3</span>
+            <span class="kc-version-badge" id="kc-version-badge">v1.2.4</span>
           </div>
           <span class="kc-subtitle">RideLink Telemetrie · 3D-Modell · Trainingscoach</span>
         </div>
@@ -56,9 +56,6 @@
         <button type="button" class="kc-pill-btn active" id="kc-cal-toggle" aria-pressed="true" title="Kompensiert den konstanten RideLink-Adapter-Montagewinkel auf Geraden">
           <span class="cal-dot"></span>
           <span id="kc-cal-label">Kalibriert (−3,1°)</span>
-        </button>
-        <button type="button" class="kc-pill-btn kc-install-btn" id="kc-install-app-btn" title="Kurvenchronik als eigenständige App auf iPhone oder Mac/Desktop installieren">
-          <span>📲 Als App</span>
         </button>
         <button type="button" class="kc-pill-btn kc-import-quick" id="kc-quick-import-btn" title="Neue RideLink JSON oder GPX-Tour importieren">
           <span>＋ Import</span>
@@ -445,34 +442,45 @@
         <article class="kc-card glass-panel">
           <div class="kc-card-head">
             <div>
-              <h2>🎯 Trainings-Mission: Planen &amp; Auswerten</h2>
-              <p class="kc-card-sub">Referenz-Tour wählen, Soll-Ziele definieren &amp; nach der Fahrt im Soll/Ist abgleichen</p>
+              <h2>🎯 Trainings-Mission: Route entwerfen &amp; Auswerten</h2>
+              <p class="kc-card-sub">Neue Trainings-Route nach Wunsch-Parametern generieren, als GPX fürs Navi exportieren &amp; nach der Fahrt im Soll/Ist auswerten</p>
             </div>
             <div class="kc-mini-seg" id="mission-mode-seg">
               <button type="button" class="active" data-view="plan">1. Pre-Ride</button>
-              <button type="button" data-view="eval">2. Post-Ride</button>
+              <button type="button" class="active-off" data-view="eval">2. Post-Ride</button>
             </div>
           </div>
 
-          <!-- View 1: Pre-Ride Mission Planner -->
+          <!-- View 1: Pre-Ride Dynamic Route Designer & Target Planner -->
           <div id="mission-plan-view" class="mission-view">
             <div class="briefing-form">
               <div class="kc-filter-group">
-                <label for="mission-ref-ride">Referenz-Tour / geplante Strecke</label>
-                <select id="mission-ref-ride"></select>
+                <label for="mission-start-hub">Start- &amp; Zielort (Rundtour)</label>
+                <select id="mission-start-hub">
+                  <option value="home">Heimatort (85579 Neubiberg)</option>
+                  <option value="badtoelz">Bad Tölz</option>
+                  <option value="tegernsee">Tegernsee</option>
+                  <option value="rosenheim">Rosenheim</option>
+                  <option value="garmisch">Garmisch-Partenkirchen</option>
+                  <option value="innsbruck">Innsbruck</option>
+                </select>
               </div>
               <div class="kc-filter-group">
-                <label for="mission-name-input">Missions-Titel (optional anpassen)</label>
-                <input type="text" id="mission-name-input" class="kc-search-input" placeholder="z. B. Hausrunde Tegernsee – Symmetrie" />
+                <label for="mission-dist-class">Wunsch-Distanz</label>
+                <select id="mission-dist-class">
+                  <option value="short">Feierabendrunde (~90 km)</option>
+                  <option value="medium" selected>Halbtagestour (~165 km)</option>
+                  <option value="long">Tagestour / Alpen (~250 km)</option>
+                </select>
               </div>
             </div>
 
             <div class="briefing-form">
               <div class="kc-filter-group">
-                <label for="briefing-scenario">Bedingungen / Streckentyp</label>
+                <label for="briefing-scenario">Streckentyp / Charakter</label>
                 <select id="briefing-scenario">
                   <option value="hausrunde">Bayerische Hausrunde (flott &amp; wechselhaft)</option>
-                  <option value="alpenpass">Alpenpass &amp; Spitzkehren (Tirol / Südtirol)</option>
+                  <option value="alpenpass">Alpenpass &amp; Spitzkehren (Tirol / Alpen)</option>
                   <option value="landstrasse">Schnelle Landstraßen-Schwünge</option>
                   <option value="nass">Kühle / feuchte Bedingungen (Grip-Fokus)</option>
                 </select>
@@ -489,8 +497,21 @@
               </div>
             </div>
 
-            <div class="mission-rec-box" id="mission-rec-box"></div>
-            <div class="mission-baseline-box" id="mission-baseline-box"></div>
+            <!-- Designed Route Preview Card -->
+            <div class="designed-route-card" id="designed-route-card">
+              <div class="designed-route-head">
+                <div>
+                  <strong id="designed-route-title">Entwerfe Trainings-Route…</strong>
+                  <div class="designed-route-meta" id="designed-route-meta">OSRM Straßen-Routing wird berechnet…</div>
+                </div>
+                <button type="button" class="tbl-action-btn" id="mission-alt-route-btn" title="Alternative passende Trainings-Route entwerfen">↻ Alternative</button>
+              </div>
+              <div class="canvas-wrap h-135">
+                <canvas id="canvas-mission-route"></canvas>
+              </div>
+              <div class="designed-route-why" id="designed-route-why"></div>
+              <div class="designed-route-wps" id="designed-route-wps"></div>
+            </div>
 
             <div class="mission-targets-grid">
               <div class="target-input-box">
@@ -517,7 +538,7 @@
 
             <div class="mission-actions-row">
               <button type="button" class="kc-btn-primary" id="mission-save-btn">🎯 Mission speichern</button>
-              <button type="button" class="kc-btn-gpx" id="mission-gpx-btn" title="Gewählte Trainings-Route inkl. Soll-Vorgaben & Top-Kurven als GPX-Datei fürs Navi herunterladen">📥 GPX fürs Navi</button>
+              <button type="button" class="kc-btn-gpx" id="mission-gpx-btn" title="Entworfene Trainings-Route inkl. Wegpunkten & Soll-Vorgaben als GPX 1.1 fürs Navi herunterladen">📥 GPX fürs Navi</button>
               <span class="mission-saved-hint" id="mission-count-hint">0 gespeicherte Missionen</span>
             </div>
           </div>
@@ -636,7 +657,7 @@
     </section>
 
     <footer class="kc-footer">
-      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.2.3</strong></span>
+      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.2.4</strong></span>
       <span>·</span>
       <span>RideLink Telemetrie-Engine</span>
       <span>·</span>
@@ -644,39 +665,12 @@
     </footer>
   </main>
 
-  <!-- Modal: Standalone App Installation Guide (iPhone / Mac / Desktop) -->
-  <div class="kc-modal-backdrop" id="kc-install-modal" hidden>
-    <div class="kc-modal-box glass-panel" role="dialog" aria-modal="true" aria-labelledby="kc-install-title">
-      <div class="kc-card-head">
-        <div>
-          <h2 id="kc-install-title">📲 Kurvenchronik als eigenständige App</h2>
-          <p class="kc-card-sub">Läuft im Vollbild ohne Browser-Leiste &amp; komplett offline (PWA)</p>
-        </div>
-        <button type="button" class="kc-reset-btn" id="kc-install-close">✕</button>
-      </div>
-      <div class="kc-install-steps">
-        <div class="kc-install-step">
-          <strong>📱 iPhone / iPad (Safari):</strong>
-          <span>Unten auf <em>Teilen</em> (Quadrat mit Pfeil nach oben) tippen → <em>„Zum Home-Bildschirm“</em> wählen → <em>Hinzufügen</em>. Danach startet die Kurvenchronik als eigene App mit eigenem Icon.</span>
-        </div>
-        <div class="kc-install-step">
-          <strong>💻 Mac (Safari / Chrome / Edge):</strong>
-          <span>In Safari: <em>Ablage → Zum Dock hinzufügen…</em> · In Chrome/Edge: rechts in der Adressleiste auf das <em>Installieren</em>-Symbol klicken (oder den Button unten nutzen).</span>
-        </div>
-      </div>
-      <div class="mission-actions-row">
-        <button type="button" class="kc-btn-primary" id="kc-native-install-trigger" hidden>⚡ Jetzt direkt installieren</button>
-        <button type="button" class="kc-reset-btn" id="kc-install-done">Verstanden</button>
-      </div>
-    </div>
-  </div>
-
   <div class="kc-toast-container" id="kc-toast-container" aria-live="polite"></div>
 
   <script src="js/kurven-charts.js?v=1"></script>
   <script src="js/kurven-3d.js?v=1"></script>
-  <script src="js/kurven-coach.js?v=3"></script>
+  <script src="js/kurven-coach.js?v=4"></script>
   <script src="js/kurven-import.js?v=1"></script>
-  <script src="js/kurven-app.js?v=4"></script>
+  <script src="js/kurven-app.js?v=5"></script>
 </body>
 </html>

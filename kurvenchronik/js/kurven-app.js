@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.2.3';
+  const KC_VERSION = '1.2.4';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -31,7 +31,9 @@
       trackView: null
     },
     cmpMode: 'lean',
-    missionView: 'plan'
+    missionView: 'plan',
+    routeVariantIdx: 0,
+    designedRoute: null
   };
 
   function escapeHtml(s) {
@@ -142,51 +144,10 @@
     }
   }
 
-  let deferredInstallPrompt = null;
   function initPwaInstall() {
-    // Register dedicated Kurvenchronik Service Worker for standalone offline App support
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=1').catch(() => {});
+      navigator.serviceWorker.register('./sw.js?v=2').catch(() => {});
     }
-
-    const btn = document.getElementById('kc-install-app-btn');
-    const modal = document.getElementById('kc-install-modal');
-    const nativeTrigger = document.getElementById('kc-native-install-trigger');
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    if (isStandalone && btn) btn.hidden = true;
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      if (nativeTrigger) nativeTrigger.hidden = false;
-    });
-
-    btn?.addEventListener('click', async () => {
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice;
-        if (choice.outcome === 'accepted') {
-          showToast('Kurvenchronik wird als App installiert!');
-          btn.hidden = true;
-        }
-        deferredInstallPrompt = null;
-      } else if (modal) {
-        modal.hidden = false;
-      }
-    });
-
-    nativeTrigger?.addEventListener('click', async () => {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      if (modal) modal.hidden = true;
-    });
-
-    const closeModal = () => { if (modal) modal.hidden = true; };
-    document.getElementById('kc-install-close')?.addEventListener('click', closeModal);
-    document.getElementById('kc-install-done')?.addEventListener('click', closeModal);
-    modal?.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
   }
 
   function initTabs() {
@@ -784,13 +745,21 @@
       b.addEventListener('click', () => switchMissionView(b.dataset.view));
     });
 
-    // Pre-Ride reference tour / scenario / focus changes -> auto-suggest targets
-    ['mission-ref-ride', 'briefing-scenario', 'briefing-focus'].forEach((id) => {
-      document.getElementById(id)?.addEventListener('change', () => updateMissionSuggestion(true));
+    // Pre-Ride route designer parameters -> auto-design new route & update targets
+    ['mission-start-hub', 'mission-dist-class', 'briefing-scenario', 'briefing-focus'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('change', () => {
+        state.routeVariantIdx = 0;
+        refreshDesignedMissionRoute(true);
+      });
+    });
+
+    document.getElementById('mission-alt-route-btn')?.addEventListener('click', () => {
+      state.routeVariantIdx++;
+      refreshDesignedMissionRoute(false);
     });
 
     document.getElementById('mission-save-btn')?.addEventListener('click', saveNewMission);
-    document.getElementById('mission-gpx-btn')?.addEventListener('click', exportCurrentMissionGpx);
+    document.getElementById('mission-gpx-btn')?.addEventListener('click', exportDesignedMissionGpx);
     document.getElementById('eval-mission-select')?.addEventListener('change', renderPostRideResult);
     document.getElementById('eval-run-btn')?.addEventListener('click', runMissionEvaluation);
     document.getElementById('eval-goto-import-btn')?.addEventListener('click', () => switchTab('import'));
@@ -829,7 +798,7 @@
 
     populateCoachTourSelectors();
     renderComparator();
-    updateMissionSuggestion(false);
+    refreshDesignedMissionRoute(false);
     populateMissionEvalSelectors();
     renderDrills();
   }
@@ -849,12 +818,6 @@
     else if (sorted.length > 1) selA.value = String(sorted[Math.min(4, sorted.length - 1)].id);
     if (prevB && [...selB.options].some((o) => o.value === prevB)) selB.value = prevB;
     else if (sorted.length > 0) selB.value = String(sorted[0].id);
-
-    const refSel = document.getElementById('mission-ref-ride');
-    const prevRef = refSel.value;
-    refSel.innerHTML = '<option value="custom">Freie neue Strecke (Saison-Ø als Basis)</option>' + opts;
-    if (prevRef && [...refSel.options].some((o) => o.value === prevRef)) refSel.value = prevRef;
-    else if (sorted.length > 0) refSel.value = String(sorted[0].id);
 
     const actSel = document.getElementById('eval-actual-ride');
     const prevAct = actSel.value;
@@ -904,51 +867,18 @@
     });
   }
 
-  function updateMissionSuggestion(forceOverwrite) {
+  let routeReqSeq = 0;
+  async function refreshDesignedMissionRoute(forceTargets) {
     if (!latestCoachEval) return;
-    const refId = document.getElementById('mission-ref-ride')?.value || 'custom';
-    const refRide = refId !== 'custom' ? state.allRides.find((r) => String(r.id) === refId) : null;
+    const seq = ++routeReqSeq;
+    const startHubId = document.getElementById('mission-start-hub')?.value || 'home';
+    const distanceClass = document.getElementById('mission-dist-class')?.value || 'medium';
     const scenario = document.getElementById('briefing-scenario')?.value || 'hausrunde';
     const focus = document.getElementById('briefing-focus')?.value || 'auto';
 
-    const rec = window.KurvenCoach.recommendTrainingRoute(state.allRides, scenario, focus);
-    const recBox = document.getElementById('mission-rec-box');
-    if (rec && rec.ride && recBox) {
-      const r = rec.ride;
-      const isSelected = refRide && String(refRide.id) === String(r.id);
-      recBox.innerHTML = `
-        <div>
-          <strong>✨ Coach-Routenvorschlag:</strong> ${escapeHtml(r.title)} (${r.distanceKm} km · ${r.curveCount} Kurven · ${r.elevGainM} hm)<br/>
-          <span>${escapeHtml(rec.reason)}</span>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          ${isSelected ? '<span class="kc-chip good">✓ Aktiv</span>' : `<button type="button" class="tbl-action-btn" id="apply-rec-route-btn">Route wählen</button>`}
-          <button type="button" class="tbl-action-btn" id="gpx-rec-route-btn">📥 GPX</button>
-        </div>
-      `;
-      document.getElementById('apply-rec-route-btn')?.addEventListener('click', () => {
-        document.getElementById('mission-ref-ride').value = String(r.id);
-        updateMissionSuggestion(true);
-        showToast(`Trainings-Route übernommen: ${r.title}`);
-      });
-      document.getElementById('gpx-rec-route-btn')?.addEventListener('click', () => {
-        exportRideAsMissionGpx(r);
-      });
-    }
-
-    const baseBox = document.getElementById('mission-baseline-box');
-    if (refRide) {
-      baseBox.innerHTML = `
-        <span><strong>Referenz-Ist (${refRide.date}):</strong> Flow <strong>${refRide.flowScore}</strong> · Smooth <strong>${refRide.smoothnessScore}</strong> · L/R Δ <strong>${Math.abs(refRide.asymP95).toFixed(1)}°</strong> · Trail <strong>${window.KurvenCoach.rideTrailPct(refRide)}%</strong> · Max L/R <strong>${getRideMaxLeft(refRide)}°/${getRideMaxRight(refRide)}°</strong></span>
-      `;
-    } else {
-      baseBox.innerHTML = `
-        <span><strong>Saison-Ø Basis:</strong> Flow <strong>${Math.round(latestCoachEval.avgFlow)}</strong> · Smooth <strong>${Math.round(latestCoachEval.avgSmooth)}</strong> · L/R Δ <strong>${Math.abs(latestCoachEval.asym).toFixed(1)}°</strong> · Trail <strong>${latestCoachEval.trailPct}%</strong></span>
-      `;
-    }
-
-    const tgt = window.KurvenCoach.suggestTargets(refRide, latestCoachEval, focus, scenario);
-    if (forceOverwrite || !document.getElementById('tgt-flow').dataset.touched) {
+    // Update target inputs based on personal season baseline + chosen focus/scenario
+    const tgt = window.KurvenCoach.suggestTargets(null, latestCoachEval, focus, scenario);
+    if (forceTargets || !document.getElementById('tgt-flow').dataset.touched) {
       document.getElementById('tgt-flow').value = tgt.flow;
       document.getElementById('tgt-smooth').value = tgt.smooth;
       document.getElementById('tgt-asym').value = tgt.asymMax;
@@ -956,31 +886,44 @@
       document.getElementById('tgt-kamm').value = tgt.kammMax;
     }
 
-    const nameInput = document.getElementById('mission-name-input');
-    if (forceOverwrite && refRide) {
-      nameInput.placeholder = `${refRide.title} – Trainingslauf`;
-    }
+    const titleEl = document.getElementById('designed-route-title');
+    const metaEl = document.getElementById('designed-route-meta');
+    if (titleEl) titleEl.textContent = 'Entwerfe neue Trainings-Route…';
+    if (metaEl) metaEl.textContent = 'Berechne Straßen-Routing (OSRM)…';
+
+    const route = await window.KurvenCoach.designTrainingRoute({
+      startHubId,
+      distanceClass,
+      scenario,
+      focus,
+      variantIdx: state.routeVariantIdx
+    });
+    if (seq !== routeReqSeq) return; // superseded by newer request
+    state.designedRoute = route;
+
+    const hrs = Math.floor(route.durationMin / 60);
+    const mins = route.durationMin % 60;
+    if (titleEl) titleEl.textContent = `🗺️ ${route.name}`;
+    if (metaEl) metaEl.textContent = `Ab ${route.startName} · ${route.distanceKm} km · ca. ${hrs}h ${String(mins).padStart(2, '0')}m · ~${route.elevEst} hm · ~${route.hairpinEst} Kehren`;
+    document.getElementById('designed-route-why').textContent = route.why;
+
+    const wpsWrap = document.getElementById('designed-route-wps');
+    wpsWrap.innerHTML = route.waypoints.slice(1, -1).map((wp, i) =>
+      `<span class="designed-wp-pill"><strong>${i + 1}</strong>${escapeHtml(wp.name)}</span>`
+    ).join('');
+
+    window.KurvenCoach.drawRoutePreview(document.getElementById('canvas-mission-route'), route);
 
     const missions = window.KurvenCoach.loadMissions();
     document.getElementById('mission-count-hint').textContent = `${missions.length} gespeicherte Mission${missions.length === 1 ? '' : 'en'}`;
   }
 
-  function exportCurrentMissionGpx() {
-    const refId = document.getElementById('mission-ref-ride')?.value || 'custom';
-    let ride = refId !== 'custom' ? state.allRides.find((r) => String(r.id) === refId) : null;
-    if (!ride) {
-      const scenario = document.getElementById('briefing-scenario')?.value || 'hausrunde';
-      const focus = document.getElementById('briefing-focus')?.value || 'auto';
-      const rec = window.KurvenCoach.recommendTrainingRoute(state.allRides, scenario, focus);
-      ride = rec && rec.ride;
+  function exportDesignedMissionGpx() {
+    if (!state.designedRoute) {
+      showToast('Route wird noch entworfen – bitte kurz warten.');
+      return;
     }
-    if (!ride) { showToast('Keine Route mit GPS-Track für GPX-Export verfügbar.'); return; }
-    exportRideAsMissionGpx(ride);
-  }
-
-  function exportRideAsMissionGpx(ride) {
-    const customName = (document.getElementById('mission-name-input')?.value || '').trim();
-    const title = customName || `Kurvenchronik Mission - ${ride.title}`;
+    const route = state.designedRoute;
     const focusSel = document.getElementById('briefing-focus');
     const focusText = focusSel ? focusSel.options[focusSel.selectedIndex].text : 'Kurventraining';
     const targets = {
@@ -990,24 +933,22 @@
       trailMin: Number(document.getElementById('tgt-trail').value) || 15,
       kammMax: Number(document.getElementById('tgt-kamm').value) || 70
     };
-    const gpxXml = window.KurvenCoach.buildMissionGpx(ride, title, targets, focusText);
-    if (!gpxXml) { showToast('Kein GPS-Track für diese Route vorhanden.'); return; }
+    const title = `Kurvenchronik - ${route.name}`;
+    const gpxXml = window.KurvenCoach.buildDesignedRouteGpx(route, title, targets, focusText);
+    if (!gpxXml) { showToast('GPX konnte nicht erzeugt werden.'); return; }
     window.KurvenCoach.downloadGpxFile(title, gpxXml);
-    showToast(`GPX fürs Navi exportiert: ${ride.title}`);
+    showToast(`GPX fürs Navi exportiert: ${route.name} (${route.distanceKm} km)`);
   }
 
   function saveNewMission() {
-    const refId = document.getElementById('mission-ref-ride')?.value || 'custom';
-    const refRide = refId !== 'custom' ? state.allRides.find((r) => String(r.id) === refId) : null;
-    const customName = (document.getElementById('mission-name-input')?.value || '').trim();
-    const title = customName || (refRide ? `${refRide.title} (Ziel-Lauf)` : 'Freie Trainingsfahrt');
+    const route = state.designedRoute;
+    const title = route ? `${route.name} (${route.distanceKm} km)` : 'Geplante Trainingsfahrt';
 
     const mission = {
       id: 'm-' + Date.now(),
       createdAt: new Date().toISOString().slice(0, 10),
       title,
-      refRideId: refRide ? String(refRide.id) : null,
-      refTitle: refRide ? refRide.title : 'Saison-Ø',
+      routeName: route ? route.name : title,
       scenario: document.getElementById('briefing-scenario')?.value || 'hausrunde',
       focus: document.getElementById('briefing-focus')?.value || 'auto',
       targets: {
@@ -1023,7 +964,6 @@
     const list = window.KurvenCoach.loadMissions();
     list.unshift(mission);
     window.KurvenCoach.saveMissions(list);
-    document.getElementById('mission-name-input').value = '';
     document.getElementById('mission-count-hint').textContent = `${list.length} gespeicherte Mission${list.length === 1 ? '' : 'en'}`;
     showToast(`Mission gespeichert: ${title}`);
     switchMissionView('eval');

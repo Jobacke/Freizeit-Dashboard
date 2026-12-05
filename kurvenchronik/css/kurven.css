@@ -269,6 +269,7 @@ html[data-theme="light"] .kc-icon-btn .icon-sun { display: none; }
 /* Canvas Containers */
 .canvas-wrap { position: relative; width: 100%; }
 .canvas-wrap canvas { width: 100%; height: 100%; display: block; border-radius: var(--radius-md); }
+.h-135 { height: 135px; }
 .h-200 { height: 200px; }
 .h-230 { height: 230px; }
 .h-260 { height: 260px; }
@@ -621,6 +622,21 @@ html[data-theme="light"] .kc-3d-canvas-wrap {
   font-size: 0.8rem; color: var(--text-secondary);
 }
 .kc-install-step strong { color: var(--text-primary); }
+
+.designed-route-card {
+  padding: 12px; border-radius: var(--radius-md); background: var(--bg-input);
+  border: 1px solid rgba(16, 185, 129, 0.34); display: flex; flex-direction: column; gap: 8px;
+}
+.designed-route-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.designed-route-head strong { font-size: 0.9rem; color: var(--text-primary); }
+.designed-route-meta { font-family: var(--font-mono); font-size: 0.74rem; color: var(--accent-gold); margin-top: 2px; }
+.designed-route-why { font-size: 0.77rem; color: var(--text-secondary); line-height: 1.45; }
+.designed-route-wps { display: flex; flex-wrap: wrap; gap: 6px; }
+.designed-wp-pill {
+  font-size: 0.7rem; padding: 3px 8px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+}
+.designed-wp-pill strong { color: var(--accent-cyan); font-family: var(--font-mono); margin-right: 4px; }
 
 .kc-footer {
   margin-top: 12px; padding: 14px 0; text-align: center;

@@ -1,5 +1,5 @@
 {
-  "version": "1.2.3",
+  "version": "1.2.4",
   "date": "2026-12-05",
-  "notes": "Kurvenchronik startet direkt im Freizeit-Board App-Fenster (ohne Browser-Umweg auf Mac & iPhone) inkl. sauberem Cockpit-Zurück"
+  "notes": "Kurvenchronik v1.2.4: Dynamischer Trainingsrouten-Entwerfer (Startort, Distanz, Streckentyp & Fokus mit OSRM-Routing & GPX-Export) + Als-App-Button entfernt"
 }
