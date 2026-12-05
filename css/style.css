@@ -2130,7 +2130,6 @@ html[data-theme="light"] .aufgaben-switch-pill {
   z-index: 99999;
   display: flex;
   flex-direction: column;
-  padding-top: env(safe-area-inset-top, 0px);
   background: #080a0f;
   opacity: 0;
   transition: opacity 0.16s ease;
