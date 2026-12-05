@@ -487,6 +487,24 @@ window.Kurven3D = (() => {
 
       const bike = createVersys1000SEMesh();
       scene.add(bike.root);
+      
+// Optional Blender .glb override (place file at kurvenchronik/models/versys-1000-se.glb)
+if (window.THREE && window.THREE.GLTFLoader) {
+  new window.THREE.GLTFLoader().load('./models/versys-1000-se.glb', (gltf) => {
+    const glbModel = gltf.scene;
+    const box = new window.THREE.Box3().setFromObject(glbModel);
+    const size = box.getSize(new window.THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    const scale = 2.27 / maxDim; // Exact 2270 mm Versys 1000 SE length
+    glbModel.scale.setScalar(scale);
+    box.setFromObject(glbModel);
+    const center = box.getCenter(new window.THREE.Vector3());
+    glbModel.position.set(-center.x, -box.min.y, -center.z);
+    while (bike.tiltGroup.children.length) bike.tiltGroup.remove(bike.tiltGroup.children[0]);
+    bike.tiltGroup.add(glbModel);
+  }, undefined, () => { /* Keep built-in 1:1 Versys mesh if .glb not present yet */ });
+}
+
 
       const arrowFg = createArrow3D(0x10b981);
       const arrowFz = createArrow3D(0xff6b7a);
