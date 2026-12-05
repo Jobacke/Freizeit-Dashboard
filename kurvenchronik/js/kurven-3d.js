@@ -1,6 +1,6 @@
 /* ==========================================================================
    Kurvenchronik · Interactive 3D Engine (Zero-Dependency Perspective 3D)
-   1) 3D Motorcycle Lean, Pitch, Kamm Circle & Curvature Road Model
+   1) Depth-Sorted Solid 3D Motorcycle, Rider, Kamm Circle & Curvature Road
    2) 3D Terrain Ribbon, De-Overlapped Badges & Smooth Curve Camera Focus
    ========================================================================== */
 
@@ -84,15 +84,15 @@ window.Kurven3D = (() => {
   }
 
   /* ========================================================================
-     1. 3D MOTORCYCLE LEAN, KAMM CIRCLE & CURVED ROAD MODEL
+     1. SOLID DEPTH-SORTED 3D MOTORCYCLE, RIDER & KAMM CIRCLE MODEL
      Coordinate system: X = right, Y = up, Z = forward (bike faces +Z)
      ======================================================================== */
   class Bike3DView {
     constructor(canvas) {
       this.canvas = canvas;
-      this.camYaw = 0.36;
-      this.camPitch = 0.28;
-      this.camDist = 4.35;
+      this.camYaw = 0.44;
+      this.camPitch = 0.25;
+      this.camDist = 4.15;
       this.leanDeg = 0;
       this.speedKmh = 75;
       this.accX = 0;
@@ -145,10 +145,10 @@ window.Kurven3D = (() => {
     }
 
     _toScreen(pt, w, h) {
-      let q = [pt[0], pt[1] - 0.55, pt[2]];
+      let q = [pt[0], pt[1] - 0.60, pt[2]];
       q = rotY(q, this.camYaw);
       q = rotX(q, this.camPitch);
-      return project(q, w, h, Math.min(w, h) * 0.94, this.camDist, 0.50);
+      return project(q, w, h, Math.min(w, h) * 0.98, this.camDist, 0.51);
     }
 
     _bikePoint(p, rollRad, pitchRad) {
@@ -168,11 +168,12 @@ window.Kurven3D = (() => {
       ctx.lineTo(pb[0], pb[1]);
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
+      ctx.lineCap = 'round';
       ctx.stroke();
       ctx.restore();
     }
 
-    drawPoly(ctx, pts3d, w, h, fill, stroke, lineWidth = 1.4) {
+    drawPoly(ctx, pts3d, w, h, fill, stroke, lineWidth = 1.2) {
       const spts = pts3d.map((p) => this._toScreen(p, w, h));
       if (spts.some((p) => !p)) return;
       ctx.beginPath();
@@ -182,23 +183,111 @@ window.Kurven3D = (() => {
       if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
     }
 
-    drawWheel(ctx, zCenter, radius, halfW, rollRad, pitchRad, w, h) {
-      const segs = 20;
-      for (const side of [-halfW, halfW]) {
-        const ring = [];
-        for (let i = 0; i < segs; i++) {
-          const a = (i / segs) * Math.PI * 2 + this.wheelPhase;
-          const p = [side, radius + Math.sin(a) * radius, zCenter + Math.cos(a) * radius];
-          ring.push(this._bikePoint(p, rollRad, pitchRad));
-        }
-        this.drawPoly(ctx, ring, w, h, 'rgba(15, 23, 42, 0.65)', '#94a3b8', 1.6);
+    // Queue a 3D polygon or line into a depth-sorted render list (Painter's Algorithm)
+    _pushPoly(list, pts3d, w, h, fill, stroke, lineWidth = 1.1, biasZ = 0) {
+      const spts = pts3d.map((p) => this._toScreen(p, w, h));
+      if (spts.some((p) => !p)) return;
+      const avgZ = spts.reduce((s, p) => s + p[3], 0) / spts.length + biasZ;
+      list.push({ type: 'poly', spts, fill, stroke, lineWidth, depth: avgZ });
+    }
+
+    _pushTube(list, a, b, radius, segs, w, h, fill, stroke, biasZ = 0) {
+      const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+      const len = Math.hypot(dx, dy, dz) || 1;
+      const ux = dx / len, uy = dy / len, uz = dz / len;
+      // Orthogonal basis
+      let rx = -uz, ry = 0, rz = ux;
+      if (Math.hypot(rx, rz) < 0.05) { rx = 1; ry = 0; rz = 0; }
+      const rl = Math.hypot(rx, ry, rz) || 1;
+      rx /= rl; rz /= rl;
+      const bx = uy * rz - uz * ry;
+      const by = uz * rx - ux * rz;
+      const bz = ux * ry - uy * rx;
+
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0) * radius, s0 = Math.sin(a0) * radius;
+        const c1 = Math.cos(a1) * radius, s1 = Math.sin(a1) * radius;
+        const p00 = [a[0] + rx * c0 + bx * s0, a[1] + ry * c0 + by * s0, a[2] + rz * c0 + bz * s0];
+        const p01 = [a[0] + rx * c1 + bx * s1, a[1] + ry * c1 + by * s1, a[2] + rz * c1 + bz * s1];
+        const p11 = [b[0] + rx * c1 + bx * s1, b[1] + ry * c1 + by * s1, b[2] + rz * c1 + bz * s1];
+        const p10 = [b[0] + rx * c0 + bx * s0, b[1] + ry * c0 + by * s0, b[2] + rz * c0 + bz * s0];
+        this._pushPoly(list, [p00, p01, p11, p10], w, h, fill, stroke, 0.6, biasZ);
       }
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + this.wheelPhase;
-        const hub = this._bikePoint([0, radius, zCenter], rollRad, pitchRad);
-        const rim = this._bikePoint([0, radius + Math.sin(a) * (radius * 0.85), zCenter + Math.cos(a) * (radius * 0.85)], rollRad, pitchRad);
-        this.drawLine(ctx, hub, rim, w, h, 'rgba(148, 163, 184, 0.55)', 1.2);
+    }
+
+    _pushBox(list, minP, maxP, bp, w, h, colors) {
+      const [x0, y0, z0] = minP;
+      const [x1, y1, z1] = maxP;
+      const v = [
+        bp([x0, y0, z0]), bp([x1, y0, z0]), bp([x1, y1, z0]), bp([x0, y1, z0]),
+        bp([x0, y0, z1]), bp([x1, y0, z1]), bp([x1, y1, z1]), bp([x0, y1, z1])
+      ];
+      const faces = [
+        { idx: [4, 5, 6, 7], fill: colors.front || colors.side },
+        { idx: [1, 0, 3, 2], fill: colors.back || colors.side },
+        { idx: [1, 2, 6, 5], fill: colors.side },
+        { idx: [0, 4, 7, 3], fill: colors.side },
+        { idx: [3, 7, 6, 2], fill: colors.top || colors.side },
+        { idx: [0, 1, 5, 4], fill: colors.bottom || colors.side }
+      ];
+      faces.forEach((f) => {
+        this._pushPoly(list, f.idx.map((k) => v[k]), w, h, f.fill, colors.stroke || 'rgba(148,163,184,0.28)', 0.9);
+      });
+    }
+
+    _pushSolidWheel(list, zCenter, radius, halfW, rollRad, pitchRad, w, h) {
+      const segs = 22;
+      const bp = (p) => this._bikePoint(p, rollRad, pitchRad);
+      const leftRim = [];
+      const rightRim = [];
+      const leftInner = [];
+      const rightInner = [];
+      const rimR = radius * 0.66;
+
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2 + this.wheelPhase;
+        const sy = Math.sin(a), cz = Math.cos(a);
+        leftRim.push(bp([-halfW, radius + sy * radius, zCenter + cz * radius]));
+        rightRim.push(bp([halfW, radius + sy * radius, zCenter + cz * radius]));
+        leftInner.push(bp([-halfW * 0.92, radius + sy * rimR, zCenter + cz * rimR]));
+        rightInner.push(bp([halfW * 0.92, radius + sy * rimR, zCenter + cz * rimR]));
       }
+
+      // Tire tread quads (outer circumference)
+      for (let i = 0; i < segs; i++) {
+        const ni = (i + 1) % segs;
+        this._pushPoly(
+          list,
+          [leftRim[i], rightRim[i], rightRim[ni], leftRim[ni]],
+          w, h,
+          i % 2 === 0 ? '#11161d' : '#18202a',
+          'rgba(100, 116, 139, 0.25)',
+          0.7
+        );
+        // Sidewalls
+        this._pushPoly(list, [leftRim[i], leftInner[i], leftInner[ni], leftRim[ni]], w, h, '#0f141a', null);
+        this._pushPoly(list, [rightRim[i], rightInner[i], rightInner[ni], rightRim[ni]], w, h, '#0f141a', null);
+      }
+
+      // Alloy wheel hub & spokes
+      this._pushPoly(list, leftInner, w, h, 'rgba(30, 41, 59, 0.85)', '#64748b', 1.1);
+      this._pushPoly(list, rightInner, w, h, 'rgba(30, 41, 59, 0.85)', '#64748b', 1.1);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + this.wheelPhase;
+        const hub = bp([0, radius, zCenter]);
+        const tip = bp([0, radius + Math.sin(a) * rimR, zCenter + Math.cos(a) * rimR]);
+        this._pushTube(list, hub, tip, 0.011, 4, w, h, '#94a3b8', null);
+      }
+      // Brake rotor disc
+      const rotor = [];
+      const rotR = radius * 0.56;
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        rotor.push(bp([halfW * 0.96, radius + Math.sin(a) * rotR, zCenter + Math.cos(a) * rotR]));
+      }
+      this._pushPoly(list, rotor, w, h, 'rgba(148, 163, 184, 0.22)', '#cbd5e1', 1.0, -0.01);
     }
 
     _drawCurvedRoad(ctx, w, h, latG, spdMs) {
@@ -265,7 +354,7 @@ window.Kurven3D = (() => {
       // 1. Curved Road Surface matching Radius R
       const radiusM = this._drawCurvedRoad(ctx, w, h, latG, spdMs);
 
-      // 2. Enhanced Kamm's Circle on Asphalt (Dry 0.95G + Wet 0.55G + Trail + Combined Vector)
+      // 2. Kamm's Circle on Asphalt (Dry 0.95G + Wet 0.55G + Trail + Combined Vector)
       const kammScale = 1.05;
       const drawRing = (gVal, fill, stroke, dash = null) => {
         const pts = [];
@@ -321,87 +410,173 @@ window.Kurven3D = (() => {
       const needleTip = [Math.sin(rollRad) * 1.42, Math.cos(rollRad) * 1.42, -1.15];
       this.drawLine(ctx, [0, 0.02, -1.15], needleTip, w, h, leanColor(this.leanDeg), 2.8);
 
-      // 4. 3D Motorcycle Geometry
+      // 4. Solid 3D Motorcycle & Rider Mesh (collected into depth-sorted drawList)
+      const drawList = [];
       const bp = (p) => this._bikePoint(p, rollRad, pitchRad);
-      this.drawWheel(ctx, -0.78, 0.32, 0.08, rollRad, pitchRad, w, h);
-      this.drawWheel(ctx, 0.78, 0.32, 0.06, rollRad, pitchRad, w, h);
-
-      const rearAxle = bp([0, 0.32, -0.78]);
-      const pivot = bp([0, 0.42, -0.15]);
-      const engineLow = bp([0, 0.28, 0.12]);
-      const steerHead = bp([0, 0.92, 0.52]);
-      const seatRear = bp([0, 0.84, -0.68]);
-
-      this.drawLine(ctx, rearAxle, pivot, w, h, '#cbd5e1', 3.6);
-      this.drawLine(ctx, pivot, engineLow, w, h, '#94a3b8', 3);
-      this.drawLine(ctx, engineLow, steerHead, w, h, '#cbd5e1', 3);
-      this.drawLine(ctx, pivot, steerHead, w, h, '#f5b82e', 2.8);
-      this.drawLine(ctx, pivot, seatRear, w, h, '#94a3b8', 2.4);
-
-      for (const sx of [-0.09, 0.09]) {
-        this.drawLine(ctx, bp([sx, 0.32, 0.78]), bp([sx, 0.94, 0.50]), w, h, '#f5b82e', 2.6);
-      }
-      const barL = bp([-0.38, 0.98, 0.42]);
-      const barR = bp([0.38, 0.98, 0.42]);
-      this.drawLine(ctx, barL, barR, w, h, '#e2e8f0', 3.2);
-
-      const tankPolyL = [bp([-0.14, 0.80, -0.05]), bp([-0.16, 0.98, 0.22]), bp([-0.10, 0.92, 0.52]), bp([-0.08, 0.68, 0.35])];
-      const tankPolyR = [bp([0.14, 0.80, -0.05]), bp([0.16, 0.98, 0.22]), bp([0.10, 0.92, 0.52]), bp([0.08, 0.68, 0.35])];
-      const accentFill = this.leanDeg < -4 ? 'rgba(56, 189, 248, 0.52)' : this.leanDeg > 4 ? 'rgba(245, 184, 46, 0.52)' : 'rgba(16, 185, 129, 0.52)';
       const accentStroke = this.leanDeg < -4 ? '#38bdf8' : this.leanDeg > 4 ? '#f5b82e' : '#10b981';
-      this.drawPoly(ctx, tankPolyL, w, h, accentFill, accentStroke, 1.8);
-      this.drawPoly(ctx, tankPolyR, w, h, accentFill, accentStroke, 1.8);
+      const bodyTop = '#334155';
+      const bodySide = '#1e293b';
+      const bodyDark = '#0f172a';
 
-      this.drawPoly(ctx, [bp([-0.12, 0.82, -0.68]), bp([0.12, 0.82, -0.68]), bp([0.13, 0.78, -0.08]), bp([-0.13, 0.78, -0.08])], w, h, 'rgba(30,41,59,0.9)', '#64748b', 1.4);
+      // Contact shadow under bike
+      const shadowPoly = [
+        bp([-0.22, 0.008, -0.95]), bp([0.22, 0.008, -0.95]),
+        bp([0.22, 0.008, 0.95]), bp([-0.22, 0.008, 0.95])
+      ];
+      this.drawPoly(ctx, shadowPoly, w, h, 'rgba(3, 7, 18, 0.55)', null);
 
-      const tail = this._toScreen(seatRear, w, h);
-      if (tail) {
+      // Solid Rear & Front Wheels
+      this._pushSolidWheel(drawList, -0.78, 0.32, 0.095, rollRad, pitchRad, w, h);
+      this._pushSolidWheel(drawList, 0.78, 0.32, 0.072, rollRad, pitchRad, w, h);
+
+      // Swingarm & Exhaust
+      this._pushTube(drawList, bp([-0.10, 0.32, -0.78]), bp([-0.10, 0.42, -0.16]), 0.024, 6, w, h, '#64748b', '#94a3b8');
+      this._pushTube(drawList, bp([0.10, 0.32, -0.78]), bp([0.10, 0.42, -0.16]), 0.024, 6, w, h, '#64748b', '#94a3b8');
+      this._pushTube(drawList, bp([0.14, 0.30, -0.10]), bp([0.18, 0.46, -0.72]), 0.032, 8, w, h, '#94a3b8', '#cbd5e1');
+
+      // Engine Block & Belly Pan (Bugspoiler)
+      this._pushBox(drawList, [-0.14, 0.27, -0.12], [0.14, 0.62, 0.26], bp, w, h, {
+        top: '#334155', side: '#1e293b', bottom: '#0f172a', stroke: 'rgba(148,163,184,0.22)'
+      });
+      // Belly pan wedge
+      this._pushPoly(drawList, [bp([-0.13, 0.26, -0.14]), bp([0.13, 0.26, -0.14]), bp([0.10, 0.32, 0.42]), bp([-0.10, 0.32, 0.42])], w, h, bodyDark, accentStroke, 1.0);
+
+      // Sculpted Fuel Tank (Top + Left/Right/Front/Rear facets)
+      const tkL0 = bp([-0.16, 0.78, -0.06]), tkR0 = bp([0.16, 0.78, -0.06]);
+      const tkL1 = bp([-0.19, 0.99, 0.16]), tkR1 = bp([0.19, 0.99, 0.16]);
+      const tkL2 = bp([-0.14, 0.96, 0.42]), tkR2 = bp([0.14, 0.96, 0.42]);
+      const tkL3 = bp([-0.13, 0.68, 0.38]), tkR3 = bp([0.13, 0.68, 0.38]);
+      this._pushPoly(drawList, [tkL0, tkR0, tkR1, tkL1], w, h, bodyTop, accentStroke, 1.1);
+      this._pushPoly(drawList, [tkL1, tkR1, tkR2, tkL2], w, h, '#3b4a60', accentStroke, 1.1);
+      this._pushPoly(drawList, [tkL0, tkL1, tkL2, tkL3], w, h, bodySide, accentStroke, 1.1);
+      this._pushPoly(drawList, [tkR0, tkR3, tkR2, tkR1], w, h, bodySide, accentStroke, 1.1);
+
+      // Front Fairing, Nose, Windscreen & Headlight
+      const frL0 = bp([-0.14, 0.66, 0.38]), frR0 = bp([0.14, 0.66, 0.38]);
+      const frL1 = bp([-0.17, 0.95, 0.44]), frR1 = bp([0.17, 0.95, 0.44]);
+      const frL2 = bp([-0.10, 0.88, 0.68]), frR2 = bp([0.10, 0.88, 0.68]);
+      const frL3 = bp([-0.09, 0.64, 0.64]), frR3 = bp([0.09, 0.64, 0.64]);
+      this._pushPoly(drawList, [frL1, frR1, frR2, frL2], w, h, bodyTop, accentStroke, 1.1);
+      this._pushPoly(drawList, [frL0, frL1, frL2, frL3], w, h, bodySide, accentStroke, 1.0);
+      this._pushPoly(drawList, [frR0, frR3, frR2, frR1], w, h, bodySide, accentStroke, 1.0);
+      this._pushPoly(drawList, [frL3, frR3, frR2, frL2], w, h, bodyDark, accentStroke, 1.0);
+      // Headlight LED strip
+      this._pushPoly(drawList, [bp([-0.08, 0.78, 0.67]), bp([0.08, 0.78, 0.67]), bp([0.07, 0.83, 0.68]), bp([-0.07, 0.83, 0.68])], w, h, '#f8fafc', '#38bdf8', 0.9);
+      // Windscreen
+      this._pushPoly(drawList, [frL1, frR1, bp([0.11, 1.14, 0.56]), bp([-0.11, 1.14, 0.56])], w, h, 'rgba(148, 197, 235, 0.28)', 'rgba(226, 232, 240, 0.65)', 1.0);
+
+      // Front Forks (Gold USD tubes) & Handlebars
+      for (const sx of [-0.095, 0.095]) {
+        this._pushTube(drawList, bp([sx, 0.32, 0.78]), bp([sx, 0.94, 0.50]), 0.018, 6, w, h, '#eab308', '#fde047');
+      }
+      const barL = bp([-0.37, 0.97, 0.42]);
+      const barR = bp([0.37, 0.97, 0.42]);
+      this._pushTube(drawList, barL, barR, 0.015, 6, w, h, '#cbd5e1', '#f8fafc');
+
+      // Seat & Tail Cowling + Brake Light
+      this._pushBox(drawList, [-0.13, 0.74, -0.42], [0.13, 0.81, -0.05], bp, w, h, {
+        top: '#111827', side: '#1f2937', stroke: '#475569'
+      });
+      const tl0 = bp([-0.13, 0.76, -0.42]), tr0 = bp([0.13, 0.76, -0.42]);
+      const tl1 = bp([-0.08, 0.86, -0.78]), tr1 = bp([0.08, 0.86, -0.78]);
+      const tl2 = bp([-0.07, 0.78, -0.78]), tr2 = bp([0.07, 0.78, -0.78]);
+      this._pushPoly(drawList, [tl0, tr0, tr1, tl1], w, h, bodyTop, accentStroke, 1.0);
+      this._pushPoly(drawList, [tl0, tl1, tl2, bp([-0.12, 0.70, -0.42])], w, h, bodySide, '#475569', 0.9);
+      this._pushPoly(drawList, [tr0, bp([0.12, 0.70, -0.42]), tr2, tr1], w, h, bodySide, '#475569', 0.9);
+      // Taillight bar (glows bright red on braking)
+      const brakeFill = this.accX < -0.15 ? '#ff1e56' : '#fb7185';
+      this._pushPoly(drawList, [tl2, tr2, tr1, tl1], w, h, brakeFill, '#ffe4e6', 1.1);
+
+      // 5. Solid 3D Rider (Torso, Legs, Arms, Helmet with Visor, Hanging-Off shift)
+      const hangShift = Math.sin(rollRad) * 0.16;
+      const kneeOut = Math.sin(rollRad) * 0.08;
+      // Pelvis & Torso volume
+      this._pushBox(drawList, [-0.14 + hangShift * 0.5, 0.81, -0.34], [0.14 + hangShift * 0.5, 0.96, -0.12], bp, w, h, {
+        top: '#1e293b', side: '#0f172a', stroke: '#475569'
+      });
+      const chestL0 = bp([-0.15 + hangShift * 0.6, 0.94, -0.28]), chestR0 = bp([0.15 + hangShift * 0.6, 0.94, -0.28]);
+      const chestL1 = bp([-0.19 + hangShift, 1.32, 0.04]), chestR1 = bp([0.19 + hangShift, 1.32, 0.04]);
+      const chestL2 = bp([-0.16 + hangShift, 1.24, 0.18]), chestR2 = bp([0.16 + hangShift, 1.24, 0.18]);
+      const chestL3 = bp([-0.13 + hangShift * 0.6, 0.90, -0.10]), chestR3 = bp([0.13 + hangShift * 0.6, 0.90, -0.10]);
+      // Back, Chest, Sides & Shoulders of Riding Jacket
+      this._pushPoly(drawList, [chestL0, chestR0, chestR1, chestL1], w, h, '#273449', '#94a3b8', 1.1);
+      this._pushPoly(drawList, [chestL3, chestL2, chestR2, chestR3], w, h, '#1e293b', '#64748b', 1.0);
+      this._pushPoly(drawList, [chestL0, chestL1, chestL2, chestL3], w, h, '#1e293b', '#64748b', 1.0);
+      this._pushPoly(drawList, [chestR0, chestR3, chestR2, chestR1], w, h, '#1e293b', '#64748b', 1.0);
+      this._pushPoly(drawList, [chestL1, chestR1, chestR2, chestL2], w, h, '#334155', accentStroke, 1.1);
+
+      // Arms (Upper + Forearm to Handlebars)
+      const elbowL = bp([-0.27 + hangShift * 0.8, 1.12, 0.22]);
+      const elbowR = bp([0.27 + hangShift * 0.8, 1.12, 0.22]);
+      this._pushTube(drawList, chestL1, elbowL, 0.036, 6, w, h, '#334155', '#94a3b8');
+      this._pushTube(drawList, elbowL, barL, 0.030, 6, w, h, '#1e293b', '#94a3b8');
+      this._pushTube(drawList, chestR1, elbowR, 0.036, 6, w, h, '#334155', '#94a3b8');
+      this._pushTube(drawList, elbowR, barR, 0.030, 6, w, h, '#1e293b', '#94a3b8');
+
+      // Legs (Thighs + Shins to Footpegs)
+      const kneeL = bp([-0.22 + Math.min(0, kneeOut), 0.72, 0.14]);
+      const kneeR = bp([0.22 + Math.max(0, kneeOut), 0.72, 0.14]);
+      const pegL = bp([-0.18, 0.44, -0.14]);
+      const pegR = bp([0.18, 0.44, -0.14]);
+      this._pushTube(drawList, bp([-0.12 + hangShift * 0.5, 0.86, -0.22]), kneeL, 0.045, 6, w, h, '#1e293b', '#64748b');
+      this._pushTube(drawList, kneeL, pegL, 0.038, 6, w, h, '#0f172a', '#64748b');
+      this._pushTube(drawList, bp([0.12 + hangShift * 0.5, 0.86, -0.22]), kneeR, 0.045, 6, w, h, '#1e293b', '#64748b');
+      this._pushTube(drawList, kneeR, pegR, 0.038, 6, w, h, '#0f172a', '#64748b');
+
+      // Render all solid 3D primitives back-to-front (Painter's Algorithm)
+      drawList.sort((a, b) => b.depth - a.depth);
+      for (const item of drawList) {
         ctx.beginPath();
-        ctx.arc(tail[0], tail[1], this.accX < -0.15 ? 7.5 : 4, 0, Math.PI * 2);
-        ctx.fillStyle = this.accX < -0.15 ? '#ff2a5c' : 'rgba(251, 113, 133, 0.8)';
-        ctx.fill();
+        item.spts.forEach((p, i) => (i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])));
+        ctx.closePath();
+        if (item.fill) { ctx.fillStyle = item.fill; ctx.fill(); }
+        if (item.stroke) { ctx.strokeStyle = item.stroke; ctx.lineWidth = item.lineWidth; ctx.stroke(); }
       }
 
-      // 5. Rider Silhouette (Hanging Off proportional to roll)
-      const hangShift = Math.sin(rollRad) * 0.15;
-      const hip = bp([hangShift * 0.5, 0.88, -0.22]);
-      const shoulderL = bp([-0.18 + hangShift, 1.32, 0.05]);
-      const shoulderR = bp([0.18 + hangShift, 1.32, 0.05]);
-      const head = bp([hangShift * 1.15, 1.50, 0.14]);
-
-      this.drawPoly(ctx, [hip, shoulderL, shoulderR], w, h, 'rgba(241, 245, 249, 0.22)', '#e2e8f0', 1.7);
-      this.drawLine(ctx, shoulderL, barL, w, h, '#cbd5e1', 2.3);
-      this.drawLine(ctx, shoulderR, barR, w, h, '#cbd5e1', 2.3);
-      const headPt = this._toScreen(head, w, h);
+      // Helmet with dark visor (drawn cleanly on top of shoulders)
+      const headPos = bp([hangShift * 1.15, 1.49, 0.15]);
+      const headPt = this._toScreen(headPos, w, h);
       if (headPt) {
+        const hr = Math.max(9.5, headPt[2] * 0.115);
         ctx.beginPath();
-        ctx.arc(headPt[0], headPt[1], Math.max(7.5, headPt[2] * 0.095), 0, Math.PI * 2);
-        ctx.fillStyle = '#f8fafc';
+        ctx.arc(headPt[0], headPt[1], hr, 0, Math.PI * 2);
+        ctx.fillStyle = '#f1f5f9';
         ctx.fill();
         ctx.strokeStyle = accentStroke;
         ctx.lineWidth = 2.2;
         ctx.stroke();
+        // Visor band
+        const visorPt = this._toScreen(bp([hangShift * 1.15, 1.49, 0.25]), w, h);
+        if (visorPt) {
+          ctx.beginPath();
+          ctx.ellipse(visorPt[0], visorPt[1], hr * 0.78, hr * 0.34, -rollRad * 0.6, 0, Math.PI * 2);
+          ctx.fillStyle = '#0f172a';
+          ctx.fill();
+        }
       }
 
-      // 6. Closed Physics Force Parallelogram from Center of Gravity
+      // 6. Closed Physics Force Parallelogram from Center of Gravity (always visible over bike)
       const cog = bp([0, 0.72, 0.0]);
       const fgEnd = [cog[0], cog[1] - 0.65, cog[2]];
       const fzEnd = [cog[0] - latG * 0.65, cog[1], cog[2]];
       const fresEnd = [cog[0] - latG * 0.65, cog[1] - 0.65, cog[2]];
 
-      this.drawLine(ctx, cog, fgEnd, w, h, '#10b981', 2.4);
+      this.drawLine(ctx, cog, fgEnd, w, h, '#10b981', 2.6);
       if (Math.abs(latG) > 0.04) {
-        this.drawLine(ctx, cog, fzEnd, w, h, '#ff6b7a', 2.4);
-        this.drawLine(ctx, cog, fresEnd, w, h, '#f5b82e', 2.8);
-        this.drawLine(ctx, fgEnd, fresEnd, w, h, 'rgba(245, 184, 46, 0.45)', 1.2, [3, 3]);
-        this.drawLine(ctx, fzEnd, fresEnd, w, h, 'rgba(255, 107, 122, 0.45)', 1.2, [3, 3]);
+        this.drawLine(ctx, cog, fzEnd, w, h, '#ff6b7a', 2.6);
+        this.drawLine(ctx, cog, fresEnd, w, h, '#f5b82e', 3.0);
+        this.drawLine(ctx, fgEnd, fresEnd, w, h, 'rgba(245, 184, 46, 0.55)', 1.3, [3, 3]);
+        this.drawLine(ctx, fzEnd, fresEnd, w, h, 'rgba(255, 107, 122, 0.55)', 1.3, [3, 3]);
       }
       const cogPt = this._toScreen(cog, w, h);
       if (cogPt) {
         ctx.beginPath();
-        ctx.arc(cogPt[0], cogPt[1], 4.8, 0, Math.PI * 2);
+        ctx.arc(cogPt[0], cogPt[1], 5, 0, Math.PI * 2);
         ctx.fillStyle = '#f5b82e';
         ctx.fill();
+        ctx.strokeStyle = '#070d0b';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
       }
 
       // High-contrast Legend positioned cleanly ABOVE the bottom HTML grip overlay
@@ -517,12 +692,11 @@ window.Kurven3D = (() => {
       this.autoOrbit = false;
       document.getElementById('m3d-orbit-btn')?.classList.remove('active');
 
-      // Center camera smoothly on the selected curve apex and zoom in
+      // Balanced zoom (1.55) so surrounding curve entry & exit remain clearly visible
       this.goalOffset = [-pt.x, -(pt.y - 0.55), -pt.z];
-      this.goalZoom = 1.85;
-      this.goalPitch = 0.64;
+      this.goalZoom = 1.55;
+      this.goalPitch = 0.62;
 
-      // Orient camera roughly perpendicular to travel direction for best apex visibility
       const prev = this.normPts[Math.max(0, clamped - 3)];
       const next = this.normPts[Math.min(this.normPts.length - 1, clamped + 3)];
       const dx = next.x - prev.x;
