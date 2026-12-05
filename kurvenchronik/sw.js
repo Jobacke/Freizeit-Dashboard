@@ -1,4 +1,4 @@
-const KC_CACHE_NAME = 'kurvenchronik-v1.3.8';
+const KC_CACHE_NAME = 'kurvenchronik-v1.3.9';
 const KC_ASSETS = [
   './',
   './index.html',
@@ -12,7 +12,8 @@ const KC_ASSETS = [
   './data/kurven-dataset.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -33,7 +34,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
+  const isThreeCdn = url.hostname === 'cdn.jsdelivr.net';
+  if (url.origin !== self.location.origin && !isThreeCdn) return;
 
   if (url.pathname.includes('/__download_gpx__/')) {
     event.respondWith(
@@ -46,7 +48,10 @@ self.addEventListener('fetch', (event) => {
 
   const isDataset = url.pathname.endsWith('kurven-dataset.json');
   event.respondWith(
-    fetch(event.request.url, { cache: isDataset ? 'default' : 'no-cache', credentials: 'same-origin' })
+    fetch(event.request.url, {
+      cache: isDataset || isThreeCdn ? 'default' : 'no-cache',
+      credentials: isThreeCdn ? 'omit' : 'same-origin'
+    })
       .then((response) => {
         if (response && response.status === 200) {
           const copy = response.clone();
