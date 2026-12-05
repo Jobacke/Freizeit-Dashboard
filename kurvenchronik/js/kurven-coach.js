@@ -908,9 +908,10 @@ ${trkXml}
     const blob = new Blob([gpxXml], { type: 'application/gpx+xml;charset=utf-8' });
     const ua = navigator.userAgent || '';
     const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+    const isWebKitNoPicker = typeof window.showSaveFilePicker !== 'function';
 
-    // 1. Native "Speichern unter..." Dialog (Chrome / Edge Desktop)
-    if (typeof window.showSaveFilePicker === 'function') {
+    // 1. Native "Speichern unter..." Dialog (Chrome / Edge Desktop — guaranteed file write)
+    if (!isWebKitNoPicker) {
       try {
         const handle = await window.showSaveFilePicker({
           suggestedName: safeName,
@@ -938,50 +939,36 @@ ${trkXml}
       }
     }
 
-    // 3. Real HTTPS Attachment Download via Service Worker (works in Freizeit-Board.app WKWebView,
-    //    Kurvenchronik.app Safari Web App, Safari, Chrome & Firefox WITHOUT blob:/data: Finder errors!)
+    // 3. Stage real HTTPS attachment URL in Service Worker cache if SW is active
+    let swDownloadUrl = null;
     if ('caches' in window && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {
       try {
         const dlUrl = new URL(`./__download_gpx__/${encodeURIComponent(safeName)}`, window.location.href).href;
         const cache = await caches.open('kurvenchronik-gpx-dl');
-        const resp = new Response(gpxXml, {
+        await cache.put(dlUrl, new Response(gpxXml, {
           status: 200,
           headers: {
             'Content-Type': 'application/gpx+xml; charset=utf-8',
             'Content-Disposition': `attachment; filename="${safeName}"`,
             'Cache-Control': 'no-store'
           }
-        });
-        await cache.put(dlUrl, resp);
-
-        const a = document.createElement('a');
-        a.href = dlUrl;
-        a.download = safeName;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => a.remove(), 1200);
-        return { ok: true, method: 'sw-https', filename: safeName };
-      } catch (e) {
-        console.warn('SW HTTPS download fallback:', e);
-      }
+        }));
+        swDownloadUrl = dlUrl;
+      } catch {}
     }
 
-    // 4. Fallback if SW is not controlling yet: avoid blob:/data: in standalone macOS apps
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    if (isStandalone && /Macintosh/i.test(ua)) {
-      return { ok: false, needsFallback: true, filename: safeName, gpxXml, autoGpxParams };
-    }
-
-    // 5. Standard Desktop Browser Download (Blob URL)
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = safeName;
-    a.rel = 'noopener';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
-    return { ok: true, method: 'download', filename: safeName };
+    // 4. On macOS Safari / Freizeit-Board.app / Kurvenchronik.app (no showSaveFilePicker):
+    //    NEVER silently pretend it saved — open the explicit GPX Export Dialog so user can
+    //    download directly to ~/Downloads, open in Safari, or copy the GPX cleanly!
+    return {
+      ok: false,
+      needsExportDialog: true,
+      filename: safeName,
+      sizeKb: (new TextEncoder().encode(gpxXml).length / 1024).toFixed(1),
+      swDownloadUrl,
+      gpxXml,
+      autoGpxParams
+    };
   }
 
   return {

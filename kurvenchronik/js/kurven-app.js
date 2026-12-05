@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.3.0';
+  const KC_VERSION = '1.3.1';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -1038,13 +1038,23 @@
     const res = await window.KurvenCoach.downloadGpxFile(title, gpxXml, autoParams.toString());
     if (res && res.ok) {
       showToast(`GPX fürs Navi gespeichert: ${res.filename}`);
-    } else if (res && res.needsFallback) {
+    } else if (res && res.needsExportDialog) {
       pendingGpxXml = gpxXml;
       const modal = document.getElementById('kc-gpx-modal');
-      const link = document.getElementById('kc-gpx-safari-link');
+      const directLink = document.getElementById('kc-gpx-direct-link');
+      const safariLink = document.getElementById('kc-gpx-safari-link');
       const sub = document.getElementById('kc-gpx-modal-sub');
-      if (sub) sub.textContent = `${res.filename} (${route.distanceKm} km) · Direkt über Safari in Downloads sichern oder kopieren`;
-      if (link) link.href = `${window.location.origin}${window.location.pathname}?${autoParams.toString()}`;
+      if (sub) sub.textContent = `${res.filename} · ${route.distanceKm} km · ${res.sizeKb} KB (${route.trackCoords.length} Trackpunkte)`;
+      if (directLink) {
+        if (res.swDownloadUrl) {
+          directLink.href = res.swDownloadUrl;
+          directLink.setAttribute('download', res.filename);
+          directLink.hidden = false;
+        } else {
+          directLink.hidden = true;
+        }
+      }
+      if (safariLink) safariLink.href = `${window.location.origin}${window.location.pathname}?${autoParams.toString()}`;
       if (modal) modal.hidden = false;
     }
   }

@@ -46,7 +46,7 @@
         <div class="kc-brand-text">
           <div class="kc-title-row">
             <h1 class="kc-title">Kurvenchronik</h1>
-            <span class="kc-version-badge" id="kc-version-badge">v1.3.0</span>
+            <span class="kc-version-badge" id="kc-version-badge">v1.3.1</span>
           </div>
           <span class="kc-subtitle">RideLink Telemetrie · 3D-Modell · Trainingscoach</span>
         </div>
@@ -665,7 +665,7 @@
     </section>
 
     <footer class="kc-footer">
-      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.3.0</strong></span>
+      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.3.1</strong></span>
       <span>·</span>
       <span>RideLink Telemetrie-Engine</span>
       <span>·</span>
@@ -673,19 +673,23 @@
     </footer>
   </main>
 
-  <!-- Fallback GPX Export Modal for macOS WKWebView App (where blob: is blocked by macOS) -->
+  <!-- Explicit GPX Export Modal for Safari / macOS WebKit Apps (where showSaveFilePicker is unavailable) -->
   <div class="kc-modal-backdrop" id="kc-gpx-modal" hidden>
     <div class="kc-modal-box glass-panel" role="dialog" aria-modal="true" aria-labelledby="kc-gpx-modal-title">
       <div class="kc-card-head">
         <div>
-          <h2 id="kc-gpx-modal-title">📥 GPX-Route fürs Navi sichern</h2>
-          <p class="kc-card-sub" id="kc-gpx-modal-sub">Wähle Download über Safari (speichert direkt in ~/Downloads) oder Kopieren</p>
+          <h2 id="kc-gpx-modal-title">📥 GPX-Datei fürs Navi exportieren</h2>
+          <p class="kc-card-sub" id="kc-gpx-modal-sub">Wähle Download nach ~/Downloads oder Kopieren</p>
         </div>
         <button type="button" class="kc-reset-btn" id="kc-gpx-close">✕</button>
       </div>
+      <div class="kc-note-box" id="kc-gpx-modal-hint">
+        Hinweis: Die native <code>Freizeit-Board.app</code> unterstützt systemseitig keinen macOS-„Speichern unter…“-Dialog. Nutze <strong>Direkt in Safari öffnen &amp; laden</strong> (speichert die <code>.gpx</code>-Datei in <code>~/Downloads</code>) oder <strong>GPX-XML kopieren</strong>.
+      </div>
       <div class="mission-actions-row">
-        <a href="#" target="_blank" rel="noopener" class="kc-btn-primary" id="kc-gpx-safari-link" style="text-decoration:none;">🌐 In Safari als .gpx herunterladen</a>
-        <button type="button" class="kc-btn-gpx" id="kc-gpx-copy-btn">📋 GPX kopieren</button>
+        <a href="#" class="kc-btn-primary" id="kc-gpx-direct-link" download style="text-decoration:none;" hidden>⬇️ Direkt laden</a>
+        <a href="#" target="_blank" rel="noopener" class="kc-btn-gpx" id="kc-gpx-safari-link" style="text-decoration:none;">🌐 In Safari laden (~/Downloads)</a>
+        <button type="button" class="kc-reset-btn" id="kc-gpx-copy-btn">📋 GPX kopieren</button>
       </div>
     </div>
   </div>
@@ -694,8 +698,8 @@
 
   <script src="js/kurven-charts.js?v=2"></script>
   <script src="js/kurven-3d.js?v=1"></script>
-  <script src="js/kurven-coach.js?v=10"></script>
+  <script src="js/kurven-coach.js?v=11"></script>
   <script src="js/kurven-import.js?v=1"></script>
-  <script src="js/kurven-app.js?v=11"></script>
+  <script src="js/kurven-app.js?v=12"></script>
 </body>
 </html>
