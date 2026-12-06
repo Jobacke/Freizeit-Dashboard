@@ -1,5 +1,5 @@
 {
-  "version": "1.6.11",
+  "version": "1.6.12",
   "date": "2026-12-06",
-  "notes": "Wohin heute? (v1.2.0): Verkehrsmittel-Filter neu gegliedert in Mopped / Auto und eigenes Bahn / ÖPNV-Profil inkl. Wege-/Wartezeit & ÖPNV-Routing in Apple/Google Maps"
+  "notes": "Wohin heute? (v1.2.1): Aufgeräumte Sortierleiste mit Beschriftung Liste (N passende Ziele) direkt am Listen-Button"
 }
