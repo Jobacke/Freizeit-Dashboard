@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.5.0';
+  const KC_VERSION = '1.5.1';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -184,7 +184,7 @@
 
   function initPwaInstall() {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=9').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=10').then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
@@ -281,22 +281,63 @@
   }
 
   function populateRideSelectors() {
+    syncFilteredRideSelectors();
+  }
+
+  function syncFilteredRideSelectors() {
+    const f = state.filters;
+    // Rides matching all filters EXCEPT single-ride focus (so user can switch between matching rides)
+    const baseFiltered = state.allRides.filter((r) => {
+      if (f.region !== 'all' && r.regionGroup !== f.region) return false;
+      if (f.month !== 'all' && r.month !== f.month) return false;
+      if (f.type !== 'all' && r.rideType !== f.type) return false;
+      if (f.minLean > 0 && getRideMaxLean(r) < f.minLean) return false;
+      if (f.quick.has('curvy') && (r.curvesPer10Km || 0) < 8) return false;
+      if (f.quick.has('hairpins') && (r.hairpinCount || 0) < 10) return false;
+      if (f.quick.has('topflow') && (r.flowScore || 0) < 65) return false;
+      if (f.quick.has('trailbrake') && (r.trailBrakeCount || 0) < 1) return false;
+      if (f.quick.has('balanced') && (Math.abs(r.asymP95 || 0) > 1.5 || (r.curveCount || 0) < 5)) return false;
+      if (f.quick.has('long') && (r.distanceKm || 0) < 100) return false;
+      if (f.quick.has('mountain') && (r.elevGainM || 0) < 800) return false;
+      if (f.quick.has('cloud') && r.source !== 'cloud') return false;
+      return true;
+    });
+
     const rideSel = document.getElementById('filter-ride');
-    const prevRideVal = rideSel.value;
-    rideSel.innerHTML = '<option value="all">Alle gefilterten Touren</option>' +
-      state.allRides.map((r) => `<option value="${escapeHtml(String(r.id))}">${r.date} · ${escapeHtml(r.title)} (${r.curveCount} Kurven)</option>`).join('');
-    if ([...rideSel.options].some((o) => o.value === prevRideVal)) rideSel.value = prevRideVal;
+    if (rideSel) {
+      const prevRideVal = f.rideId;
+      rideSel.innerHTML = `<option value="all">Alle gefilterten Touren (${baseFiltered.length})</option>` +
+        baseFiltered.map((r) => `<option value="${escapeHtml(String(r.id))}">${r.source === 'cloud' ? '☁️ ' : ''}${r.date} · ${escapeHtml(r.title)} (${r.curveCount} Kurven)</option>`).join('');
+      if (prevRideVal !== 'all' && baseFiltered.some((r) => String(r.id) === prevRideVal)) {
+        rideSel.value = prevRideVal;
+      } else {
+        rideSel.value = 'all';
+        f.rideId = 'all';
+      }
+    }
 
     const m3dSel = document.getElementById('m3d-ride-select');
-    const cur3d = state.m3d.ride ? String(state.m3d.ride.id) : '';
-    const sortedFor3d = state.allRides.slice().sort((a, b) => b.ts - a.ts);
-    m3dSel.innerHTML = sortedFor3d.map((r) =>
-      `<option value="${escapeHtml(String(r.id))}">${r.source === 'cloud' ? '☁️ ' : ''}${escapeHtml(r.title)} · ${r.date} (${r.curveCount} Kurven · ${r.curvesPer10Km}/10km)</option>`
-    ).join('');
-    if (cur3d && [...m3dSel.options].some((o) => o.value === cur3d)) {
-      m3dSel.value = cur3d;
-    } else if (sortedFor3d.length) {
-      loadRideInto3D(sortedFor3d[0]);
+    if (m3dSel) {
+      const sourceFor3d = state.filteredRides.length || f.region !== 'all' || f.month !== 'all' || f.type !== 'all' || f.rideId !== 'all' || f.minLean > 0 || f.quick.size > 0
+        ? state.filteredRides
+        : state.allRides;
+      const cur3d = state.m3d.ride ? String(state.m3d.ride.id) : '';
+      const sortedFor3d = sourceFor3d.slice().sort((a, b) => b.ts - a.ts);
+
+      if (!sortedFor3d.length) {
+        m3dSel.innerHTML = '<option value="">Keine Touren im aktuellen Filter</option>';
+        return;
+      }
+
+      m3dSel.innerHTML = sortedFor3d.map((r) =>
+        `<option value="${escapeHtml(String(r.id))}">${r.source === 'cloud' ? '☁️ ' : ''}${escapeHtml(r.title)} · ${r.date} (${r.curveCount} Kurven · ${r.curvesPer10Km}/10km)</option>`
+      ).join('');
+
+      if (cur3d && sortedFor3d.some((r) => String(r.id) === cur3d)) {
+        m3dSel.value = cur3d;
+      } else {
+        loadRideInto3D(sortedFor3d[0]);
+      }
     }
   }
 
@@ -390,6 +431,7 @@
       loadRideInto3D(state.filteredRides[0]);
     }
 
+    syncFilteredRideSelectors();
     renderActiveTab();
   }
 

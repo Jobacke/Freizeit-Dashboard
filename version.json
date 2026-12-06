@@ -1,5 +1,5 @@
 {
-  "version": "1.5.0",
+  "version": "1.5.1",
   "date": "2026-12-06",
-  "notes": "Kurvenchronik v1.5.0: Neue Kurven-Schnellfilter (Schräglage, Kurvenjäger, Spitzkehren, Top-Flow, Trail-Braking, Symmetrie, Mopped-Sync) + klickbare Rekorde & Bestenliste mit 3D-Sprung"
+  "notes": "Kurvenchronik v1.5.1: 3D-Modell-Auswahl & Einzeltour-Fokus filtern jetzt live exakt nach allen aktiven Filtern"
 }
