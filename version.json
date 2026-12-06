@@ -1,5 +1,5 @@
 {
-  "version": "1.6.14",
+  "version": "1.6.15",
   "date": "2026-12-06",
-  "notes": "Wohin heute? (v1.2.3): GPX-Route-Download (inkl. echtem OSRM-Straßen-/Radweg-Track, Start- & Ziel-Wegpunkten) direkt neben Apple Karten & Google Maps"
+  "notes": "Wohin heute? (v1.2.4): GPX-Export analog zur Kurvenchronik – nativer iOS Share-Sheet, Save-Picker & macOS-Web-App Safari-Download-Übergabe ohne blob:-Fehler"
 }
