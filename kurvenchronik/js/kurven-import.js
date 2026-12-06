@@ -5,7 +5,7 @@
 
 window.KurvenImport = (() => {
   const IMPORT_KEY = 'kurvenchronik_imported_rides_v1';
-  const CLOUD_SYNC_URL = "https://script.google.com/macros/s/AKfycbyy7tpNK1lErlgQfKZr4NZSxN8WfpLfLBeLkdbkBL40LqCXMOrl83r1tgZZxWiVwoWPWA/exec?token=KC-QcYAktLGcnft8AN6bnxlKa8r3YcK&action=get_rides";
+  const CLOUD_SYNC_URL = "https://script.google.com/macros/s/AKfycbyy7tpNK1lErlgQfKZr4NZSxN8WfpLfLBeLKdbkBL40LqCXMOrl83r1tgZZxWiVwoWPWA/exec?token=KC-QcYAktLGcnft8AN6bnxlKa8r3YcK&action=get_rides";
   const DEG = Math.PI / 180;
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
