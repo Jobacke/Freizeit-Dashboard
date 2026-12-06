@@ -141,6 +141,34 @@ html[data-theme="light"] .ambient-orb { opacity: 0.14; }
 .kc-import-quick {
   background: rgba(245, 184, 46, 0.15); border-color: rgba(245, 184, 46, 0.45); color: var(--accent-gold);
 }
+.kc-sync-pill {
+  background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.36); color: var(--accent-cyan);
+}
+.kc-sync-pill.synced {
+  background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.42); color: var(--accent-emerald);
+}
+.kc-sync-pill.syncing .sync-ico {
+  display: inline-block;
+  animation: kcSpin 1.1s linear infinite;
+}
+.kc-sync-pill.error {
+  background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.42); color: var(--accent-crimson);
+}
+@keyframes kcSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.kc-cloud-card {
+  border-color: rgba(56, 189, 248, 0.28);
+}
+.kc-cloud-actions {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.tbl-pill.cloud {
+  background: rgba(56, 189, 248, 0.15);
+  color: var(--accent-cyan);
+  border-color: rgba(56, 189, 248, 0.38);
+}
 .kc-icon-btn {
   width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border-subtle);
   background: var(--bg-input); color: var(--text-primary); cursor: pointer;

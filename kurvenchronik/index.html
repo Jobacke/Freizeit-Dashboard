@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/kurven.css?v=7" />
+  <link rel="stylesheet" href="css/kurven.css?v=8" />
   <script>
     try {
       const savedTheme = localStorage.getItem('freizeit_board_theme') || 'dark';
@@ -46,13 +46,17 @@
         <div class="kc-brand-text">
           <div class="kc-title-row">
             <h1 class="kc-title">Kurvenchronik</h1>
-            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum sofortigen Prüfen &amp; Laden von Updates">v1.3.10</span>
+            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum sofortigen Prüfen &amp; Laden von Updates">v1.4.0</span>
           </div>
           <span class="kc-subtitle">RideLink Telemetrie · 3D-Modell · Trainingscoach</span>
         </div>
       </div>
 
       <div class="kc-header-actions">
+        <button type="button" class="kc-pill-btn kc-sync-pill" id="kc-cloud-sync-btn" title="Touren automatisch aus dem Moppedtagebuch (Ordner Kurvenchronik) synchronisieren">
+          <span class="sync-ico" id="kc-sync-ico">☁️</span>
+          <span id="kc-sync-label">Mopped-Sync</span>
+        </button>
         <button type="button" class="kc-pill-btn active" id="kc-cal-toggle" aria-pressed="true" title="Kompensiert den konstanten RideLink-Adapter-Montagewinkel auf Geraden">
           <span class="cal-dot"></span>
           <span id="kc-cal-label">Kalibriert (−3,1°)</span>
@@ -643,12 +647,28 @@
 
     <!-- ==================== TAB 6: IMPORT ==================== -->
     <section class="kc-panel" id="panel-import" role="tabpanel" hidden>
+      <article class="kc-card glass-panel kc-cloud-card">
+        <div class="kc-card-head">
+          <div>
+            <h2>☁️ Automatischer Moppedtagebuch Cloud-Sync</h2>
+            <p class="kc-card-sub">Workflow: RideLink → JSON in Ordner <strong>Kurvenchronik</strong> → Moppedtagebuch → automatisch hier in voller Telemetrie &amp; 3D</p>
+          </div>
+          <div class="kc-cloud-actions">
+            <span class="kc-chip" id="cloud-sync-status-chip">Prüfe Verbindung…</span>
+            <button type="button" class="kc-btn-primary" id="cloud-sync-now-btn">↻ Jetzt synchronisieren</button>
+          </div>
+        </div>
+        <div class="kc-note-box" id="cloud-sync-detail-box">
+          Verbinde mit dem Moppedtagebuch-Archiv… Neue RideLink-JSON-Touren werden beim Öffnen und bei Rückkehr in die App automatisch geladen und lokal zwischengespeichert.
+        </div>
+      </article>
+
       <div class="kc-grid-2">
         <article class="kc-card glass-panel">
           <div class="kc-card-head">
             <div>
-              <h2>📥 RideLink JSON &amp; GPX importieren</h2>
-              <p class="kc-card-sub">Neue Fahrten direkt im Browser analysieren &amp; dauerhaft speichern</p>
+              <h2>📥 Manuell: RideLink JSON &amp; GPX importieren</h2>
+              <p class="kc-card-sub">Zusätzliche Dateien direkt im Browser analysieren &amp; dauerhaft speichern</p>
             </div>
           </div>
           <div class="kc-dropzone" id="kc-dropzone" tabindex="0" role="button" aria-label="RideLink JSON oder GPX Datei auswählen">
@@ -663,10 +683,10 @@
         <article class="kc-card glass-panel">
           <div class="kc-card-head">
             <div>
-              <h2>💾 Lokal importierte Touren</h2>
+              <h2>💾 Synchronisierte &amp; importierte Touren</h2>
               <p class="kc-card-sub">Zusätzlich zu den 97 vorinstallierten RideLink-2026 Fahrten</p>
             </div>
-            <button type="button" class="kc-reset-btn" id="clear-imported-btn" hidden>Alle löschen</button>
+            <button type="button" class="kc-reset-btn" id="clear-imported-btn" hidden>Lokale löschen</button>
           </div>
           <div id="imported-rides-list" class="kc-rank-list"></div>
           <div class="kc-note-box">
@@ -677,7 +697,7 @@
     </section>
 
     <footer class="kc-footer">
-      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.3.10</strong></span>
+      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.4.0</strong></span>
       <span>·</span>
       <span>RideLink Telemetrie-Engine</span>
       <span>·</span>
@@ -736,7 +756,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="js/kurven-3d.js?v=2"></script>
   <script src="js/kurven-coach.js?v=17"></script>
-  <script src="js/kurven-import.js?v=1"></script>
-  <script src="js/kurven-app.js?v=20"></script>
+  <script src="js/kurven-import.js?v=2"></script>
+  <script src="js/kurven-app.js?v=21"></script>
 </body>
 </html>

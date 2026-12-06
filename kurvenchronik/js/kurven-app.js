@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.3.10';
+  const KC_VERSION = '1.4.0';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -33,7 +33,15 @@
     cmpMode: 'lean',
     missionView: 'plan',
     routeVariantIdx: 0,
-    designedRoute: null
+    designedRoute: null,
+    cloudSync: {
+      busy: false,
+      lastAttemptTs: 0,
+      status: 'idle',
+      cloudCount: 0,
+      lastSyncTs: 0,
+      error: null
+    }
   };
 
   function escapeHtml(s) {
@@ -85,16 +93,8 @@
       applyFiltersAndRender();
       startAnimationLoop();
       handleAutoGpxFromUrl();
-
-      window.KurvenImport.syncFromCloud(state.dataset.rides).then((syncRes) => {
-        if (syncRes && syncRes.added > 0) {
-          state.importedRides = syncRes.rides;
-          rebuildAllRides();
-          populateFilterOptions();
-          applyFiltersAndRender();
-          showToast(`☁️ ${syncRes.added} neue Tour(en) aus dem Moppedtagebuch synchronisiert!`);
-        }
-      });
+      hydrateCloudSyncFromCache();
+      runCloudSync(false);
     } catch (err) {
       console.error('Fehler beim Laden des Kurven-Datensatzes:', err);
       const errTxt = 'Ladefehler – tippen zum Neu laden';
@@ -168,6 +168,7 @@
     });
 
     document.getElementById('kc-quick-import-btn')?.addEventListener('click', () => switchTab('import'));
+    document.getElementById('kc-cloud-sync-btn')?.addEventListener('click', () => runCloudSync(true));
 
     // Wenn Kurvenchronik im Cockpit-Drawer des Freizeit-Boards läuft, schließt "← Freizeit" den Drawer sauber
     const backPill = document.querySelector('.kc-back-pill');
@@ -181,7 +182,7 @@
 
   function initPwaInstall() {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=5').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=6').then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
@@ -224,7 +225,12 @@
     document.getElementById('kc-update-banner')?.addEventListener('click', forceReloadLatest);
     document.getElementById('kc-version-badge')?.addEventListener('click', () => checkUpdate(true));
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') checkUpdate(false);
+      if (document.visibilityState === 'visible') {
+        checkUpdate(false);
+        if (Date.now() - state.cloudSync.lastAttemptTs > 60000) {
+          runCloudSync(false);
+        }
+      }
     });
     setTimeout(() => checkUpdate(false), 1200);
   }
@@ -281,9 +287,9 @@
 
     const m3dSel = document.getElementById('m3d-ride-select');
     const cur3d = state.m3d.ride ? String(state.m3d.ride.id) : '';
-    const sortedFor3d = state.allRides.slice().sort((a, b) => b.ts - a);
+    const sortedFor3d = state.allRides.slice().sort((a, b) => b.ts - a.ts);
     m3dSel.innerHTML = sortedFor3d.map((r) =>
-      `<option value="${escapeHtml(String(r.id))}">${escapeHtml(r.title)} · ${r.date} (${r.curveCount} Kurven · ${r.curvesPer10Km}/10km)</option>`
+      `<option value="${escapeHtml(String(r.id))}">${r.source === 'cloud' ? '☁️ ' : ''}${escapeHtml(r.title)} · ${r.date} (${r.curveCount} Kurven · ${r.curvesPer10Km}/10km)</option>`
     ).join('');
     if (cur3d && [...m3dSel.options].some((o) => o.value === cur3d)) {
       m3dSel.value = cur3d;
@@ -593,7 +599,23 @@
 
   function renderSignatureCurves() {
     const allowedIds = new Set(state.filteredRides.map((r) => String(r.id)));
-    const curves = (state.dataset.signatureCurves || []).filter((c) => allowedIds.has(String(c.rideId))).slice(0, 20);
+    const baseCurves = (state.dataset.signatureCurves || []).filter((c) => allowedIds.has(String(c.rideId)));
+    const importedCurves = [];
+    for (const r of state.importedRides) {
+      if (!allowedIds.has(String(r.id))) continue;
+      for (const tc of (r.topCurves || [])) {
+        importedCurves.push({
+          ...tc,
+          rideId: r.id,
+          rideTitle: r.title,
+          date: r.date,
+          regionGroup: r.regionGroup
+        });
+      }
+    }
+    const curves = [...importedCurves, ...baseCurves]
+      .sort((a, b) => (b.peakLean + b.apexSpeed * 0.06) - (a.peakLean + a.apexSpeed * 0.06))
+      .slice(0, 20);
     const wrap = document.getElementById('signature-curves-list');
     if (!curves.length) {
       wrap.innerHTML = '<div class="kc-note-box">Keine Signature-Kurven im aktuellen Filter.</div>';
@@ -1416,7 +1438,7 @@
     tbody.innerHTML = list.map((r) => `
       <tr>
         <td>
-          <div class="tbl-tour-title">${escapeHtml(r.title)} ${r.imported ? '<span class="tbl-pill">Import</span>' : ''}</div>
+          <div class="tbl-tour-title">${escapeHtml(r.title)} ${r.source === 'cloud' ? '<span class="tbl-pill cloud">☁️ Moppedtagebuch</span>' : r.imported ? '<span class="tbl-pill">📁 Import</span>' : ''}</div>
           <div class="tbl-tour-date">${r.date} · ${r.time} Uhr</div>
         </td>
         <td><span class="tbl-pill">${escapeHtml(r.regionGroup)}</span> <span class="tbl-pill">${escapeHtml(r.rideType)}</span></td>
@@ -1454,28 +1476,132 @@
       fileInput.value = '';
     });
 
+    document.getElementById('cloud-sync-now-btn')?.addEventListener('click', () => runCloudSync(true));
+
     document.getElementById('clear-imported-btn')?.addEventListener('click', () => {
-      state.importedRides = [];
-      window.KurvenImport.saveImportedRides([]);
+      state.importedRides = state.importedRides.filter((r) => r.source === 'cloud');
+      window.KurvenImport.saveImportedRides(state.importedRides);
       rebuildAllRides();
       populateFilterOptions();
       applyFiltersAndRender();
-      showToast('Alle lokal importierten Touren entfernt.');
+      showToast('Lokal importierte Dateien entfernt (Cloud-Touren bleiben synchronisiert).');
     });
+  }
+
+  function hydrateCloudSyncFromCache() {
+    const meta = window.KurvenImport.loadSyncMeta();
+    const cloudCount = state.importedRides.filter((r) => r.source === 'cloud').length;
+    state.cloudSync.cloudCount = cloudCount;
+    if (meta && meta.lastSyncTs) {
+      state.cloudSync.lastSyncTs = meta.lastSyncTs;
+      state.cloudSync.status = 'synced';
+    }
+    updateCloudSyncUI();
+  }
+
+  function formatSyncTime(ts) {
+    if (!ts) return 'noch nie';
+    const d = new Date(ts);
+    return d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+  }
+
+  function updateCloudSyncUI() {
+    const cs = state.cloudSync;
+    const btn = document.getElementById('kc-cloud-sync-btn');
+    const ico = document.getElementById('kc-sync-ico');
+    const lbl = document.getElementById('kc-sync-label');
+    const chip = document.getElementById('cloud-sync-status-chip');
+    const detail = document.getElementById('cloud-sync-detail-box');
+    const syncNowBtn = document.getElementById('cloud-sync-now-btn');
+
+    if (btn) {
+      btn.classList.toggle('syncing', cs.busy);
+      btn.classList.toggle('synced', !cs.busy && cs.status === 'synced');
+      btn.classList.toggle('error', !cs.busy && cs.status === 'error');
+    }
+    if (syncNowBtn) syncNowBtn.disabled = cs.busy;
+
+    if (cs.busy) {
+      if (ico) ico.textContent = '↻';
+      if (lbl) lbl.textContent = 'Sync…';
+      if (chip) { chip.textContent = 'Synchronisiere…'; chip.className = 'kc-chip'; }
+    } else if (cs.status === 'synced') {
+      if (ico) ico.textContent = '☁️';
+      if (lbl) lbl.textContent = cs.cloudCount > 0 ? `Mopped-Sync (${cs.cloudCount})` : 'Mopped-Sync ✓';
+      if (chip) {
+        chip.textContent = `Verbunden · ${cs.cloudCount} Cloud-Tour${cs.cloudCount === 1 ? '' : 'en'}`;
+        chip.className = 'kc-chip good';
+      }
+      if (detail) {
+        detail.innerHTML = `<strong>Aktiv verbunden mit Moppedtagebuch:</strong> Zuletzt synchronisiert um <code>${formatSyncTime(cs.lastSyncTs)}</code> · <strong>${cs.cloudCount}</strong> neue RideLink-Tour${cs.cloudCount === 1 ? '' : 'en'} zusätzlich zu den 97 Basis-Touren verfügbar. Neue Fahrten aus dem Ordner <em>Kurvenchronik</em> erscheinen automatisch beim Öffnen.`;
+      }
+    } else if (cs.status === 'error') {
+      if (ico) ico.textContent = '⚠️';
+      if (lbl) lbl.textContent = cs.cloudCount > 0 ? `Offline (${cs.cloudCount})` : 'Sync offline';
+      if (chip) { chip.textContent = 'Offline / zwischengespeichert'; chip.className = 'kc-chip warn'; }
+      if (detail) {
+        detail.innerHTML = `<strong>Cloud-Sync aktuell nicht erreichbar:</strong> ${escapeHtml(cs.error || 'Keine Verbindung')}. Bereits synchronisierte Touren (${cs.cloudCount}) bleiben lokal vollständig nutzbar.`;
+      }
+    }
+  }
+
+  async function runCloudSync(manual = false) {
+    if (state.cloudSync.busy || !state.dataset) return;
+    state.cloudSync.busy = true;
+    state.cloudSync.lastAttemptTs = Date.now();
+    updateCloudSyncUI();
+
+    const res = await window.KurvenImport.syncFromCloud(state.dataset.rides, { forceReparse: manual });
+    state.cloudSync.busy = false;
+
+    if (res && res.ok) {
+      state.cloudSync.status = 'synced';
+      state.cloudSync.error = null;
+      state.cloudSync.lastSyncTs = res.meta?.lastSyncTs || Date.now();
+      state.importedRides = res.rides;
+      state.cloudSync.cloudCount = state.importedRides.filter((r) => r.source === 'cloud').length;
+
+      if (res.added > 0 || res.updated > 0) {
+        rebuildAllRides();
+        populateFilterOptions();
+        applyFiltersAndRender();
+      }
+      updateCloudSyncUI();
+
+      if (res.added > 0) {
+        showToast(`☁️ ${res.added} neue Tour${res.added === 1 ? '' : 'en'} aus dem Moppedtagebuch synchronisiert!`);
+      } else if (manual) {
+        showToast(`☁️ Moppedtagebuch ist aktuell (${state.cloudSync.cloudCount} Cloud-Tour${state.cloudSync.cloudCount === 1 ? '' : 'en'} aktiv).`);
+      }
+    } else {
+      state.cloudSync.status = 'error';
+      state.cloudSync.error = res?.error || 'Netzwerkfehler';
+      updateCloudSyncUI();
+      if (manual) {
+        showToast('⚠️ Moppedtagebuch Cloud-Sync momentan nicht erreichbar.');
+      }
+    }
   }
 
   async function handleImportFiles(files) {
     const log = document.getElementById('import-status-log');
     const results = await window.KurvenImport.importFiles(files);
     let added = 0;
+    const knownIds = new Set(state.allRides.map((r) => String(r.id)));
 
     results.forEach((res) => {
       const item = document.createElement('div');
       item.className = 'import-log-item' + (res.ok ? '' : ' err');
       if (res.ok) {
-        state.importedRides.unshift(res.ride);
-        added++;
-        item.textContent = `✓ ${res.filename}: ${res.ride.title} (${res.ride.distanceKm} km, ${res.ride.curveCount} Kurven, Max ${Math.max(res.ride.maxLeft, res.ride.maxRight)}°)`;
+        const rId = String(res.ride.id);
+        if (knownIds.has(rId)) {
+          item.textContent = `↷ ${res.filename}: „${res.ride.title}“ ist bereits vorhanden.`;
+        } else {
+          state.importedRides.unshift(res.ride);
+          knownIds.add(rId);
+          added++;
+          item.textContent = `✓ ${res.filename}: ${res.ride.title} (${res.ride.distanceKm} km, ${res.ride.curveCount} Kurven, Max ${Math.max(res.ride.maxLeft, res.ride.maxRight)}°)`;
+        }
       } else {
         item.textContent = `✕ ${res.filename}: ${res.error}`;
       }
@@ -1492,22 +1618,25 @@
   }
 
   function renderImportedList() {
+    updateCloudSyncUI();
     const wrap = document.getElementById('imported-rides-list');
     const clearBtn = document.getElementById('clear-imported-btn');
-    clearBtn.hidden = state.importedRides.length === 0;
+    const hasLocal = state.importedRides.some((r) => r.source !== 'cloud');
+    clearBtn.hidden = !hasLocal;
 
     if (!state.importedRides.length) {
-      wrap.innerHTML = '<div class="kc-note-box">Noch keine eigenen Touren importiert. Alle 97 RideLink-2026 Fahrten sind bereits vollständig integriert.</div>';
+      wrap.innerHTML = '<div class="kc-note-box">Noch keine zusätzlichen Touren synchronisiert oder importiert. Alle 97 RideLink-2026 Fahrten sind bereits vollständig integriert.</div>';
       return;
     }
 
-    wrap.innerHTML = state.importedRides.map((r) => `
+    const sorted = state.importedRides.slice().sort((a, b) => b.ts - a.ts);
+    wrap.innerHTML = sorted.map((r) => `
       <div class="rank-item" data-open-3d="${escapeHtml(String(r.id))}">
         <div class="rank-left">
-          <span class="rank-num">★</span>
+          <span class="rank-num">${r.source === 'cloud' ? '☁️' : '📁'}</span>
           <div>
             <div class="rank-title">${escapeHtml(r.title)}</div>
-            <div class="rank-meta">${r.date} · ${r.distanceKm} km · ${r.curveCount} Kurven</div>
+            <div class="rank-meta">${r.date} · ${r.source === 'cloud' ? 'Moppedtagebuch' : 'Lokal'} · ${r.distanceKm} km · ${r.curveCount} Kurven</div>
           </div>
         </div>
         <div class="rank-right">

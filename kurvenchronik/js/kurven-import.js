@@ -1,15 +1,37 @@
 /* ==========================================================================
-   Kurvenchronik · Client-Side RideLink JSON & GPX Importer + Cloud-Sync
+   Kurvenchronik · Client-Side RideLink JSON & GPX Importer + Moppedtagebuch Cloud-Sync
    Parses RideLink .json (full gyro/acc telemetry) AND .gpx (physics lean!)
    ========================================================================== */
 
 window.KurvenImport = (() => {
   const IMPORT_KEY = 'kurvenchronik_imported_rides_v1';
+  const SYNC_META_KEY = 'kurvenchronik_cloud_sync_meta_v1';
   const CLOUD_SYNC_URL = "https://script.google.com/macros/s/AKfycbyy7tpNK1lErlgQfKZr4NZSxN8WfpLfLBeLKdbkBL40LqCXMOrl83r1tgZZxWiVwoWPWA/exec?token=KC-QcYAktLGcnft8AN6bnxlKa8r3YcK&action=get_rides";
   const DEG = Math.PI / 180;
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
   function angleDiff(a, b) { return ((a - b + 180) % 360 + 360) % 360 - 180; }
+
+  function classifyRegionGroup(country, region) {
+    if (country === 'Sverige') return 'Schweden';
+    if (
+      country === 'Österreich' ||
+      country === 'Italia' ||
+      (region && (region.includes('Tirol') || region.includes('Südtirol')))
+    ) {
+      return 'Alpen (Tirol & Südtirol)';
+    }
+    if (region === 'Bayern') return 'Bayern';
+    if (country === 'Deutschland') return 'Deutschland (Nord & Mitte)';
+    return country && country !== 'Import' ? country : 'Importiert';
+  }
+
+  function classifyRideType(distanceKm, curvesPer10Km, elevGainM, country) {
+    if (country === 'Österreich' || country === 'Italia' || elevGainM >= 950) return 'Alpen & Pässe';
+    if (curvesPer10Km >= 5.5) return 'Kurvenjagd';
+    if (distanceKm >= 130) return 'Langstrecke';
+    return 'Hausrunde';
+  }
 
   function haversineM(lat1, lon1, lat2, lon2) {
     const R = 6371000;
@@ -48,6 +70,20 @@ window.KurvenImport = (() => {
     }
   }
 
+  function loadSyncMeta() {
+    try {
+      return JSON.parse(localStorage.getItem(SYNC_META_KEY) || 'null');
+    } catch {
+      return null;
+    }
+  }
+
+  function saveSyncMeta(meta) {
+    try {
+      localStorage.setItem(SYNC_META_KEY, JSON.stringify(meta));
+    } catch {}
+  }
+
   function buildRideFromSamples(meta, samples) {
     if (!samples || samples.length < 10) {
       throw new Error('Zu wenige GPS-/Telemetriepunkte in der Datei.');
@@ -72,6 +108,7 @@ window.KurvenImport = (() => {
 
     const leanHist = new Array(18).fill(0);
     const leftLeans = [], rightLeans = [];
+    const leanJerks = [];
     let rawMaxLeft = 0, rawMaxRight = 0;
     let maxBrakeG = 0, maxAccelG = 0, maxLatG = 0;
     let elevGain = 0, elevMax = -9999, lastElev = null;
@@ -103,23 +140,30 @@ window.KurvenImport = (() => {
       }
 
       cleaned.push({ ...p, lean: calLean, valid });
-
-      if (valid && p.spd >= 15) {
-        if (p.rawLean < 0 && Math.abs(p.rawLean) < 55) rawMaxLeft = Math.max(rawMaxLeft, Math.abs(p.rawLean));
-        if (p.rawLean > 0 && p.rawLean < 55) rawMaxRight = Math.max(rawMaxRight, p.rawLean);
-        if (calLean < -2) leftLeans.push(Math.abs(calLean));
-        else if (calLean > 2) rightLeans.push(calLean);
-
-        const bin = clamp(Math.floor((calLean + 45) / 5), 0, 17);
-        leanHist[bin]++;
-        const latG = Math.tan(clamp(calLean, -48, 48) * DEG);
-        maxBrakeG = Math.min(maxBrakeG, p.accX);
-        maxAccelG = Math.max(maxAccelG, p.accX);
-        maxLatG = Math.max(maxLatG, Math.abs(latG));
-      }
     }
 
     const n = cleaned.length;
+    for (let i = 0; i < n; i++) {
+      const c = cleaned[i];
+      if (!c.valid || c.spd < 15) continue;
+      const ln = c.lean;
+      if (c.rawLean < 0 && Math.abs(c.rawLean) < 55) rawMaxLeft = Math.max(rawMaxLeft, Math.abs(c.rawLean));
+      if (c.rawLean > 0 && c.rawLean < 55) rawMaxRight = Math.max(rawMaxRight, c.rawLean);
+      if (ln < -2) leftLeans.push(Math.abs(ln));
+      else if (ln > 2) rightLeans.push(ln);
+
+      const bin = clamp(Math.floor((ln + 45) / 5), 0, 17);
+      leanHist[bin]++;
+      const latG = Math.tan(clamp(ln, -48, 48) * DEG);
+      maxBrakeG = Math.min(maxBrakeG, c.accX);
+      maxAccelG = Math.max(maxAccelG, c.accX);
+      maxLatG = Math.max(maxLatG, Math.abs(latG));
+
+      if (i >= 1 && i < n - 1 && Math.abs(ln) >= 10 && cleaned[i - 1].valid && cleaned[i + 1].valid) {
+        leanJerks.push(Math.abs(cleaned[i + 1].lean - 2 * ln + cleaned[i - 1].lean));
+      }
+    }
+
     const smoothLean = cleaned.map((_, i) => {
       if (!cleaned[i].valid) return 0;
       let sum = 0, cnt = 0;
@@ -137,7 +181,8 @@ window.KurvenImport = (() => {
         const start = i;
         while (i < n && cleaned[i].valid && cleaned[i].spd >= 12 && smoothLean[i] * sign >= 4.5) i++;
         const end = i - 1;
-        if (end - start + 1 >= 2) {
+        const dur = end - start + 1;
+        if (dur >= 2) {
           let apexIdx = start, peak = 0;
           for (let j = start; j <= end; j++) {
             const v = cleaned[j].lean * sign;
@@ -153,7 +198,17 @@ window.KurvenImport = (() => {
             for (let j = apexIdx; j <= Math.min(n - 1, end + 2); j++) {
               exitAccel = Math.max(exitAccel, cleaned[j].accX);
             }
+            let cSmooth = 78;
+            if (dur >= 4) {
+              let d2Sum = 0, d2Cnt = 0;
+              for (let j = start + 1; j < end; j++) {
+                d2Sum += Math.abs(cleaned[j + 1].lean - 2 * cleaned[j].lean + cleaned[j - 1].lean);
+                d2Cnt++;
+              }
+              if (d2Cnt > 0) cSmooth = clamp(Math.round(100 - (d2Sum / d2Cnt) * 9.5), 25, 100);
+            }
             const spdCls = ap.spd < 40 ? 'hairpin' : ap.spd < 65 ? 'tight' : ap.spd < 95 ? 'flowing' : 'fast';
+            const leanCls = peak < 15 ? 'gentle' : peak < 25 ? 'moderate' : peak < 35 ? 'sport' : 'limit';
             curves.push({
               dir: sign < 0 ? 'L' : 'R',
               peakLean: +peak.toFixed(1),
@@ -161,7 +216,9 @@ window.KurvenImport = (() => {
               entryBrakeG: +Math.abs(Math.min(0, entryBrake)).toFixed(2),
               exitAccelG: +Math.max(0, exitAccel).toFixed(2),
               trailBrake,
+              smooth: cSmooth,
               spdCls,
+              leanCls,
               lat: +ap.lat.toFixed(5),
               lon: +ap.lon.toFixed(5),
               elev: Math.round(ap.elev),
@@ -190,7 +247,7 @@ window.KurvenImport = (() => {
     else {
       const step = (n - 1) / (target - 1);
       for (let k = 0; k < target; k++) keep.add(Math.round(k * step));
-      curves.slice().sort((a, b) => b.peakLean - a.peakLean).slice(0, 4).forEach((c) => keep.add(c.rawIdx));
+      curves.slice().sort((a, b) => b.peakLean - a.peakLean).slice(0, 5).forEach((c) => keep.add(c.rawIdx));
     }
     const sortedKeep = [...keep].sort((a, b) => a - b);
     const track = sortedKeep.map((idx) => {
@@ -198,32 +255,45 @@ window.KurvenImport = (() => {
       return [+c.lat.toFixed(5), +c.lon.toFixed(5), Math.round(c.elev), +c.spd.toFixed(1), +c.lean.toFixed(1), +c.accX.toFixed(2)];
     });
 
-    const topCurves = curves.slice().sort((a, b) => b.peakLean - a.peakLean).slice(0, 4).map((tc) => {
-      const tIdx = sortedKeep.reduce((best, val, k) => (Math.abs(val - tc.rawIdx) < Math.abs(sortedKeep[best] - tc.rawIdx) ? k : best), 0);
-      return { ...tc, trackIdx: tIdx };
-    });
+    const topCurves = curves
+      .slice()
+      .sort((a, b) => (b.peakLean + b.apexSpeed * 0.08) - (a.peakLean + a.apexSpeed * 0.08))
+      .slice(0, 4)
+      .map((tc) => {
+        const tIdx = sortedKeep.reduce((best, val, k) => (Math.abs(val - tc.rawIdx) < Math.abs(sortedKeep[best] - tc.rawIdx) ? k : best), 0);
+        const { rawIdx, ...rest } = tc;
+        return { ...rest, trackIdx: tIdx };
+      });
 
     const asymP95 = +(p95Left - p95Right).toFixed(1);
-    const smoothnessScore = 82;
-    const flowScore = Math.round(clamp(smoothnessScore * 0.55 + clamp(100 - Math.abs(asymP95) * 6.5, 45, 100) * 0.25 + clamp(curvesPer10Km * 9, 25, 100) * 0.2, 40, 98));
+    const smoothnessScore = leanJerks.length
+      ? Math.round(clamp(100 - (leanJerks.reduce((s, v) => s + v, 0) / leanJerks.length) * 8.5, 35, 99))
+      : 75;
+    const symComp = clamp(100 - Math.abs(asymP95) * 6.5, 40, 100);
+    const curveAct = clamp(curvesPer10Km * 9, 20, 100);
+    const flowScore = Math.round(clamp(smoothnessScore * 0.55 + symComp * 0.25 + curveAct * 0.20, 30, 99));
 
     const dt = new Date((meta.ts || Math.floor(Date.now() / 1000)) * 1000);
     const yyyy = dt.getFullYear();
     const mm = String(dt.getMonth() + 1).padStart(2, '0');
     const dd = String(dt.getDate()).padStart(2, '0');
+    const country = meta.country || 'Import';
+    const region = meta.region || 'Lokal importiert';
+    const regionGroup = meta.regionGroup || classifyRegionGroup(country, region);
 
     return {
       id: meta.rideId ? String(meta.rideId) : ('imp-' + Date.now() + '-' + Math.floor(Math.random() * 999)),
       imported: true,
+      source: meta.source || 'local',
       title: meta.title || 'Importierte Tour',
       date: `${yyyy}-${mm}-${dd}`,
       time: `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`,
       month: `${yyyy}-${mm}`,
       ts: Math.floor(dt.getTime() / 1000),
-      country: meta.country || 'Import',
-      region: meta.region || 'Lokal importiert',
-      regionGroup: meta.regionGroup || 'Importiert',
-      rideType: elevGain >= 950 ? 'Alpen & Pässe' : curvesPer10Km >= 5.5 ? 'Kurvenjagd' : distanceKm >= 130 ? 'Langstrecke' : 'Hausrunde',
+      country,
+      region,
+      regionGroup,
+      rideType: classifyRideType(distanceKm, curvesPer10Km, elevGain, country),
       startPlace: meta.startPlace || '',
       endPlace: meta.endPlace || '',
       distanceKm,
@@ -261,8 +331,8 @@ window.KurvenImport = (() => {
     };
   }
 
-  function parseRideLinkJson(text, filename) {
-    const raw = JSON.parse(text);
+  function parseRideLinkJson(text, filename, source = 'local') {
+    const raw = typeof text === 'string' ? JSON.parse(text) : text;
     const r = raw.ride || {};
     const s = r.summary || {};
     const pts = raw.data || [];
@@ -278,24 +348,28 @@ window.KurvenImport = (() => {
       hdg: Number(p.gpsTrueCourse || 0)
     }));
 
+    const country = r.startLocation?.country || 'Deutschland';
+    const region = r.startLocation?.region || 'Unbekannt';
+
     return buildRideFromSamples({
       rideId: r.id || null,
+      source,
       hasGyro: true,
-      title: r.title || filename.replace(/\.json$/i, ''),
+      title: r.title || (filename || 'RideLink Tour').replace(/\.json$/i, ''),
       ts: r.date || samples[0].t,
-      country: r.startLocation?.country || 'Import',
-      region: r.startLocation?.region || 'Lokal importiert',
-      regionGroup: r.startLocation?.country === 'Sverige' ? 'Schweden' : r.startLocation?.region === 'Bayern' ? 'Bayern' : 'Importiert',
+      country,
+      region,
+      regionGroup: classifyRegionGroup(country, region),
       startPlace: r.startLocation?.place || '',
       endPlace: r.endLocation?.place || '',
-      distanceKm: s.distance ? s.distance / 1000 : 0,
-      durationMin: s.duration ? s.duration / 60 : 0,
+      distanceKm: s.distance ? Number(s.distance) / 1000 : 0,
+      durationMin: s.duration ? Number(s.duration) / 60 : 0,
       speedMaxKmh: s.speedMax ? Number(s.speedMax) * 3.6 : 0,
       speedAvgKmh: s.speedAvg ? Number(s.speedAvg) * 3.6 : 0
     }, samples);
   }
 
-  function parseGpx(text, filename) {
+  function parseGpx(text, filename, source = 'local') {
     const doc = new DOMParser().parseFromString(text, 'application/xml');
     const trkpts = Array.from(doc.querySelectorAll('trkpt'));
     if (trkpts.length < 10) throw new Error('GPX enthält zu wenige Trackpunkte (< 10).');
@@ -340,6 +414,7 @@ window.KurvenImport = (() => {
     }
 
     return buildRideFromSamples({
+      source,
       hasGyro: false,
       title,
       ts: rawPts[0].t,
@@ -356,9 +431,9 @@ window.KurvenImport = (() => {
         const text = await file.text();
         let ride;
         if (file.name.toLowerCase().endsWith('.gpx') || text.trim().startsWith('<')) {
-          ride = parseGpx(text, file.name);
+          ride = parseGpx(text, file.name, 'local');
         } else {
-          ride = parseRideLinkJson(text, file.name);
+          ride = parseRideLinkJson(text, file.name, 'local');
         }
         results.push({ ok: true, filename: file.name, ride });
       } catch (err) {
@@ -368,7 +443,7 @@ window.KurvenImport = (() => {
     return results;
   }
 
-  function fetchJsonp(url, timeoutMs = 12000) {
+  function fetchJsonp(url, timeoutMs = 15000) {
     return new Promise((resolve, reject) => {
       const cbName = `__kurvenJsonpCb_${Date.now()}_${Math.random().toString(36).slice(2)}`;
       const script = document.createElement('script');
@@ -397,79 +472,95 @@ window.KurvenImport = (() => {
     });
   }
 
-  function fetchJsonp(url, timeoutMs = 12000) {
-    return new Promise((resolve, reject) => {
-      const cbName = `__kurvenJsonpCb_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-      const script = document.createElement('script');
-      const cleanup = () => {
-        clearTimeout(timer);
-        delete window[cbName];
-        if (script.parentNode) script.parentNode.removeChild(script);
-      };
-      const timer = setTimeout(() => {
-        cleanup();
-        reject(new Error('JSONP Timeout'));
-      }, timeoutMs);
-
-      window[cbName] = (payload) => {
-        cleanup();
-        resolve(payload);
-      };
-      script.onerror = () => {
-        cleanup();
-        reject(new Error('JSONP Script-Fehler'));
-      };
-
-      const sep = url.includes('?') ? '&' : '?';
-      script.src = `${url}${sep}callback=${encodeURIComponent(cbName)}`;
-      document.head.appendChild(script);
-    });
-  }
-
-  async function syncFromCloud(baseRides) {
+  async function syncFromCloud(baseRides, options = {}) {
+    const forceReparse = Boolean(options.forceReparse);
     try {
       const reqUrl = `${CLOUD_SYNC_URL}&t=${Date.now()}`;
       let data = null;
       try {
-        const res = await fetch(reqUrl);
+        const res = await fetch(reqUrl, { cache: 'no-store' });
         if (res.ok) data = await res.json();
       } catch (_) {
         data = await fetchJsonp(reqUrl);
       }
       if (!data || !data.ok || !Array.isArray(data.rides)) {
-        return { added: 0, rides: loadImportedRides() };
+        return { ok: false, added: 0, totalCloud: 0, rides: loadImportedRides(), error: 'Ungültige Cloud-Antwort' };
       }
 
-      const currentImported = loadImportedRides();
-      const knownIds = new Set([
-        ...(baseRides || []).map((r) => String(r.id)),
-        ...currentImported.map((r) => String(r.id))
-      ]);
+      const baseIds = new Set((baseRides || []).map((r) => String(r.id)));
+      const currentImported = loadImportedRides().filter((r) => !baseIds.has(String(r.id)));
+      const existingById = new Map(currentImported.map((r) => [String(r.id), r]));
 
       let added = 0;
+      let updated = 0;
       for (const item of data.rides) {
         const rId = String(item.rideId || '');
-        if (!rId || knownIds.has(rId) || !item.rawJson) continue;
+        if (!rId || baseIds.has(rId) || !item.rawJson) continue;
+
+        const existing = existingById.get(rId);
+        // Re-parse if new, forced, or missing upgraded telemetry fields (source/smooth)
+        const needsUpgrade = existing && (!existing.source || existing.source !== 'cloud');
+        if (existing && !forceReparse && !needsUpgrade) continue;
+
         try {
-          const parsedRide = parseRideLinkJson(item.rawJson, `ridelink-${rId}.json`);
+          const parsedRide = parseRideLinkJson(item.rawJson, `ridelink-${rId}.json`, 'cloud');
           parsedRide.id = rId;
-          currentImported.unshift(parsedRide);
-          knownIds.add(rId);
-          added++;
+          if (existing) {
+            const idx = currentImported.findIndex((r) => String(r.id) === rId);
+            if (idx >= 0) currentImported[idx] = parsedRide;
+            updated++;
+          } else {
+            currentImported.unshift(parsedRide);
+            added++;
+          }
+          existingById.set(rId, parsedRide);
         } catch (parseErr) {
           console.warn('Cloud-Tour konnte nicht geparst werden:', rId, parseErr);
         }
       }
 
-      if (added > 0) {
+      if (added > 0 || updated > 0) {
         saveImportedRides(currentImported);
       }
-      return { added, rides: currentImported };
+
+      const cloudCount = currentImported.filter((r) => r.source === 'cloud').length;
+      const syncMeta = {
+        lastSyncTs: Date.now(),
+        cloudTotalRemote: data.rides.length,
+        cloudSyncedCount: cloudCount,
+        ok: true
+      };
+      saveSyncMeta(syncMeta);
+
+      return {
+        ok: true,
+        added,
+        updated,
+        totalCloud: data.rides.length,
+        cloudSyncedCount: cloudCount,
+        rides: currentImported,
+        meta: syncMeta
+      };
     } catch (err) {
       console.warn('Kurvenchronik Cloud-Sync nicht erreichbar:', err);
-      return { added: 0, rides: loadImportedRides() };
+      return {
+        ok: false,
+        added: 0,
+        updated: 0,
+        totalCloud: 0,
+        rides: loadImportedRides(),
+        error: err.message || 'Netzwerkfehler'
+      };
     }
   }
 
-  return { loadImportedRides, saveImportedRides, importFiles, syncFromCloud };
+  return {
+    loadImportedRides,
+    saveImportedRides,
+    loadSyncMeta,
+    importFiles,
+    parseRideLinkJson,
+    parseGpx,
+    syncFromCloud
+  };
 })();
