@@ -448,6 +448,18 @@ html[data-theme="light"] .kc-icon-btn .icon-sun { display: none; }
 .m3d-speed-presets {
   padding: 2px; background: rgba(0, 0, 0, 0.16);
 }
+.m3d-glb-loader {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  z-index: 6; pointer-events: none;
+  padding: 8px 16px; border-radius: 999px;
+  background: rgba(7, 13, 11, 0.86); border: 1px solid rgba(245, 184, 46, 0.55);
+  color: var(--accent-gold); font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  transition: opacity 0.35s ease;
+}
+.m3d-glb-loader.done {
+  opacity: 0;
+}
 .kc-mini-seg button {
   padding: 5px 10px; border: none; border-radius: 999px; background: transparent;
   color: var(--text-secondary); font-size: 0.75rem; font-weight: 600; cursor: pointer;

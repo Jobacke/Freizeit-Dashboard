@@ -1,5 +1,5 @@
 {
-  "version": "1.6.2",
+  "version": "1.6.3",
   "date": "2026-12-06",
-  "notes": "Kurvenchronik v1.6.2: Prominenter 'Alle Filter zurücksetzen'-Button direkt bei den Reglern + optimiertes iPhone-Laden der Versys-3D-Datei mit Fortschrittsanzeige"
+  "notes": "Kurvenchronik v1.6.3: Gut sichtbare, zentrierte Lade-Anzeige für das Versys-1000-SE-3D-Modell (mit Prozent-Fortschritt und sanftem Ausblenden)"
 }

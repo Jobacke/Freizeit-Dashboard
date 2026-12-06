@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/kurven.css?v=12" />
+  <link rel="stylesheet" href="css/kurven.css?v=13" />
   <script>
     try {
       const savedTheme = localStorage.getItem('freizeit_board_theme') || 'dark';
@@ -46,7 +46,7 @@
         <div class="kc-brand-text">
           <div class="kc-title-row">
             <h1 class="kc-title">Kurvenchronik</h1>
-            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum sofortigen Prüfen &amp; Laden von Updates">v1.6.2</span>
+            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum sofortigen Prüfen &amp; Laden von Updates">v1.6.3</span>
           </div>
           <span class="kc-subtitle">RideLink Telemetrie · 3D-Modell · Trainingscoach</span>
         </div>
@@ -399,6 +399,7 @@
 
           <div class="kc-3d-canvas-wrap">
             <canvas id="canvas-3d-bike"></canvas>
+            <div class="m3d-glb-loader" id="m3d-glb-loader">⏳ Lade Versys 1000 SE…</div>
             <div class="m3d-hud-top">
               <div class="m3d-hud-pill"><span class="lbl">Schräglage</span><strong id="hud-lean">0.0°</strong></div>
               <div class="m3d-hud-pill"><span class="lbl">Tempo</span><strong id="hud-speed">0 km/h</strong></div>
@@ -777,7 +778,7 @@
     </section>
 
     <footer class="kc-footer">
-      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.6.2</strong></span>
+      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.6.3</strong></span>
       <span>·</span>
       <span>RideLink Telemetrie-Engine</span>
       <span>·</span>
@@ -834,9 +835,9 @@
   <script src="js/kurven-charts.js?v=2"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
-  <script src="js/kurven-3d.js?v=5"></script>
+  <script src="js/kurven-3d.js?v=6"></script>
   <script src="js/kurven-coach.js?v=17"></script>
   <script src="js/kurven-import.js?v=2"></script>
-  <script src="js/kurven-app.js?v=30"></script>
+  <script src="js/kurven-app.js?v=31"></script>
 </body>
 </html>
