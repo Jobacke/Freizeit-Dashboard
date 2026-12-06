@@ -428,7 +428,8 @@ window.Kurven3D = (() => {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(w, h, false);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.28;
+      renderer.toneMappingExposure = 1.18;
+      if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
 
       scene.add(new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.35));
       const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
@@ -488,14 +489,14 @@ window.Kurven3D = (() => {
       const bike = createVersys1000SEMesh();
       scene.add(bike.root);
 
-      // Optional Blender .glb override (place file at kurvenchronik/models/versys-1000-se.glb)
+      // Real 3D Scan of user's Kawasaki Versys 1000 SE (Scaniverse .glb with photo texture)
       if (window.THREE && window.THREE.GLTFLoader) {
-        new window.THREE.GLTFLoader().load('./models/versys-1000-se.glb', (gltf) => {
+        new window.THREE.GLTFLoader().load('./models/versys-1000-se.glb?v=2', (gltf) => {
           const glbModel = gltf.scene;
-          glbModel.rotation.y = Math.PI;
+          // Scaniverse model already has front at +Z and rear panniers/topcase at -Z
+          glbModel.rotation.y = 0;
 
-          // Hochglanz-Klarlack-Shader (Anthrazit-Metallic: 0x262c34 | Racing-Green: 0x2e8b12)
-          const paintMat = new window.THREE.MeshPhysicalMaterial({
+          const fallbackMat = new window.THREE.MeshPhysicalMaterial({
             color: 0x262c34,
             metalness: 0.72,
             roughness: 0.22,
@@ -503,17 +504,30 @@ window.Kurven3D = (() => {
             clearcoatRoughness: 0.08
           });
 
+          const maxAniso = renderer.capabilities?.getMaxAnisotropy ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
+
           glbModel.traverse((child) => {
             if (!child.isMesh) return;
             child.castShadow = true;
             child.receiveShadow = true;
-            child.material = paintMat;
+            const mat = child.material;
+            if (mat && mat.map) {
+              if (THREE.sRGBEncoding) mat.map.encoding = THREE.sRGBEncoding;
+              mat.map.anisotropy = maxAniso;
+              mat.map.needsUpdate = true;
+              mat.roughness = 0.56;
+              mat.metalness = 0.10;
+              mat.side = THREE.DoubleSide;
+              mat.needsUpdate = true;
+            } else {
+              child.material = fallbackMat;
+            }
           });
 
           const box = new window.THREE.Box3().setFromObject(glbModel);
           const size = box.getSize(new window.THREE.Vector3());
           const maxDim = Math.max(size.x, size.y, size.z) || 1;
-          const scale = 2.27 / maxDim; // Exact 2270 mm Versys 1000 SE length
+          const scale = 2.38 / maxDim; // Versys 1000 SE incl. Topcase (~2380 mm)
           glbModel.scale.setScalar(scale);
           box.setFromObject(glbModel);
           const center = box.getCenter(new window.THREE.Vector3());

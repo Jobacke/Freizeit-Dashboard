@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
+  "version": "1.4.1",
   "date": "2026-12-06",
-  "notes": "Kurvenchronik v1.4.0: Vollautomatischer Moppedtagebuch Cloud-Sync inkl. Status-UI, Live-Refresh, voller Telemetrie/Hall-of-Fame-Integration & 3D-Sortier-Fix"
+  "notes": "Kurvenchronik v1.4.1: Echter 3D-Scan deiner Kawasaki Versys 1000 SE (mit Original-Fototextur, 2K-GPU-Optimierung & exakter Ausrichtung)"
 }
