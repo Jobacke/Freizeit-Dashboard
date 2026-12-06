@@ -1,5 +1,5 @@
 {
-  "version": "1.6.3",
+  "version": "1.6.4",
   "date": "2026-12-06",
-  "notes": "Kurvenchronik v1.6.3: Gut sichtbare, zentrierte Lade-Anzeige für das Versys-1000-SE-3D-Modell (mit Prozent-Fortschritt und sanftem Ausblenden)"
+  "notes": "Kurvenchronik v1.6.4: Kompakte iPhone-Filterleiste (standardmäßig eingeklappt mit Zähler & Active-Filter-Pills + schlanke 1-Zeilen-Schieberegler-Konsole)"
 }

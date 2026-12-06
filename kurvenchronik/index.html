@@ -46,7 +46,7 @@
         <div class="kc-brand-text">
           <div class="kc-title-row">
             <h1 class="kc-title">Kurvenchronik</h1>
-            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum sofortigen Prüfen &amp; Laden von Updates">v1.6.3</span>
+            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum sofortigen Prüfen &amp; Laden von Updates">v1.6.4</span>
           </div>
           <span class="kc-subtitle">RideLink Telemetrie · 3D-Modell · Trainingscoach</span>
         </div>
@@ -81,8 +81,16 @@
     <section class="kc-filter-bar glass-panel" id="kc-filter-bar" aria-label="Telemetrie-Filter">
       <div class="kc-filter-mobile-head">
         <span class="kc-filter-badge" id="kc-filter-summary-mobile">Lade Daten…</span>
-        <button type="button" class="kc-filter-toggle-btn" id="kc-filter-toggle-btn" aria-expanded="false">⚙️ Filter</button>
+        <div class="kc-filter-mobile-actions">
+          <button type="button" class="kc-filter-mini-reset" id="filter-reset-mobile-btn" hidden title="Alle Filter zurücksetzen" aria-label="Alle Filter zurücksetzen">↺</button>
+          <button type="button" class="kc-filter-toggle-btn" id="kc-filter-toggle-btn" aria-expanded="false">
+            <span>⚙️ Filter</span>
+            <span class="kc-filter-count" id="kc-filter-count-badge" hidden>0</span>
+            <span class="kc-filter-chev" aria-hidden="true">▾</span>
+          </button>
+        </div>
       </div>
+      <div class="kc-mobile-active-pills" id="kc-mobile-active-pills" hidden aria-label="Aktive Filter"></div>
       <div class="kc-filter-fields" id="kc-filter-fields">
         <div class="kc-filter-group">
           <label for="filter-region">Region</label>
@@ -778,7 +786,7 @@
     </section>
 
     <footer class="kc-footer">
-      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.6.3</strong></span>
+      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.6.4</strong></span>
       <span>·</span>
       <span>RideLink Telemetrie-Engine</span>
       <span>·</span>

@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.6.3';
+  const KC_VERSION = '1.6.4';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -361,6 +361,85 @@
     }
   }
 
+  const RANGE_FILTER_META = {
+    minLean: { icon: '📐', op: '≥', unit: '°' },
+    minDensity: { icon: '🔥', op: '≥', unit: '/10km' },
+    minHairpins: { icon: '🏔️', op: '≥', unit: ' Stk.' },
+    minFlow: { icon: '🌊', op: '≥', unit: ' Pkt.' },
+    minDist: { icon: '🛣️', op: '≥', unit: ' km' },
+    minElev: { icon: '⛰️', op: '≥', unit: ' hm' },
+    maxAsym: { icon: '⚖️', op: '≤', unit: '°' }
+  };
+
+  function updateSliderFill(slider) {
+    if (!slider) return;
+    const min = Number(slider.min) || 0;
+    const max = Number(slider.max) || 100;
+    const val = Number(slider.value) || 0;
+    const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+    slider.style.setProperty('--pct', `${pct.toFixed(1)}%`);
+  }
+
+  function countActiveFilters(f) {
+    let n = 0;
+    if (f.region !== 'all') n++;
+    if (f.month !== 'all') n++;
+    if (f.type !== 'all') n++;
+    if (f.rideId !== 'all') n++;
+    RANGE_FILTER_KEYS.forEach((k) => { if ((f[k] || 0) > 0) n++; });
+    n += f.quick.size;
+    return n;
+  }
+
+  function renderMobileActiveFilterUI(f) {
+    const count = countActiveFilters(f);
+    const badge = document.getElementById('kc-filter-count-badge');
+    const toggle = document.getElementById('kc-filter-toggle-btn');
+    const miniReset = document.getElementById('filter-reset-mobile-btn');
+    const pillsWrap = document.getElementById('kc-mobile-active-pills');
+
+    if (badge) {
+      badge.textContent = String(count);
+      badge.hidden = count === 0;
+    }
+    if (toggle) toggle.classList.toggle('has-filters', count > 0);
+    if (miniReset) miniReset.hidden = count === 0;
+    if (!pillsWrap) return;
+
+    if (count === 0) {
+      pillsWrap.hidden = true;
+      pillsWrap.innerHTML = '';
+      return;
+    }
+
+    const pills = [];
+    if (f.region !== 'all') pills.push({ kind: 'select', id: 'filter-region', label: `🗺️ ${f.region}` });
+    if (f.month !== 'all') {
+      const opt = document.querySelector(`#filter-month option[value="${CSS.escape(f.month)}"]`);
+      pills.push({ kind: 'select', id: 'filter-month', label: `📅 ${opt ? opt.textContent : f.month}` });
+    }
+    if (f.type !== 'all') pills.push({ kind: 'select', id: 'filter-type', label: `🏍️ ${f.type}` });
+    if (f.rideId !== 'all') {
+      const r = state.allRides.find((x) => String(x.id) === f.rideId);
+      pills.push({ kind: 'select', id: 'filter-ride', label: `📍 ${r ? r.title : 'Einzeltour'}` });
+    }
+    RANGE_FILTER_KEYS.forEach((k) => {
+      const v = f[k] || 0;
+      if (v > 0) {
+        const meta = RANGE_FILTER_META[k];
+        const vStr = String(v).replace('.', ',');
+        pills.push({ kind: 'range', key: k, label: `${meta.icon} ${meta.op} ${vStr}${meta.unit}` });
+      }
+    });
+    if (f.quick.has('trailbrake')) pills.push({ kind: 'quick', key: 'trailbrake', label: '🛑 Trail-Braking' });
+    if (f.quick.has('cloud')) pills.push({ kind: 'quick', key: 'cloud', label: '☁️ Mopped-Sync' });
+
+    pillsWrap.hidden = false;
+    pillsWrap.innerHTML = pills.map((p) =>
+      `<button type="button" class="kc-active-pill" data-kind="${p.kind}" data-key="${escapeHtml(p.key || p.id)}">${escapeHtml(p.label)}<span class="pill-x" aria-hidden="true">×</span></button>`
+    ).join('');
+  }
+
   function initFilterListeners() {
     const mobileToggle = document.getElementById('kc-filter-toggle-btn');
     const filterBar = document.getElementById('kc-filter-bar');
@@ -384,12 +463,16 @@
       const slider = document.getElementById(`rf-${key}-slider`);
       const num = document.getElementById(`rf-${key}-num`);
       const box = document.querySelector(`.kc-rf-box[data-rf="${key}"]`);
+      updateSliderFill(slider);
       const setVal = (raw, syncNum = true) => {
         const maxNum = Number(num?.max) || 9999;
         const maxSlider = Number(slider?.max) || maxNum;
         const v = Math.max(0, Math.min(maxNum, Number(raw) || 0));
         state.filters[key] = v;
-        if (slider) slider.value = String(Math.min(maxSlider, v));
+        if (slider) {
+          slider.value = String(Math.min(maxSlider, v));
+          updateSliderFill(slider);
+        }
         if (syncNum && num) num.value = String(v);
         if (box) box.classList.toggle('active', v > 0);
         applyFiltersAndRender();
@@ -420,6 +503,32 @@
       });
     });
 
+    document.getElementById('kc-mobile-active-pills')?.addEventListener('click', (ev) => {
+      const pill = ev.target.closest('.kc-active-pill');
+      if (!pill) return;
+      const { kind, key } = pill.dataset;
+      if (kind === 'select') {
+        const sel = document.getElementById(key);
+        if (sel) sel.value = 'all';
+        if (key === 'filter-region') state.filters.region = 'all';
+        if (key === 'filter-month') state.filters.month = 'all';
+        if (key === 'filter-type') state.filters.type = 'all';
+        if (key === 'filter-ride') state.filters.rideId = 'all';
+      } else if (kind === 'range') {
+        state.filters[key] = 0;
+        const slider = document.getElementById(`rf-${key}-slider`);
+        const num = document.getElementById(`rf-${key}-num`);
+        const box = document.querySelector(`.kc-rf-box[data-rf="${key}"]`);
+        if (slider) { slider.value = '0'; updateSliderFill(slider); }
+        if (num) num.value = '0';
+        if (box) box.classList.remove('active');
+      } else if (kind === 'quick') {
+        state.filters.quick.delete(key);
+        document.querySelector(`#kc-qf-chips .kc-qf-chip[data-qf="${key}"]`)?.classList.remove('active');
+      }
+      applyFiltersAndRender();
+    });
+
     const resetAllFilters = () => {
       document.getElementById('filter-region').value = 'all';
       document.getElementById('filter-month').value = 'all';
@@ -429,7 +538,7 @@
         const slider = document.getElementById(`rf-${key}-slider`);
         const num = document.getElementById(`rf-${key}-num`);
         const box = document.querySelector(`.kc-rf-box[data-rf="${key}"]`);
-        if (slider) slider.value = '0';
+        if (slider) { slider.value = '0'; updateSliderFill(slider); }
         if (num) num.value = '0';
         if (box) box.classList.remove('active');
       });
@@ -454,6 +563,7 @@
 
     document.getElementById('filter-reset-btn')?.addEventListener('click', resetAllFilters);
     document.getElementById('filter-reset-all-btn')?.addEventListener('click', resetAllFilters);
+    document.getElementById('filter-reset-mobile-btn')?.addEventListener('click', resetAllFilters);
   }
 
   function applyFiltersAndRender() {
@@ -468,6 +578,7 @@
     const rb2 = document.getElementById('filter-reset-all-btn');
     if (rb1) rb1.hidden = !isFiltered;
     if (rb2) rb2.hidden = !isFiltered;
+    renderMobileActiveFilterUI(f);
 
     const totalKm = state.filteredRides.reduce((s, r) => s + r.distanceKm, 0);
     const totalCurves = state.filteredRides.reduce((s, r) => s + r.curveCount, 0);
