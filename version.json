@@ -1,5 +1,5 @@
 {
-  "version": "1.6.9",
+  "version": "1.6.10",
   "date": "2026-12-06",
-  "notes": "Wohin heute? (v1.1.8): Klickbares Versions-Badge mit Live-Update-Check & seitlich aufklappbare Liste aller gefilterten Ziele"
+  "notes": "Wohin heute? (v1.1.9): Unnötige Stadt-Schnellauswahl im Startpunkt-Dialog entfernt – fokussiert auf GPS & freie Ortssuche"
 }
