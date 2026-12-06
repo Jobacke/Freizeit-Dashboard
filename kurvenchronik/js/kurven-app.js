@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.4.2';
+  const KC_VERSION = '1.5.0';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -19,7 +19,9 @@
       region: 'all',
       month: 'all',
       type: 'all',
-      rideId: 'all'
+      rideId: 'all',
+      minLean: 0,
+      quick: new Set()
     },
     m3d: {
       ride: null,
@@ -163,7 +165,7 @@
       calBtn.classList.toggle('active', state.calibrated);
       calBtn.setAttribute('aria-pressed', String(state.calibrated));
       updateCalibrationLabel(state.dataset?.meta?.medianStraightOffset ?? -3.1);
-      renderActiveTab();
+      applyFiltersAndRender();
       showToast(state.calibrated ? 'Auto-Nullpunkt-Kalibrierung aktiv' : 'Zeige unkalibrierte RideLink-Rohdaten');
     });
 
@@ -182,7 +184,7 @@
 
   function initPwaInstall() {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=8').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=9').then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
@@ -317,12 +319,39 @@
       });
     });
 
+    const minLeanSel = document.getElementById('filter-min-lean');
+    minLeanSel?.addEventListener('change', () => {
+      state.filters.minLean = Number(minLeanSel.value) || 0;
+      minLeanSel.classList.toggle('active', state.filters.minLean > 0);
+      applyFiltersAndRender();
+    });
+
+    document.querySelectorAll('#kc-qf-chips .kc-qf-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const key = chip.dataset.qf;
+        if (!key) return;
+        if (state.filters.quick.has(key)) {
+          state.filters.quick.delete(key);
+          chip.classList.remove('active');
+        } else {
+          state.filters.quick.add(key);
+          chip.classList.add('active');
+        }
+        applyFiltersAndRender();
+      });
+    });
+
     document.getElementById('filter-reset-btn')?.addEventListener('click', () => {
       document.getElementById('filter-region').value = 'all';
       document.getElementById('filter-month').value = 'all';
       document.getElementById('filter-type').value = 'all';
       document.getElementById('filter-ride').value = 'all';
-      state.filters = { region: 'all', month: 'all', type: 'all', rideId: 'all' };
+      if (minLeanSel) {
+        minLeanSel.value = '0';
+        minLeanSel.classList.remove('active');
+      }
+      document.querySelectorAll('#kc-qf-chips .kc-qf-chip').forEach((c) => c.classList.remove('active'));
+      state.filters = { region: 'all', month: 'all', type: 'all', rideId: 'all', minLean: 0, quick: new Set() };
       applyFiltersAndRender();
     });
   }
@@ -334,10 +363,19 @@
       if (f.region !== 'all' && r.regionGroup !== f.region) return false;
       if (f.month !== 'all' && r.month !== f.month) return false;
       if (f.type !== 'all' && r.rideType !== f.type) return false;
+      if (f.minLean > 0 && getRideMaxLean(r) < f.minLean) return false;
+      if (f.quick.has('curvy') && (r.curvesPer10Km || 0) < 8) return false;
+      if (f.quick.has('hairpins') && (r.hairpinCount || 0) < 10) return false;
+      if (f.quick.has('topflow') && (r.flowScore || 0) < 65) return false;
+      if (f.quick.has('trailbrake') && (r.trailBrakeCount || 0) < 1) return false;
+      if (f.quick.has('balanced') && (Math.abs(r.asymP95 || 0) > 1.5 || (r.curveCount || 0) < 5)) return false;
+      if (f.quick.has('long') && (r.distanceKm || 0) < 100) return false;
+      if (f.quick.has('mountain') && (r.elevGainM || 0) < 800) return false;
+      if (f.quick.has('cloud') && r.source !== 'cloud') return false;
       return true;
     });
 
-    const isFiltered = f.region !== 'all' || f.month !== 'all' || f.type !== 'all' || f.rideId !== 'all';
+    const isFiltered = f.region !== 'all' || f.month !== 'all' || f.type !== 'all' || f.rideId !== 'all' || f.minLean > 0 || f.quick.size > 0;
     document.getElementById('filter-reset-btn').hidden = !isFiltered;
 
     const totalKm = state.filteredRides.reduce((s, r) => s + r.distanceKm, 0);
@@ -416,6 +454,9 @@
         <span class="kc-kpi-sub">Gipfel max. ${maxElev.toLocaleString('de-DE')} m</span>
       </div>
     `;
+
+    // Records / Bestenliste (live-filtered, 1-click 3D jump)
+    renderRecordsGrid(rides);
 
     // Symmetry Visual
     const avgP95L = rides.length ? rides.reduce((s, r) => s + r.p95Left, 0) / rides.length : 0;
@@ -516,6 +557,62 @@
         <span class="reg-val">${rg.density.toFixed(1)} /10km</span>
       </div>
     `).join('');
+  }
+
+  function renderRecordsGrid(rides) {
+    const wrap = document.getElementById('kc-records-grid');
+    const chip = document.getElementById('records-scope-chip');
+    if (!wrap) return;
+    if (chip) {
+      chip.textContent = rides.length === state.allRides.length
+        ? `Alle ${rides.length} Touren`
+        : `Filter aktiv (${rides.length} Touren)`;
+    }
+    if (!rides.length) {
+      wrap.innerHTML = '<div class="kc-note-box" style="grid-column:1/-1">Keine Touren im aktuellen Filter – passe die Filter oben an oder klicke auf „Zurücksetzen“.</div>';
+      return;
+    }
+
+    const pickMax = (fn) => rides.reduce((best, r) => (!best || fn(r) > fn(best) ? r : best), null);
+    const fmtDeDate = (iso) => {
+      if (!iso || !iso.includes('-')) return iso || '';
+      const [y, m, d] = iso.split('-');
+      return `${d}.${m}.${y}`;
+    };
+
+    const records = [
+      { label: '◀ Tiefste links', accent: '#38bdf8', ride: pickMax(getRideMaxLeft), val: (r) => `${getRideMaxLeft(r).toFixed(1).replace('.', ',')}°` },
+      { label: '▶ Tiefste rechts', accent: '#f5b82e', ride: pickMax(getRideMaxRight), val: (r) => `${getRideMaxRight(r).toFixed(1).replace('.', ',')}°` },
+      { label: '⚡ Kurvigste Tour', accent: '#10b981', ride: pickMax((r) => r.curvesPer10Km || 0), val: (r) => `${(r.curvesPer10Km || 0).toFixed(1).replace('.', ',')} /10km` },
+      { label: '🏁 Meiste Kurven', accent: '#10b981', ride: pickMax((r) => r.curveCount || 0), val: (r) => `${(r.curveCount || 0).toLocaleString('de-DE')}` },
+      { label: '🌊 Bester Flow', accent: '#38bdf8', ride: pickMax((r) => r.flowScore || 0), val: (r) => `${r.flowScore || 0} Pkt.` },
+      { label: '🏔️ Meiste Kehren', accent: '#fb923c', ride: pickMax((r) => r.hairpinCount || 0), val: (r) => `${r.hairpinCount || 0}` },
+      { label: '🛣️ Längste Tour', accent: '#f5b82e', ride: pickMax((r) => r.distanceKm || 0), val: (r) => `${Math.round(r.distanceKm || 0).toLocaleString('de-DE')} km` },
+      { label: '⛰️ Höchster Punkt', accent: '#fb923c', ride: pickMax((r) => r.elevMaxM || 0), val: (r) => `${(r.elevMaxM || 0).toLocaleString('de-DE')} m` },
+      { label: '📈 Meiste Höhenm.', accent: '#fb923c', ride: pickMax((r) => r.elevGainM || 0), val: (r) => `${(r.elevGainM || 0).toLocaleString('de-DE')} hm` },
+      { label: '🛑 Max. Brems-G', accent: '#fb7185', ride: pickMax((r) => r.maxBrakeG || 0), val: (r) => `−${(r.maxBrakeG || 0).toFixed(2).replace('.', ',')} G` }
+    ];
+
+    wrap.innerHTML = records.map((rec) => {
+      const r = rec.ride;
+      if (!r) return '';
+      return `
+        <button type="button" class="kc-rec-item" data-rec-3d="${escapeHtml(String(r.id))}" style="--rec-accent:${rec.accent}">
+          <div class="kc-rec-top">
+            <span class="kc-rec-label">${rec.label}</span>
+          </div>
+          <div class="kc-rec-val">${rec.val(r)}</div>
+          <div>
+            <div class="kc-rec-tour" title="${escapeHtml(r.title)}">${escapeHtml(r.title)}</div>
+            <div class="kc-rec-date">${fmtDeDate(r.date)} · 3D öffnen →</div>
+          </div>
+        </button>
+      `;
+    }).join('');
+
+    wrap.querySelectorAll('[data-rec-3d]').forEach((btn) => {
+      btn.addEventListener('click', () => openRideIn3D(btn.getAttribute('data-rec-3d')));
+    });
   }
 
   /* ========================================================================

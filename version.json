@@ -1,5 +1,5 @@
 {
-  "version": "1.4.2",
+  "version": "1.5.0",
   "date": "2026-12-06",
-  "notes": "Kurvenchronik v1.4.2: Butterweiche 60-FPS-Glättung im 3D-Replay (stufenlose Interpolation für Schräglage, Tempo, Brems/Gas & 3D-Streckenmarker)"
+  "notes": "Kurvenchronik v1.5.0: Neue Kurven-Schnellfilter (Schräglage, Kurvenjäger, Spitzkehren, Top-Flow, Trail-Braking, Symmetrie, Mopped-Sync) + klickbare Rekorde & Bestenliste mit 3D-Sprung"
 }

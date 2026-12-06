@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/kurven.css?v=8" />
+  <link rel="stylesheet" href="css/kurven.css?v=9" />
   <script>
     try {
       const savedTheme = localStorage.getItem('freizeit_board_theme') || 'dark';
@@ -46,7 +46,7 @@
         <div class="kc-brand-text">
           <div class="kc-title-row">
             <h1 class="kc-title">Kurvenchronik</h1>
-            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum sofortigen Prüfen &amp; Laden von Updates">v1.4.2</span>
+            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum sofortigen Prüfen &amp; Laden von Updates">v1.5.0</span>
           </div>
           <span class="kc-subtitle">RideLink Telemetrie · 3D-Modell · Trainingscoach</span>
         </div>
@@ -117,6 +117,30 @@
           <button type="button" class="kc-reset-btn" id="filter-reset-btn" hidden>Zurücksetzen</button>
         </div>
       </div>
+
+      <!-- Smart Curve & Telemetry Quick-Filter Chips -->
+      <div class="kc-quick-filters" id="kc-quick-filters" aria-label="Kurven-Schnellfilter">
+        <div class="kc-qf-lean">
+          <label for="filter-min-lean">📐 Schräglage</label>
+          <select id="filter-min-lean" class="kc-qf-select">
+            <option value="0">Alle Winkel</option>
+            <option value="20">≥ 20°</option>
+            <option value="25">≥ 25°</option>
+            <option value="30">≥ 30° (Sport)</option>
+            <option value="34">≥ 34° (Limit)</option>
+          </select>
+        </div>
+        <div class="kc-qf-chips" id="kc-qf-chips">
+          <button type="button" class="kc-qf-chip" data-qf="curvy" title="Mindestens 8 Kurven pro 10 km">🔥 Kurvenjäger (≥8/10km)</button>
+          <button type="button" class="kc-qf-chip" data-qf="hairpins" title="Mindestens 10 Spitzkehren (<40 km/h)">🏔️ Spitzkehren (≥10)</button>
+          <button type="button" class="kc-qf-chip" data-qf="topflow" title="Flow-Score mindestens 65/100">🌊 Top-Flow (≥65)</button>
+          <button type="button" class="kc-qf-chip" data-qf="trailbrake" title="Touren mit aktivem Trail-Braking">🛑 Trail-Braking</button>
+          <button type="button" class="kc-qf-chip" data-qf="balanced" title="Links-/Rechts-Symmetrie Δ ≤ 1,5°">⚖️ Symmetrie-Top</button>
+          <button type="button" class="kc-qf-chip" data-qf="long" title="Tagestouren ab 100 km">🛣️ ≥ 100 km</button>
+          <button type="button" class="kc-qf-chip" data-qf="mountain" title="Berg- & Passetappen ab 800 hm">⛰️ ≥ 800 hm</button>
+          <button type="button" class="kc-qf-chip" data-qf="cloud" title="Nur frisch aus dem Moppedtagebuch synchronisierte Touren">☁️ Mopped-Sync</button>
+        </div>
+      </div>
     </section>
 
     <!-- Primary Tab Navigation -->
@@ -145,6 +169,18 @@
     <section class="kc-panel active" id="panel-overview" role="tabpanel">
       <!-- 6 Hero KPI Cards -->
       <div class="kc-kpi-grid" id="kc-kpi-grid"></div>
+
+      <!-- Records / Bestenliste (inspired by Moppedtagebuch, live-filtered + 1-click 3D jump) -->
+      <article class="kc-card glass-panel">
+        <div class="kc-card-head">
+          <div>
+            <h2>🏆 Rekorde &amp; Bestenliste</h2>
+            <p class="kc-card-sub">Bestwerte der aktuellen Filter-Auswahl · Klick auf einen Rekord öffnet die Tour direkt im 3D-Modell</p>
+          </div>
+          <span class="kc-chip" id="records-scope-chip">Gesamte Saison</span>
+        </div>
+        <div class="kc-records-grid" id="kc-records-grid"></div>
+      </article>
 
       <!-- Symmetry & Lean Histogram Row -->
       <div class="kc-grid-2">
@@ -697,7 +733,7 @@
     </section>
 
     <footer class="kc-footer">
-      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.4.2</strong></span>
+      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.5.0</strong></span>
       <span>·</span>
       <span>RideLink Telemetrie-Engine</span>
       <span>·</span>
@@ -757,6 +793,6 @@
   <script src="js/kurven-3d.js?v=4"></script>
   <script src="js/kurven-coach.js?v=17"></script>
   <script src="js/kurven-import.js?v=2"></script>
-  <script src="js/kurven-app.js?v=23"></script>
+  <script src="js/kurven-app.js?v=24"></script>
 </body>
 </html>
