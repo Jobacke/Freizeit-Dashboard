@@ -1,5 +1,5 @@
 {
-  "version": "1.6.7",
+  "version": "1.6.8",
   "date": "2026-12-06",
-  "notes": "Wohin heute? (v1.1.6): Schlanke, moderne Filter- und Wetterleiste statt wuchtiger Kacheln – der Ziel-Vorschlag steht jetzt sofort im Fokus"
+  "notes": "Wohin heute? (v1.1.7): Zeit-Schieberegler im Kurvenchronik-Stil (0,5–8 Std.) & strikte Einhaltung von Hin-/Rückweg-Zeitfenster, Laune und Trocken-Filter"
 }
