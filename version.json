@@ -1,5 +1,5 @@
 {
-  "version": "1.6.6",
+  "version": "1.6.7",
   "date": "2026-12-06",
-  "notes": "Wohin heute? (Entdecker-Karte v1.1.5) direkt als Same-Origin-Web-App (/entdecker/) im Freizeit-Board integriert – startet nahtlos in der Web-App ohne Safari-Browser-Wechsel inkl. Zurück-zum-Freizeit-Board-Button"
+  "notes": "Wohin heute? (v1.1.6): Schlanke, moderne Filter- und Wetterleiste statt wuchtiger Kacheln – der Ziel-Vorschlag steht jetzt sofort im Fokus"
 }
