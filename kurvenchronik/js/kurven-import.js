@@ -397,6 +397,35 @@ window.KurvenImport = (() => {
     });
   }
 
+  function fetchJsonp(url, timeoutMs = 12000) {
+    return new Promise((resolve, reject) => {
+      const cbName = `__kurvenJsonpCb_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      const script = document.createElement('script');
+      const cleanup = () => {
+        clearTimeout(timer);
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+      const timer = setTimeout(() => {
+        cleanup();
+        reject(new Error('JSONP Timeout'));
+      }, timeoutMs);
+
+      window[cbName] = (payload) => {
+        cleanup();
+        resolve(payload);
+      };
+      script.onerror = () => {
+        cleanup();
+        reject(new Error('JSONP Script-Fehler'));
+      };
+
+      const sep = url.includes('?') ? '&' : '?';
+      script.src = `${url}${sep}callback=${encodeURIComponent(cbName)}`;
+      document.head.appendChild(script);
+    });
+  }
+
   async function syncFromCloud(baseRides) {
     try {
       const reqUrl = `${CLOUD_SYNC_URL}&t=${Date.now()}`;
@@ -407,7 +436,6 @@ window.KurvenImport = (() => {
       } catch (_) {
         data = await fetchJsonp(reqUrl);
       }
-      if (!data) return { added: 0, rides: loadImportedRides() };
       if (!data || !data.ok || !Array.isArray(data.rides)) {
         return { added: 0, rides: loadImportedRides() };
       }
