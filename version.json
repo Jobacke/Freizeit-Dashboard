@@ -1,5 +1,5 @@
 {
-  "version": "1.5.1",
+  "version": "1.5.2",
   "date": "2026-12-06",
-  "notes": "Kurvenchronik v1.5.1: 3D-Modell-Auswahl & Einzeltour-Fokus filtern jetzt live exakt nach allen aktiven Filtern"
+  "notes": "Kurvenchronik v1.5.2: Feingranularer Schieberegler + Zahleneingabe (0,05× – 10×) für die 3D-Replay-Geschwindigkeit"
 }

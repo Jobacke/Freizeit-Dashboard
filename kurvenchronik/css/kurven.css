@@ -370,6 +370,30 @@ html[data-theme="light"] .kc-icon-btn .icon-sun { display: none; }
   display: inline-flex; padding: 3px; border-radius: 999px;
   background: var(--bg-input); border: 1px solid var(--border-subtle); gap: 2px;
 }
+.m3d-speed-control {
+  display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 5px 10px; border-radius: 999px;
+  background: var(--bg-input); border: 1px solid var(--border-subtle);
+}
+.m3d-speed-lbl {
+  font-size: 0.72rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em;
+}
+.m3d-speed-slider {
+  width: 112px; accent-color: var(--accent-gold); cursor: pointer;
+}
+.m3d-speed-num-wrap {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 3px 7px; border-radius: 999px;
+  background: rgba(245, 184, 46, 0.14); border: 1px solid rgba(245, 184, 46, 0.42);
+  color: var(--accent-gold); font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700;
+}
+.m3d-speed-num {
+  width: 46px; border: none; background: transparent; color: var(--accent-gold);
+  font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700; text-align: right; outline: none;
+}
+.m3d-speed-presets {
+  padding: 2px; background: rgba(0, 0, 0, 0.16);
+}
 .kc-mini-seg button {
   padding: 5px 10px; border: none; border-radius: 999px; background: transparent;
   color: var(--text-secondary); font-size: 0.75rem; font-weight: 600; cursor: pointer;

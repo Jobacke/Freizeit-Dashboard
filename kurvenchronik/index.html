@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/kurven.css?v=9" />
+  <link rel="stylesheet" href="css/kurven.css?v=10" />
   <script>
     try {
       const savedTheme = localStorage.getItem('freizeit_board_theme') || 'dark';
@@ -46,7 +46,7 @@
         <div class="kc-brand-text">
           <div class="kc-title-row">
             <h1 class="kc-title">Kurvenchronik</h1>
-            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum sofortigen Prüfen &amp; Laden von Updates">v1.5.1</span>
+            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum sofortigen Prüfen &amp; Laden von Updates">v1.5.2</span>
           </div>
           <span class="kc-subtitle">RideLink Telemetrie · 3D-Modell · Trainingscoach</span>
         </div>
@@ -325,13 +325,19 @@
         </div>
         <div class="kc-3d-playback">
           <button type="button" class="kc-btn-primary" id="m3d-play-btn">▶ Replay starten</button>
-          <div class="kc-mini-seg" id="m3d-speed-seg">
-            <button type="button" data-spd="0.1">0.1×</button>
-            <button type="button" data-spd="0.2">0.2×</button>
-            <button type="button" data-spd="0.5">0.5×</button>
-            <button type="button" data-spd="1">1×</button>
-            <button type="button" class="active" data-spd="2.5">2.5×</button>
-            <button type="button" data-spd="6">6×</button>
+          <div class="m3d-speed-control" title="Replay-Geschwindigkeit fein einstellen (0,05× bis 10×)">
+            <span class="m3d-speed-lbl">Tempo</span>
+            <input type="range" id="m3d-speed-slider" class="m3d-speed-slider" min="0.05" max="6" step="0.05" value="2.5" aria-label="Replay-Geschwindigkeit Schieberegler" />
+            <div class="m3d-speed-num-wrap">
+              <input type="number" id="m3d-speed-input" class="m3d-speed-num" min="0.05" max="10" step="0.05" value="2.5" aria-label="Replay-Geschwindigkeit Zahl" />
+              <span>×</span>
+            </div>
+            <div class="kc-mini-seg m3d-speed-presets" id="m3d-speed-seg">
+              <button type="button" data-spd="0.2">0.2×</button>
+              <button type="button" data-spd="0.5">0.5×</button>
+              <button type="button" data-spd="1">1×</button>
+              <button type="button" class="active" data-spd="2.5">2.5×</button>
+            </div>
           </div>
           <div class="kc-mini-seg" id="m3d-color-seg" title="Einfärbung der 3D-Strecke">
             <button type="button" class="active" data-mode="lean">Schräglage</button>
@@ -733,7 +739,7 @@
     </section>
 
     <footer class="kc-footer">
-      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.5.1</strong></span>
+      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.5.2</strong></span>
       <span>·</span>
       <span>RideLink Telemetrie-Engine</span>
       <span>·</span>
@@ -793,6 +799,6 @@
   <script src="js/kurven-3d.js?v=4"></script>
   <script src="js/kurven-coach.js?v=17"></script>
   <script src="js/kurven-import.js?v=2"></script>
-  <script src="js/kurven-app.js?v=25"></script>
+  <script src="js/kurven-app.js?v=26"></script>
 </body>
 </html>

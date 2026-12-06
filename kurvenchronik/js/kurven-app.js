@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.5.1';
+  const KC_VERSION = '1.5.2';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -184,7 +184,7 @@
 
   function initPwaInstall() {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=10').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=11').then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
@@ -812,12 +812,30 @@
       playBtn.textContent = state.m3d.playing ? '⏸ Pause' : '▶ Replay starten';
     });
 
-    document.querySelectorAll('#m3d-speed-seg button').forEach((b) => {
-      b.addEventListener('click', () => {
-        document.querySelectorAll('#m3d-speed-seg button').forEach((x) => x.classList.remove('active'));
-        b.classList.add('active');
-        state.m3d.speedMult = parseFloat(b.dataset.spd) || 2.5;
+    const speedSlider = document.getElementById('m3d-speed-slider');
+    const speedInput = document.getElementById('m3d-speed-input');
+    const applyReplaySpeed = (rawVal, syncInput = true) => {
+      const val = Math.max(0.05, Math.min(10, Number(rawVal) || 0.05));
+      state.m3d.speedMult = +val.toFixed(2);
+      if (speedSlider) speedSlider.value = String(Math.min(6, state.m3d.speedMult));
+      if (syncInput && speedInput) speedInput.value = String(state.m3d.speedMult);
+      document.querySelectorAll('#m3d-speed-seg button').forEach((x) => {
+        x.classList.toggle('active', Math.abs(parseFloat(x.dataset.spd) - state.m3d.speedMult) < 0.005);
       });
+    };
+
+    speedSlider?.addEventListener('input', () => applyReplaySpeed(speedSlider.value, true));
+    speedInput?.addEventListener('input', () => {
+      const parsed = parseFloat(String(speedInput.value).replace(',', '.'));
+      if (!Number.isNaN(parsed) && parsed > 0) applyReplaySpeed(parsed, false);
+    });
+    speedInput?.addEventListener('change', () => {
+      const parsed = parseFloat(String(speedInput.value).replace(',', '.'));
+      applyReplaySpeed(Number.isNaN(parsed) ? state.m3d.speedMult : parsed, true);
+    });
+
+    document.querySelectorAll('#m3d-speed-seg button').forEach((b) => {
+      b.addEventListener('click', () => applyReplaySpeed(parseFloat(b.dataset.spd) || 2.5, true));
     });
 
     document.querySelectorAll('#m3d-color-seg button').forEach((b) => {
