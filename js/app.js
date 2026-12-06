@@ -3,8 +3,8 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.6.5';
-const APP_BUILD_DATE = '05.12.2026';
+const APP_VERSION = '1.6.6';
+const APP_BUILD_DATE = '06.12.2026';
 
 const STORAGE = {
   theme: 'freizeit_board_theme',
@@ -22,8 +22,8 @@ const DEFAULT_APPS = [
   {
     id: 'entdecker',
     title: 'Wohin heute?',
-    domain: 'entdeckung.vjbackhaus.de',
-    url: 'https://entdeckung.vjbackhaus.de/',
+    domain: 'freizeit.vjbackhaus.de/entdecker',
+    url: './entdecker/',
     icon: 'icons/entdecker.svg',
     category: 'unterwegs',
     categoryLabel: 'Ausflug · Entdecker-Karte',
@@ -31,11 +31,11 @@ const DEFAULT_APPS = [
     glow: 'rgba(16, 185, 129, 0.24)',
     border: 'rgba(16, 185, 129, 0.5)',
     description: 'Spontan-Ausflugs-Glücksrad & „Nebel des Krieges“-Entdecker-Karte mit Live-Wetter, Apple/Google Maps Direkt-Start und Sammelbuch.',
-    telemetry: 'entdeckung.vjbackhaus.de · Live-Wetter · Glücksrad',
+    telemetry: 'freizeit.vjbackhaus.de/entdecker · Live-Wetter · Glücksrad',
     quickActions: [
-      { label: '🧭 Spontan-Planer', url: 'https://entdeckung.vjbackhaus.de/' },
-      { label: '🎡 Glücksrad', url: 'https://entdeckung.vjbackhaus.de/?tab=gluecksrad' },
-      { label: '🗺️ Entdecker-Karte', url: 'https://entdeckung.vjbackhaus.de/?tab=karte' }
+      { label: '🧭 Spontan-Planer', url: './entdecker/' },
+      { label: '🎡 Glücksrad', url: './entdecker/?tab=gluecksrad' },
+      { label: '🗺️ Entdecker-Karte', url: './entdecker/?tab=karte' }
     ]
   },
   {
@@ -149,13 +149,17 @@ function getAllApps() {
   const base = DEFAULT_APPS.map((a) => {
     const ov = state.overrides[a.id];
     if (!ov) return a;
-    const mergedUrl = typeof ov.url === 'string' ? ov.url.trim() : a.url;
+    let mergedUrl = typeof ov.url === 'string' ? ov.url.trim() : a.url;
+    // Alte externe Entdecker-URL automatisch auf die integrierte Same-Origin-Web-App migrieren
+    if (a.id === 'entdecker' && /^https?:\/\/entdeckung\.vjbackhaus\.de\/?$/i.test(mergedUrl)) {
+      mergedUrl = a.url;
+    }
     return {
       ...a,
       ...ov,
       url: mergedUrl,
       planned: !mergedUrl,
-      domain: mergedUrl ? extractHost(mergedUrl) : 'In Vorbereitung'
+      domain: mergedUrl ? (mergedUrl.startsWith('./') || mergedUrl.startsWith('/') ? a.domain : extractHost(mergedUrl)) : 'In Vorbereitung'
     };
   });
   return [...base, ...state.customApps];
@@ -515,7 +519,7 @@ function renderAppsGrid() {
             <button type="button" class="edit-card-btn" data-edit-app="${app.id}" title="App-URL oder Beschreibung anpassen" aria-label="Bearbeiten">✎</button>
             <span class="shortcut-badge" title="Taste ${app.key}">${app.key}</span>
             ${app.planned ? '' : `
-              <a href="${app.url}" target="_blank" rel="noopener" class="launch-arrow-btn" data-launch-btn="${app.id}" title="${escapeHtml(app.title)} starten">
+              <a href="${app.url}" ${app.url.startsWith('./') || app.url.startsWith('/') ? '' : 'target="_blank" rel="noopener"'} class="launch-arrow-btn" data-launch-btn="${app.id}" title="${escapeHtml(app.title)} starten">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>
                 </svg>
@@ -536,7 +540,7 @@ function renderAppsGrid() {
               🛠️ URL hinterlegen, sobald bereit
             </button>
           ` : (app.quickActions || []).map((qa) => `
-            <a href="${qa.url}" target="_blank" rel="noopener" class="quick-chip" data-quick-link="${app.id}" data-quick-url="${qa.url}">
+            <a href="${qa.url}" ${qa.url.startsWith('./') || qa.url.startsWith('/') ? '' : 'target="_blank" rel="noopener"'} class="quick-chip" data-quick-link="${app.id}" data-quick-url="${qa.url}">
               ${escapeHtml(qa.label)}
             </a>
           `).join('')}
@@ -694,8 +698,8 @@ function triggerAppLaunch(appId, customUrl) {
 
   if (state.launchMode === 'cockpit') {
     openCockpit(app, url);
-  } else if (app.id === 'kurvenchronik' || url.startsWith('./') || url.startsWith('/')) {
-    // Integrierte Same-Origin-App (z. B. Kurvenchronik): direkt im App-Fenster öffnen
+  } else if (app.id === 'kurvenchronik' || app.id === 'entdecker' || url.startsWith('./') || url.startsWith('/')) {
+    // Integrierte Same-Origin-Apps (Kurvenchronik, Wohin heute?): direkt im App-Fenster öffnen
     // (funktioniert nahtlos in Freizeit-Board.app, Freizeit.app, iPhone-PWA & Desktop ohne Safari-Overlay)
     window.location.href = url;
   } else {
