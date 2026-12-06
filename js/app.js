@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.6.10';
+const APP_VERSION = '1.6.11';
 const APP_BUILD_DATE = '06.12.2026';
 
 const STORAGE = {
