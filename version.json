@@ -1,5 +1,5 @@
 {
-  "version": "1.6.13",
+  "version": "1.6.14",
   "date": "2026-12-06",
-  "notes": "Wohin heute? (v1.2.2): Individueller Ausflugs-Wetterbericht (Aktuell, bestes Zeitfenster, Aktivitäts-Einschätzung, 24-Std.-Verlauf & 7-Tage-Ausblick) per Klick auf den Wetter-Chip"
+  "notes": "Wohin heute? (v1.2.3): GPX-Route-Download (inkl. echtem OSRM-Straßen-/Radweg-Track, Start- & Ziel-Wegpunkten) direkt neben Apple Karten & Google Maps"
 }
