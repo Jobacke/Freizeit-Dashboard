@@ -407,6 +407,7 @@ window.KurvenImport = (() => {
       } catch (_) {
         data = await fetchJsonp(reqUrl);
       }
+      if (!data) return { added: 0, rides: loadImportedRides() };
       if (!data || !data.ok || !Array.isArray(data.rides)) {
         return { added: 0, rides: loadImportedRides() };
       }
