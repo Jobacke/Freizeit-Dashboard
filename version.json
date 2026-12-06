@@ -1,5 +1,5 @@
 {
   "version": "1.6.1",
   "date": "2026-12-06",
-  "notes": "Kurvenchronik v1.6.1: Großzügiges 3×2-Layout für die Schwellenwert-Filter mit deutlich größeren, klaren Zahlenfeldern ohne störende Browser-Pfeile"
+  "notes": "Kurvenchronik v1.6.1: Großzügiges Filter-Layout mit großen, klaren Zahlenfeldern ohne Browser-Pfeile + L/R-Symmetrie-Diff jetzt ebenfalls als Schieberegler"
 }

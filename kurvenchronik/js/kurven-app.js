@@ -26,6 +26,7 @@
       minFlow: 0,
       minDist: 0,
       minElev: 0,
+      maxAsym: 0,
       quick: new Set()
     },
     m3d: {
@@ -289,7 +290,7 @@
     syncFilteredRideSelectors();
   }
 
-  const RANGE_FILTER_KEYS = ['minLean', 'minDensity', 'minHairpins', 'minFlow', 'minDist', 'minElev'];
+  const RANGE_FILTER_KEYS = ['minLean', 'minDensity', 'minHairpins', 'minFlow', 'minDist', 'minElev', 'maxAsym'];
 
   function matchesBaseFilters(r, f) {
     if (f.region !== 'all' && r.regionGroup !== f.region) return false;
@@ -301,8 +302,8 @@
     if (f.minFlow > 0 && (r.flowScore || 0) < f.minFlow) return false;
     if (f.minDist > 0 && (r.distanceKm || 0) < f.minDist) return false;
     if (f.minElev > 0 && (r.elevGainM || 0) < f.minElev) return false;
+    if (f.maxAsym > 0 && (Math.abs(r.asymP95 || 0) > f.maxAsym || (r.curveCount || 0) < 5)) return false;
     if (f.quick.has('trailbrake') && (r.trailBrakeCount || 0) < 1) return false;
-    if (f.quick.has('balanced') && (Math.abs(r.asymP95 || 0) > 1.5 || (r.curveCount || 0) < 5)) return false;
     if (f.quick.has('cloud') && r.source !== 'cloud') return false;
     return true;
   }
@@ -444,6 +445,7 @@
         minFlow: 0,
         minDist: 0,
         minElev: 0,
+        maxAsym: 0,
         quick: new Set()
       };
       applyFiltersAndRender();

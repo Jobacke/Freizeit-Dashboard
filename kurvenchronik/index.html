@@ -163,10 +163,16 @@
             </div>
             <input type="range" id="rf-minElev-slider" min="0" max="2000" step="50" value="0" />
           </div>
+          <div class="kc-rf-box" data-rf="maxAsym" title="Maximale Links-/Rechts-Abweichung in Grad (0 = alle Touren)">
+            <div class="kc-rf-head">
+              <label for="rf-maxAsym-slider">⚖️ L/R-Diff ≤</label>
+              <div class="kc-rf-num-wrap"><input type="number" id="rf-maxAsym-num" min="0" max="10" step="0.1" value="0" aria-label="Maximale L/R-Differenz" /><span>°</span></div>
+            </div>
+            <input type="range" id="rf-maxAsym-slider" min="0" max="6" step="0.1" value="0" />
+          </div>
         </div>
         <div class="kc-qf-chips" id="kc-qf-chips">
           <button type="button" class="kc-qf-chip" data-qf="trailbrake" title="Touren mit aktivem Trail-Braking">🛑 Trail-Braking</button>
-          <button type="button" class="kc-qf-chip" data-qf="balanced" title="Links-/Rechts-Symmetrie Δ ≤ 1,5°">⚖️ Symmetrie-Top (Δ ≤ 1,5°)</button>
           <button type="button" class="kc-qf-chip" data-qf="cloud" title="Nur frisch aus dem Moppedtagebuch synchronisierte Touren">☁️ Nur Mopped-Sync</button>
         </div>
       </div>
