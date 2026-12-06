@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.4.1';
+  const KC_VERSION = '1.4.2';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -182,7 +182,7 @@
 
   function initPwaInstall() {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=7').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=8').then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
@@ -726,7 +726,7 @@
       state.m3d.manualMode = false;
       manualBtn.classList.remove('active');
       state.m3d.idxFloat = Number(e.target.value);
-      sync3DFromTrackIndex(Math.round(state.m3d.idxFloat));
+      sync3DFromTrackIndex(state.m3d.idxFloat);
     });
 
     // Click on telemetry strip jumps to index
@@ -796,22 +796,35 @@
     applyBikePhysics(lean, spd, accX, null, null);
   }
 
-  function sync3DFromTrackIndex(idx) {
+  function sync3DFromTrackIndex(idxFloat) {
     const ride = state.m3d.ride;
     if (!ride || !ride.track || !ride.track.length) return;
-    const clamped = Math.max(0, Math.min(ride.track.length - 1, idx));
-    const pt = ride.track[clamped]; // [lat, lon, elev, spd, lean, accX]
+    const maxI = ride.track.length - 1;
+    const clamped = Math.max(0, Math.min(maxI, Number(idxFloat) || 0));
+    const i0 = Math.floor(clamped);
+    const i1 = Math.min(maxI, i0 + 1);
+    const t = clamped - i0;
+    // Smoothstep easing between sample points for fluid cornering transitions
+    const s = t * t * (3 - 2 * t);
+
+    const p0 = ride.track[i0]; // [lat, lon, elev, spd, lean, accX]
+    const p1 = ride.track[i1];
+    const elev = Math.round(p0[2] + (p1[2] - p0[2]) * s);
+    const spd = p0[3] + (p1[3] - p0[3]) * s;
+    const lean = p0[4] + (p1[4] - p0[4]) * s;
+    const accX = p0[5] + (p1[5] - p0[5]) * s;
+
     state.m3d.trackView.activeIdx = clamped;
 
     const scrubber = document.getElementById('m3d-scrubber');
-    if (scrubber) scrubber.value = String(clamped);
+    if (scrubber) scrubber.value = clamped.toFixed(1);
 
-    document.getElementById('sim-lean-slider').value = String(pt[4]);
-    document.getElementById('sim-speed-slider').value = String(Math.max(20, Math.min(160, pt[3])));
-    document.getElementById('sim-accx-slider').value = String(pt[5]);
+    document.getElementById('sim-lean-slider').value = lean.toFixed(1);
+    document.getElementById('sim-speed-slider').value = String(Math.max(20, Math.min(160, Math.round(spd))));
+    document.getElementById('sim-accx-slider').value = accX.toFixed(2);
 
-    const pct = Math.round((clamped / Math.max(1, ride.track.length - 1)) * 100);
-    applyBikePhysics(pt[4], pt[3], pt[5], pt[2], pct);
+    const pct = Math.round((clamped / Math.max(1, maxI)) * 100);
+    applyBikePhysics(lean, spd, accX, elev, pct);
     render3DTelemetryStrip();
   }
 
@@ -1665,7 +1678,7 @@
           const maxI = state.m3d.ride.track.length - 1;
           state.m3d.idxFloat += dt * 4.5 * state.m3d.speedMult;
           if (state.m3d.idxFloat >= maxI) state.m3d.idxFloat = 0;
-          sync3DFromTrackIndex(Math.round(state.m3d.idxFloat));
+          sync3DFromTrackIndex(state.m3d.idxFloat);
         }
         state.m3d.bikeView?.render(dt);
         state.m3d.trackView?.render(dt);

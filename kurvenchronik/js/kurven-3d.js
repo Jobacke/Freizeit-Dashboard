@@ -377,6 +377,9 @@ window.Kurven3D = (() => {
       this.leanDeg = 0;
       this.speedKmh = 75;
       this.accX = 0;
+      this.targetLeanDeg = 0;
+      this.targetSpeedKmh = 75;
+      this.targetAccX = 0;
       this.roadPhase = 0;
       this.dragging = false;
       this.lastX = 0;
@@ -554,9 +557,9 @@ window.Kurven3D = (() => {
     }
 
     setState(leanDeg, speedKmh, accX) {
-      this.leanDeg = leanDeg;
-      this.speedKmh = speedKmh;
-      this.accX = accX;
+      this.targetLeanDeg = leanDeg;
+      this.targetSpeedKmh = speedKmh;
+      this.targetAccX = accX;
       const latG = Math.tan(Math.max(-48, Math.min(48, leanDeg)) * DEG);
       const last = this.kammTrail[this.kammTrail.length - 1];
       if (!last || Math.hypot(last.latG - latG, last.accX - accX) > 0.015) {
@@ -568,6 +571,12 @@ window.Kurven3D = (() => {
     render(dt) {
       if (!this.gl || !this.canvas) return;
       const { scene, camera, renderer, roadGeo, dashes, bike, arrowFg, arrowFz, arrowFr, arrowGround, paraLines, kammScale } = this.gl;
+
+      // Frame-rate-independent natural motorcycle roll/speed/pitch damping
+      const smoothAlpha = 1 - Math.exp(-Math.max(0.001, dt) * 9.5);
+      this.leanDeg += (this.targetLeanDeg - this.leanDeg) * smoothAlpha;
+      this.speedKmh += (this.targetSpeedKmh - this.speedKmh) * smoothAlpha;
+      this.accX += (this.targetAccX - this.accX) * smoothAlpha;
 
       const rect = this.canvas.getBoundingClientRect();
       const w = Math.max(200, Math.floor(rect.width));
@@ -1133,10 +1142,18 @@ window.Kurven3D = (() => {
       camera.updateMatrixWorld();
 
       if (this.pts3d.length) {
-        const ai = Math.max(0, Math.min(this.pts3d.length - 1, Math.round(this.activeIdx)));
-        const curPt = this.pts3d[ai];
+        const maxIdx = this.pts3d.length - 1;
+        const clamped = Math.max(0, Math.min(maxIdx, Number(this.activeIdx) || 0));
+        const i0 = Math.floor(clamped);
+        const i1 = Math.min(maxIdx, i0 + 1);
+        const f = clamped - i0;
+        const p0 = this.pts3d[i0];
+        const p1 = this.pts3d[i1];
+        const bx = p0.x + (p1.x - p0.x) * f;
+        const by = p0.y + (p1.y - p0.y) * f;
+        const bz = p0.z + (p1.z - p0.z) * f;
         beaconGroup.visible = true;
-        beaconGroup.position.set(curPt.x, curPt.y + 0.02, curPt.z);
+        beaconGroup.position.set(bx, by + 0.02, bz);
         const pulse = 1 + Math.sin(performance.now() * 0.007) * 0.22;
         beaconHalo.scale.set(pulse, pulse, 1);
       } else {
