@@ -1,5 +1,5 @@
 {
-  "version": "1.5.2",
+  "version": "1.5.3",
   "date": "2026-12-06",
-  "notes": "Kurvenchronik v1.5.2: Feingranularer Schieberegler + Zahleneingabe (0,05× – 10×) für die 3D-Replay-Geschwindigkeit"
+  "notes": "Kurvenchronik v1.5.3: 0.1× und 0.3× als Schnell-Presets im 3D-Tempo-Regler ergänzt"
 }
