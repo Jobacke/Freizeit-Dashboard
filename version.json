@@ -1,5 +1,5 @@
 {
-  "version": "1.6.15",
+  "version": "1.6.16",
   "date": "2026-12-06",
-  "notes": "Wohin heute? (v1.2.4): GPX-Export analog zur Kurvenchronik – nativer iOS Share-Sheet, Save-Picker & macOS-Web-App Safari-Download-Übergabe ohne blob:-Fehler"
+  "notes": "Wohin heute? (v1.2.5): Fix für macOS Web-App GPX-Export-Dialog (erkennt macOS WebKit zuverlässig analog zur Kurvenchronik)"
 }
