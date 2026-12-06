@@ -171,7 +171,7 @@
 
   function initPwaInstall() {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=4').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=5').then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
@@ -271,7 +271,7 @@
 
     const m3dSel = document.getElementById('m3d-ride-select');
     const cur3d = state.m3d.ride ? String(state.m3d.ride.id) : '';
-    const sortedFor3d = state.allRides.slice().sort((a, b) => b.curvesPer10Km - a.curvesPer10Km);
+    const sortedFor3d = state.allRides.slice().sort((a, b) => b.ts - a);
     m3dSel.innerHTML = sortedFor3d.map((r) =>
       `<option value="${escapeHtml(String(r.id))}">${escapeHtml(r.title)} · ${r.date} (${r.curveCount} Kurven · ${r.curvesPer10Km}/10km)</option>`
     ).join('');
