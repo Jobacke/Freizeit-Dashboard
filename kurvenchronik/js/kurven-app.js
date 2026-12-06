@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.6.4';
+  const KC_VERSION = '1.6.5';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -564,6 +564,18 @@
     document.getElementById('filter-reset-btn')?.addEventListener('click', resetAllFilters);
     document.getElementById('filter-reset-all-btn')?.addEventListener('click', resetAllFilters);
     document.getElementById('filter-reset-mobile-btn')?.addEventListener('click', resetAllFilters);
+
+    const openFilteredArchive = () => {
+      if (filterBar?.classList.contains('open')) {
+        filterBar.classList.remove('open');
+        mobileToggle?.classList.remove('active');
+        mobileToggle?.setAttribute('aria-expanded', 'false');
+      }
+      switchTab('archive');
+      document.getElementById('panel-archive')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    document.getElementById('kc-filter-summary-mobile')?.addEventListener('click', openFilteredArchive);
+    document.getElementById('kc-filter-summary')?.addEventListener('click', openFilteredArchive);
   }
 
   function applyFiltersAndRender() {
@@ -585,8 +597,8 @@
     const summaryText = `${state.filteredRides.length} Touren · ${Math.round(totalKm).toLocaleString('de-DE')} km · ${totalCurves.toLocaleString('de-DE')} Kurven`;
     const sDesk = document.getElementById('kc-filter-summary');
     const sMob = document.getElementById('kc-filter-summary-mobile');
-    if (sDesk) sDesk.textContent = summaryText;
-    if (sMob) sMob.textContent = summaryText;
+    if (sDesk) sDesk.innerHTML = `<span class="kc-badge-text">${escapeHtml(summaryText)}</span>`;
+    if (sMob) sMob.innerHTML = `<span class="kc-badge-text">${escapeHtml(summaryText)}</span>`;
 
     if (f.rideId !== 'all' && state.filteredRides.length === 1) {
       loadRideInto3D(state.filteredRides[0]);
@@ -1753,6 +1765,18 @@
     if (e.target && e.target.id === 'archive-sort') renderArchive();
   });
 
+  function focusSingleRide(rideId) {
+    const r = state.allRides.find((x) => String(x.id) === String(rideId));
+    if (!r) return;
+    state.filters.rideId = String(r.id);
+    const rideSel = document.getElementById('filter-ride');
+    if (rideSel) rideSel.value = String(r.id);
+    applyFiltersAndRender();
+    switchTab('overview');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast(`Einzeltour-Fokus: ${r.title}`);
+  }
+
   function renderArchive() {
     const q = (document.getElementById('archive-search')?.value || '').trim().toLowerCase();
     const sortBy = document.getElementById('archive-sort')?.value || 'ts';
@@ -1766,7 +1790,7 @@
     });
 
     const tbody = document.getElementById('archive-tbody');
-    tbody.innerHTML = list.map((r) => `
+    tbody.innerHTML = list.length ? list.map((r) => `
       <tr>
         <td>
           <div class="tbl-tour-title">${escapeHtml(r.title)} ${r.source === 'cloud' ? '<span class="tbl-pill cloud">☁️ Moppedtagebuch</span>' : r.imported ? '<span class="tbl-pill">📁 Import</span>' : ''}</div>
@@ -1778,13 +1802,78 @@
         <td style="font-family:var(--font-mono)"><strong>${r.curveCount}</strong> <span style="color:var(--text-muted)">(${r.leftCount}L/${r.rightCount}R)</span></td>
         <td style="font-family:var(--font-mono)">L ${getRideMaxLeft(r)}° · R ${getRideMaxRight(r)}°</td>
         <td style="font-family:var(--font-mono);color:var(--accent-emerald);font-weight:700">${r.flowScore}</td>
-        <td><button type="button" class="tbl-action-btn" data-open-3d="${escapeHtml(String(r.id))}">3D öffnen</button></td>
+        <td>
+          <div class="tbl-actions">
+            <button type="button" class="tbl-action-btn focus-btn" data-focus-ride="${escapeHtml(String(r.id))}" title="Statistik &amp; Telemetrie auf diese Tour fokussieren">📊 Fokus</button>
+            <button type="button" class="tbl-action-btn" data-open-3d="${escapeHtml(String(r.id))}">🏍️ 3D</button>
+          </div>
+        </td>
       </tr>
-    `).join('');
+    `).join('') : `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted)">Keine Touren für den aktuellen Filter gefunden.</td></tr>`;
 
     tbody.querySelectorAll('[data-open-3d]').forEach((btn) => {
       btn.addEventListener('click', () => openRideIn3D(btn.getAttribute('data-open-3d')));
     });
+    tbody.querySelectorAll('[data-focus-ride]').forEach((btn) => {
+      btn.addEventListener('click', () => focusSingleRide(btn.getAttribute('data-focus-ride')));
+    });
+
+    const cardsWrap = document.getElementById('archive-mobile-cards');
+    if (cardsWrap) {
+      cardsWrap.innerHTML = list.length ? list.map((r) => `
+        <article class="arc-card" data-card-ride="${escapeHtml(String(r.id))}">
+          <div class="arc-card-top">
+            <div class="arc-card-title">${escapeHtml(r.title)}</div>
+            <div class="arc-card-date">${r.date}</div>
+          </div>
+          <div class="arc-card-kpis">
+            <div class="arc-kpi">
+              <span class="arc-kpi-lbl">Distanz</span>
+              <span class="arc-kpi-val">${r.distanceKm} km</span>
+            </div>
+            <div class="arc-kpi">
+              <span class="arc-kpi-lbl">Kurven</span>
+              <span class="arc-kpi-val">${r.curveCount}</span>
+            </div>
+            <div class="arc-kpi">
+              <span class="arc-kpi-lbl">Max. Lage</span>
+              <span class="arc-kpi-val gold">${getRideMaxLean(r)}°</span>
+            </div>
+            <div class="arc-kpi">
+              <span class="arc-kpi-lbl">Flow</span>
+              <span class="arc-kpi-val emerald">${r.flowScore}</span>
+            </div>
+          </div>
+          <div class="arc-card-foot">
+            <div class="arc-card-tags">
+              ${r.source === 'cloud' ? '<span class="tbl-pill cloud">☁️ Sync</span>' : ''}
+              <span class="tbl-pill">${escapeHtml(r.regionGroup)}</span>
+              <span class="tbl-pill">${r.elevGainM} hm</span>
+            </div>
+            <div class="arc-card-btns">
+              <button type="button" class="tbl-action-btn focus-btn" data-focus-ride="${escapeHtml(String(r.id))}">📊 Fokus</button>
+              <button type="button" class="tbl-action-btn" data-open-3d="${escapeHtml(String(r.id))}">🏍️ 3D</button>
+            </div>
+          </div>
+        </article>
+      `).join('') : `<div class="arc-empty">Keine Touren für den aktuellen Filter gefunden.</div>`;
+
+      cardsWrap.querySelectorAll('[data-open-3d]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          openRideIn3D(btn.getAttribute('data-open-3d'));
+        });
+      });
+      cardsWrap.querySelectorAll('[data-focus-ride]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          focusSingleRide(btn.getAttribute('data-focus-ride'));
+        });
+      });
+      cardsWrap.querySelectorAll('.arc-card[data-card-ride]').forEach((card) => {
+        card.addEventListener('click', () => openRideIn3D(card.getAttribute('data-card-ride')));
+      });
+    }
   }
 
   /* ========================================================================
