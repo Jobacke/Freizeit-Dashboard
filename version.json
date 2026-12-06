@@ -1,5 +1,5 @@
 {
-  "version": "1.6.12",
+  "version": "1.6.13",
   "date": "2026-12-06",
-  "notes": "Wohin heute? (v1.2.1): Aufgeräumte Sortierleiste mit Beschriftung Liste (N passende Ziele) direkt am Listen-Button"
+  "notes": "Wohin heute? (v1.2.2): Individueller Ausflugs-Wetterbericht (Aktuell, bestes Zeitfenster, Aktivitäts-Einschätzung, 24-Std.-Verlauf & 7-Tage-Ausblick) per Klick auf den Wetter-Chip"
 }
