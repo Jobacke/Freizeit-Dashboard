@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/kurven.css?v=10" />
+  <link rel="stylesheet" href="css/kurven.css?v=11" />
   <script>
     try {
       const savedTheme = localStorage.getItem('freizeit_board_theme') || 'dark';
@@ -46,7 +46,7 @@
         <div class="kc-brand-text">
           <div class="kc-title-row">
             <h1 class="kc-title">Kurvenchronik</h1>
-            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum sofortigen Prüfen &amp; Laden von Updates">v1.5.3</span>
+            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum sofortigen Prüfen &amp; Laden von Updates">v1.6.0</span>
           </div>
           <span class="kc-subtitle">RideLink Telemetrie · 3D-Modell · Trainingscoach</span>
         </div>
@@ -118,27 +118,56 @@
         </div>
       </div>
 
-      <!-- Smart Curve & Telemetry Quick-Filter Chips -->
-      <div class="kc-quick-filters" id="kc-quick-filters" aria-label="Kurven-Schnellfilter">
-        <div class="kc-qf-lean">
-          <label for="filter-min-lean">📐 Schräglage</label>
-          <select id="filter-min-lean" class="kc-qf-select">
-            <option value="0">Alle Winkel</option>
-            <option value="20">≥ 20°</option>
-            <option value="25">≥ 25°</option>
-            <option value="30">≥ 30° (Sport)</option>
-            <option value="34">≥ 34° (Limit)</option>
-          </select>
+      <!-- Smart Curve & Telemetry Threshold Sliders + Quick Chips -->
+      <div class="kc-quick-filters" id="kc-quick-filters" aria-label="Kurven-Schwellenwert-Filter">
+        <div class="kc-range-grid" id="kc-range-grid">
+          <div class="kc-rf-box" data-rf="minLean">
+            <div class="kc-rf-head">
+              <label for="rf-minLean-slider">📐 Schräglage ≥</label>
+              <div class="kc-rf-num-wrap"><input type="number" id="rf-minLean-num" min="0" max="45" step="1" value="0" aria-label="Mindest-Schräglage" /><span>°</span></div>
+            </div>
+            <input type="range" id="rf-minLean-slider" min="0" max="42" step="1" value="0" />
+          </div>
+          <div class="kc-rf-box" data-rf="minDensity">
+            <div class="kc-rf-head">
+              <label for="rf-minDensity-slider">🔥 Kurvendichte ≥</label>
+              <div class="kc-rf-num-wrap"><input type="number" id="rf-minDensity-num" min="0" max="35" step="0.5" value="0" aria-label="Mindest-Kurvendichte" /><span>/10km</span></div>
+            </div>
+            <input type="range" id="rf-minDensity-slider" min="0" max="25" step="0.5" value="0" />
+          </div>
+          <div class="kc-rf-box" data-rf="minHairpins">
+            <div class="kc-rf-head">
+              <label for="rf-minHairpins-slider">🏔️ Spitzkehren ≥</label>
+              <div class="kc-rf-num-wrap"><input type="number" id="rf-minHairpins-num" min="0" max="100" step="1" value="0" aria-label="Mindest-Spitzkehren" /><span>Stk.</span></div>
+            </div>
+            <input type="range" id="rf-minHairpins-slider" min="0" max="50" step="1" value="0" />
+          </div>
+          <div class="kc-rf-box" data-rf="minFlow">
+            <div class="kc-rf-head">
+              <label for="rf-minFlow-slider">🌊 Flow-Score ≥</label>
+              <div class="kc-rf-num-wrap"><input type="number" id="rf-minFlow-num" min="0" max="99" step="1" value="0" aria-label="Mindest-Flow-Score" /><span>Pkt.</span></div>
+            </div>
+            <input type="range" id="rf-minFlow-slider" min="0" max="90" step="1" value="0" />
+          </div>
+          <div class="kc-rf-box" data-rf="minDist">
+            <div class="kc-rf-head">
+              <label for="rf-minDist-slider">🛣️ Distanz ≥</label>
+              <div class="kc-rf-num-wrap"><input type="number" id="rf-minDist-num" min="0" max="400" step="5" value="0" aria-label="Mindest-Distanz" /><span>km</span></div>
+            </div>
+            <input type="range" id="rf-minDist-slider" min="0" max="300" step="5" value="0" />
+          </div>
+          <div class="kc-rf-box" data-rf="minElev">
+            <div class="kc-rf-head">
+              <label for="rf-minElev-slider">⛰️ Höhenmeter ≥</label>
+              <div class="kc-rf-num-wrap"><input type="number" id="rf-minElev-num" min="0" max="3500" step="50" value="0" aria-label="Mindest-Höhenmeter" /><span>hm</span></div>
+            </div>
+            <input type="range" id="rf-minElev-slider" min="0" max="2000" step="50" value="0" />
+          </div>
         </div>
         <div class="kc-qf-chips" id="kc-qf-chips">
-          <button type="button" class="kc-qf-chip" data-qf="curvy" title="Mindestens 8 Kurven pro 10 km">🔥 Kurvenjäger (≥8/10km)</button>
-          <button type="button" class="kc-qf-chip" data-qf="hairpins" title="Mindestens 10 Spitzkehren (<40 km/h)">🏔️ Spitzkehren (≥10)</button>
-          <button type="button" class="kc-qf-chip" data-qf="topflow" title="Flow-Score mindestens 65/100">🌊 Top-Flow (≥65)</button>
           <button type="button" class="kc-qf-chip" data-qf="trailbrake" title="Touren mit aktivem Trail-Braking">🛑 Trail-Braking</button>
-          <button type="button" class="kc-qf-chip" data-qf="balanced" title="Links-/Rechts-Symmetrie Δ ≤ 1,5°">⚖️ Symmetrie-Top</button>
-          <button type="button" class="kc-qf-chip" data-qf="long" title="Tagestouren ab 100 km">🛣️ ≥ 100 km</button>
-          <button type="button" class="kc-qf-chip" data-qf="mountain" title="Berg- & Passetappen ab 800 hm">⛰️ ≥ 800 hm</button>
-          <button type="button" class="kc-qf-chip" data-qf="cloud" title="Nur frisch aus dem Moppedtagebuch synchronisierte Touren">☁️ Mopped-Sync</button>
+          <button type="button" class="kc-qf-chip" data-qf="balanced" title="Links-/Rechts-Symmetrie Δ ≤ 1,5°">⚖️ Symmetrie-Top (Δ ≤ 1,5°)</button>
+          <button type="button" class="kc-qf-chip" data-qf="cloud" title="Nur frisch aus dem Moppedtagebuch synchronisierte Touren">☁️ Nur Mopped-Sync</button>
         </div>
       </div>
     </section>
@@ -741,7 +770,7 @@
     </section>
 
     <footer class="kc-footer">
-      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.5.3</strong></span>
+      <span>Kurvenchronik · <strong id="kc-footer-version">Version 1.6.0</strong></span>
       <span>·</span>
       <span>RideLink Telemetrie-Engine</span>
       <span>·</span>
@@ -801,6 +830,6 @@
   <script src="js/kurven-3d.js?v=4"></script>
   <script src="js/kurven-coach.js?v=17"></script>
   <script src="js/kurven-import.js?v=2"></script>
-  <script src="js/kurven-app.js?v=27"></script>
+  <script src="js/kurven-app.js?v=28"></script>
 </body>
 </html>

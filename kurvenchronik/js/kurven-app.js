@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.5.3';
+  const KC_VERSION = '1.6.0';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -21,6 +21,11 @@
       type: 'all',
       rideId: 'all',
       minLean: 0,
+      minDensity: 0,
+      minHairpins: 0,
+      minFlow: 0,
+      minDist: 0,
+      minElev: 0,
       quick: new Set()
     },
     m3d: {
@@ -184,7 +189,7 @@
 
   function initPwaInstall() {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=12').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=13').then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
@@ -284,24 +289,38 @@
     syncFilteredRideSelectors();
   }
 
+  const RANGE_FILTER_KEYS = ['minLean', 'minDensity', 'minHairpins', 'minFlow', 'minDist', 'minElev'];
+
+  function matchesBaseFilters(r, f) {
+    if (f.region !== 'all' && r.regionGroup !== f.region) return false;
+    if (f.month !== 'all' && r.month !== f.month) return false;
+    if (f.type !== 'all' && r.rideType !== f.type) return false;
+    if (f.minLean > 0 && getRideMaxLean(r) < f.minLean) return false;
+    if (f.minDensity > 0 && (r.curvesPer10Km || 0) < f.minDensity) return false;
+    if (f.minHairpins > 0 && (r.hairpinCount || 0) < f.minHairpins) return false;
+    if (f.minFlow > 0 && (r.flowScore || 0) < f.minFlow) return false;
+    if (f.minDist > 0 && (r.distanceKm || 0) < f.minDist) return false;
+    if (f.minElev > 0 && (r.elevGainM || 0) < f.minElev) return false;
+    if (f.quick.has('trailbrake') && (r.trailBrakeCount || 0) < 1) return false;
+    if (f.quick.has('balanced') && (Math.abs(r.asymP95 || 0) > 1.5 || (r.curveCount || 0) < 5)) return false;
+    if (f.quick.has('cloud') && r.source !== 'cloud') return false;
+    return true;
+  }
+
+  function hasAnyActiveFilter(f) {
+    return (
+      f.region !== 'all' ||
+      f.month !== 'all' ||
+      f.type !== 'all' ||
+      f.rideId !== 'all' ||
+      RANGE_FILTER_KEYS.some((k) => (f[k] || 0) > 0) ||
+      f.quick.size > 0
+    );
+  }
+
   function syncFilteredRideSelectors() {
     const f = state.filters;
-    // Rides matching all filters EXCEPT single-ride focus (so user can switch between matching rides)
-    const baseFiltered = state.allRides.filter((r) => {
-      if (f.region !== 'all' && r.regionGroup !== f.region) return false;
-      if (f.month !== 'all' && r.month !== f.month) return false;
-      if (f.type !== 'all' && r.rideType !== f.type) return false;
-      if (f.minLean > 0 && getRideMaxLean(r) < f.minLean) return false;
-      if (f.quick.has('curvy') && (r.curvesPer10Km || 0) < 8) return false;
-      if (f.quick.has('hairpins') && (r.hairpinCount || 0) < 10) return false;
-      if (f.quick.has('topflow') && (r.flowScore || 0) < 65) return false;
-      if (f.quick.has('trailbrake') && (r.trailBrakeCount || 0) < 1) return false;
-      if (f.quick.has('balanced') && (Math.abs(r.asymP95 || 0) > 1.5 || (r.curveCount || 0) < 5)) return false;
-      if (f.quick.has('long') && (r.distanceKm || 0) < 100) return false;
-      if (f.quick.has('mountain') && (r.elevGainM || 0) < 800) return false;
-      if (f.quick.has('cloud') && r.source !== 'cloud') return false;
-      return true;
-    });
+    const baseFiltered = state.allRides.filter((r) => matchesBaseFilters(r, f));
 
     const rideSel = document.getElementById('filter-ride');
     if (rideSel) {
@@ -318,7 +337,7 @@
 
     const m3dSel = document.getElementById('m3d-ride-select');
     if (m3dSel) {
-      const sourceFor3d = state.filteredRides.length || f.region !== 'all' || f.month !== 'all' || f.type !== 'all' || f.rideId !== 'all' || f.minLean > 0 || f.quick.size > 0
+      const sourceFor3d = state.filteredRides.length || hasAnyActiveFilter(f)
         ? state.filteredRides
         : state.allRides;
       const cur3d = state.m3d.ride ? String(state.m3d.ride.id) : '';
@@ -360,11 +379,29 @@
       });
     });
 
-    const minLeanSel = document.getElementById('filter-min-lean');
-    minLeanSel?.addEventListener('change', () => {
-      state.filters.minLean = Number(minLeanSel.value) || 0;
-      minLeanSel.classList.toggle('active', state.filters.minLean > 0);
-      applyFiltersAndRender();
+    RANGE_FILTER_KEYS.forEach((key) => {
+      const slider = document.getElementById(`rf-${key}-slider`);
+      const num = document.getElementById(`rf-${key}-num`);
+      const box = document.querySelector(`.kc-rf-box[data-rf="${key}"]`);
+      const setVal = (raw, syncNum = true) => {
+        const maxNum = Number(num?.max) || 9999;
+        const maxSlider = Number(slider?.max) || maxNum;
+        const v = Math.max(0, Math.min(maxNum, Number(raw) || 0));
+        state.filters[key] = v;
+        if (slider) slider.value = String(Math.min(maxSlider, v));
+        if (syncNum && num) num.value = String(v);
+        if (box) box.classList.toggle('active', v > 0);
+        applyFiltersAndRender();
+      };
+      slider?.addEventListener('input', () => setVal(slider.value, true));
+      num?.addEventListener('input', () => {
+        const parsed = parseFloat(String(num.value).replace(',', '.'));
+        if (!Number.isNaN(parsed) && parsed >= 0) setVal(parsed, false);
+      });
+      num?.addEventListener('change', () => {
+        const parsed = parseFloat(String(num.value).replace(',', '.'));
+        setVal(Number.isNaN(parsed) ? 0 : parsed, true);
+      });
     });
 
     document.querySelectorAll('#kc-qf-chips .kc-qf-chip').forEach((chip) => {
@@ -387,12 +424,28 @@
       document.getElementById('filter-month').value = 'all';
       document.getElementById('filter-type').value = 'all';
       document.getElementById('filter-ride').value = 'all';
-      if (minLeanSel) {
-        minLeanSel.value = '0';
-        minLeanSel.classList.remove('active');
-      }
+      RANGE_FILTER_KEYS.forEach((key) => {
+        const slider = document.getElementById(`rf-${key}-slider`);
+        const num = document.getElementById(`rf-${key}-num`);
+        const box = document.querySelector(`.kc-rf-box[data-rf="${key}"]`);
+        if (slider) slider.value = '0';
+        if (num) num.value = '0';
+        if (box) box.classList.remove('active');
+      });
       document.querySelectorAll('#kc-qf-chips .kc-qf-chip').forEach((c) => c.classList.remove('active'));
-      state.filters = { region: 'all', month: 'all', type: 'all', rideId: 'all', minLean: 0, quick: new Set() };
+      state.filters = {
+        region: 'all',
+        month: 'all',
+        type: 'all',
+        rideId: 'all',
+        minLean: 0,
+        minDensity: 0,
+        minHairpins: 0,
+        minFlow: 0,
+        minDist: 0,
+        minElev: 0,
+        quick: new Set()
+      };
       applyFiltersAndRender();
     });
   }
@@ -401,22 +454,10 @@
     const f = state.filters;
     state.filteredRides = state.allRides.filter((r) => {
       if (f.rideId !== 'all' && String(r.id) !== f.rideId) return false;
-      if (f.region !== 'all' && r.regionGroup !== f.region) return false;
-      if (f.month !== 'all' && r.month !== f.month) return false;
-      if (f.type !== 'all' && r.rideType !== f.type) return false;
-      if (f.minLean > 0 && getRideMaxLean(r) < f.minLean) return false;
-      if (f.quick.has('curvy') && (r.curvesPer10Km || 0) < 8) return false;
-      if (f.quick.has('hairpins') && (r.hairpinCount || 0) < 10) return false;
-      if (f.quick.has('topflow') && (r.flowScore || 0) < 65) return false;
-      if (f.quick.has('trailbrake') && (r.trailBrakeCount || 0) < 1) return false;
-      if (f.quick.has('balanced') && (Math.abs(r.asymP95 || 0) > 1.5 || (r.curveCount || 0) < 5)) return false;
-      if (f.quick.has('long') && (r.distanceKm || 0) < 100) return false;
-      if (f.quick.has('mountain') && (r.elevGainM || 0) < 800) return false;
-      if (f.quick.has('cloud') && r.source !== 'cloud') return false;
-      return true;
+      return matchesBaseFilters(r, f);
     });
 
-    const isFiltered = f.region !== 'all' || f.month !== 'all' || f.type !== 'all' || f.rideId !== 'all' || f.minLean > 0 || f.quick.size > 0;
+    const isFiltered = hasAnyActiveFilter(f);
     document.getElementById('filter-reset-btn').hidden = !isFiltered;
 
     const totalKm = state.filteredRides.reduce((s, r) => s + r.distanceKm, 0);
