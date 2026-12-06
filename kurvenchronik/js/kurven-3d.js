@@ -494,7 +494,10 @@ window.Kurven3D = (() => {
 
       // Real 3D Scan of user's Kawasaki Versys 1000 SE (Scaniverse .glb with photo texture)
       if (window.THREE && window.THREE.GLTFLoader) {
-        new window.THREE.GLTFLoader().load('./models/versys-1000-se.glb?v=2', (gltf) => {
+        const loader = new window.THREE.GLTFLoader();
+        loader.setCrossOrigin('anonymous');
+        this.glbStatus = 'Lade Versys-Scan…';
+        loader.load('./models/versys-1000-se.glb?v=3', (gltf) => {
           const glbModel = gltf.scene;
           // Scaniverse model already has front at +Z and rear panniers/topcase at -Z
           glbModel.rotation.y = 0;
@@ -537,7 +540,16 @@ window.Kurven3D = (() => {
           glbModel.position.set(-center.x, -box.min.y, -center.z);
           while (bike.tiltGroup.children.length) bike.tiltGroup.remove(bike.tiltGroup.children[0]);
           bike.tiltGroup.add(glbModel);
-        }, undefined, () => { /* Keep built-in 1:1 Versys mesh if .glb not present yet */ });
+          this.glbStatus = '';
+        }, (xhr) => {
+          if (xhr && xhr.total) {
+            const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
+            this.glbStatus = `Lade Versys-Scan ${pct}%…`;
+          }
+        }, (err) => {
+          console.warn('Versys GLB konnte nicht geladen werden:', err);
+          this.glbStatus = '';
+        });
       }
 
       const arrowFg = createArrow3D(0x10b981);
@@ -693,10 +705,11 @@ window.Kurven3D = (() => {
         const rTxt = radiusM < 600 ? `R ≈ ${Math.round(radiusM)} m · Kamm ${(totalG / 0.95 * 100).toFixed(0)}%` : 'Gerade · Kamm 0%';
         ctx.fillText(rTxt, 152, hh - 52);
 
-        // Subtle model tag top-right
+        // Subtle model tag top-right (or live GLB download progress)
         ctx.textAlign = 'right';
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+        ctx.fillStyle = this.glbStatus ? '#f5b82e' : 'rgba(148, 163, 184, 0.65)';
         ctx.font = '600 9.5px "JetBrains Mono", monospace';
+        if (this.glbStatus) ctx.fillText(this.glbStatus, hw - 14, 78);
         ctx.fillText('Versys 1000 SE · 1520 mm · 257 kg', hw - 14, 24);
       }
     }

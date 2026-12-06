@@ -1,4 +1,4 @@
-const KC_CACHE_NAME = 'kurvenchronik-v1.6.1';
+const KC_CACHE_NAME = 'kurvenchronik-v1.6.2';
 const KC_ASSETS = [
   './',
   './index.html',
@@ -13,7 +13,8 @@ const KC_ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
-  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js'
+  'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js',
+  'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -46,7 +47,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const isDataset = url.pathname.endsWith('kurven-dataset.json');
+  const isDataset = url.pathname.endsWith('kurven-dataset.json') || url.pathname.endsWith('.glb');
   event.respondWith(
     fetch(event.request.url, {
       cache: isDataset || isThreeCdn ? 'default' : 'no-cache',

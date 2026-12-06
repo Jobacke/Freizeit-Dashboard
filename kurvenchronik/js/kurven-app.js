@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.6.1';
+  const KC_VERSION = '1.6.2';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -190,7 +190,7 @@
 
   function initPwaInstall() {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=14').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=15').then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
@@ -420,7 +420,7 @@
       });
     });
 
-    document.getElementById('filter-reset-btn')?.addEventListener('click', () => {
+    const resetAllFilters = () => {
       document.getElementById('filter-region').value = 'all';
       document.getElementById('filter-month').value = 'all';
       document.getElementById('filter-type').value = 'all';
@@ -449,7 +449,11 @@
         quick: new Set()
       };
       applyFiltersAndRender();
-    });
+      showToast('Alle Filter zurückgesetzt.');
+    };
+
+    document.getElementById('filter-reset-btn')?.addEventListener('click', resetAllFilters);
+    document.getElementById('filter-reset-all-btn')?.addEventListener('click', resetAllFilters);
   }
 
   function applyFiltersAndRender() {
@@ -460,7 +464,10 @@
     });
 
     const isFiltered = hasAnyActiveFilter(f);
-    document.getElementById('filter-reset-btn').hidden = !isFiltered;
+    const rb1 = document.getElementById('filter-reset-btn');
+    const rb2 = document.getElementById('filter-reset-all-btn');
+    if (rb1) rb1.hidden = !isFiltered;
+    if (rb2) rb2.hidden = !isFiltered;
 
     const totalKm = state.filteredRides.reduce((s, r) => s + r.distanceKm, 0);
     const totalCurves = state.filteredRides.reduce((s, r) => s + r.curveCount, 0);

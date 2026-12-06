@@ -291,6 +291,17 @@ html[data-theme="light"] .kc-icon-btn .icon-sun { display: none; }
   color: var(--accent-gold);
   box-shadow: 0 4px 14px -6px rgba(245, 184, 46, 0.45);
 }
+.kc-qf-reset {
+  margin-left: auto;
+  background: rgba(251, 113, 133, 0.12);
+  border-color: rgba(251, 113, 133, 0.45);
+  color: var(--accent-crimson);
+}
+.kc-qf-reset:hover {
+  background: rgba(251, 113, 133, 0.22);
+  border-color: var(--accent-crimson);
+  color: #fff;
+}
 @media (max-width: 960px) {
   .kc-range-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
