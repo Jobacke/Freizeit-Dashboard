@@ -1,5 +1,5 @@
 {
-  "version": "1.6.0",
+  "version": "1.6.1",
   "date": "2026-12-06",
-  "notes": "Kurvenchronik v1.6.0: 6 feingranulare Live-Schieberegler + Zahlenfelder für alle >= Filter (Schräglage, Kurvendichte, Spitzkehren, Flow, Distanz, Höhenmeter)"
+  "notes": "Kurvenchronik v1.6.1: Großzügiges 3×2-Layout für die Schwellenwert-Filter mit deutlich größeren, klaren Zahlenfeldern ohne störende Browser-Pfeile"
 }
