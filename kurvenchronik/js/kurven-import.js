@@ -1,10 +1,11 @@
 /* ==========================================================================
-   Kurvenchronik · Client-Side RideLink JSON & GPX Importer
+   Kurvenchronik · Client-Side RideLink JSON & GPX Importer + Cloud-Sync
    Parses RideLink .json (full gyro/acc telemetry) AND .gpx (physics lean!)
    ========================================================================== */
 
 window.KurvenImport = (() => {
   const IMPORT_KEY = 'kurvenchronik_imported_rides_v1';
+  const CLOUD_SYNC_URL = 'https://script.google.com/macros/s/AKfycbyy7tpNK1lErlgQfKZr4NZSxN8WfpLfLBeLkdbkBL40LqCXMOrl83r1tgZZxWiVwoWPWA/exec?token=KC-QcYAktLGcnft8AN6bnxlKa8r3YcK&action=get_rides';
   const DEG = Math.PI / 180;
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -52,7 +53,6 @@ window.KurvenImport = (() => {
       throw new Error('Zu wenige GPS-/Telemetriepunkte in der Datei.');
     }
 
-    // Straight-line offset (0 for GPX physics-computed lean)
     let straightOffset = 0;
     if (meta.hasGyro) {
       const straight = [];
@@ -129,7 +129,6 @@ window.KurvenImport = (() => {
       return cnt ? sum / cnt : 0;
     });
 
-    // Segment curves
     const curves = [];
     let i = 0;
     while (i < n) {
@@ -185,7 +184,6 @@ window.KurvenImport = (() => {
     const speedAvgKmh = +(meta.speedAvgKmh || (distanceKm / Math.max(0.05, durationMin / 60))).toFixed(1);
     const curvesPer10Km = distanceKm >= 1 ? +((curves.length / distanceKm) * 10).toFixed(1) : 0;
 
-    // Downsample track to ~115 pts
     const target = 115;
     const keep = new Set();
     if (n <= target) { for (let k = 0; k < n; k++) keep.add(k); }
@@ -215,7 +213,7 @@ window.KurvenImport = (() => {
     const dd = String(dt.getDate()).padStart(2, '0');
 
     return {
-      id: 'imp-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+      id: meta.rideId ? String(meta.rideId) : ('imp-' + Date.now() + '-' + Math.floor(Math.random() * 999)),
       imported: true,
       title: meta.title || 'Importierte Tour',
       date: `${yyyy}-${mm}-${dd}`,
@@ -281,6 +279,7 @@ window.KurvenImport = (() => {
     }));
 
     return buildRideFromSamples({
+      rideId: r.id || null,
       hasGyro: true,
       title: r.title || filename.replace(/\.json$/i, ''),
       ts: r.date || samples[0].t,
@@ -319,9 +318,8 @@ window.KurvenImport = (() => {
       const spdMs = clamp(dm / dt, 0, 75);
       const hdg1 = bearingDeg(prev.lat, prev.lon, p.lat, p.lon);
       const hdg2 = bearingDeg(p.lat, p.lon, next.lat, next.lon);
-      const dHdg = angleDiff(hdg2, hdg1); // positive = right turn, negative = left turn
+      const dHdg = angleDiff(hdg2, hdg1);
       const omega = (dHdg * DEG) / Math.max(1, (next.t - prev.t) / 2);
-      // Physics lean angle: tan(theta) = v * omega / g
       const leanDeg = clamp((Math.atan((spdMs * omega) / 9.81) / DEG), -46, 46);
       return {
         t: p.t,
@@ -335,7 +333,6 @@ window.KurvenImport = (() => {
       };
     });
 
-    // Estimate longitudinal accX from speed delta
     for (let i = 1; i < samples.length; i++) {
       const dv = (samples[i].spd - samples[i - 1].spd) / 3.6;
       const dt = Math.max(1, samples[i].t - samples[i - 1].t);
@@ -371,5 +368,45 @@ window.KurvenImport = (() => {
     return results;
   }
 
-  return { loadImportedRides, saveImportedRides, importFiles };
+  async function syncFromCloud(baseRides) {
+    try {
+      const res = await fetch(`${CLOUD_SYNC_URL}&t=${Date.now()}`);
+      if (!res.ok) return { added: 0, rides: loadImportedRides() };
+      const data = await res.json();
+      if (!data || !data.ok || !Array.isArray(data.rides)) {
+        return { added: 0, rides: loadImportedRides() };
+      }
+
+      const currentImported = loadImportedRides();
+      const knownIds = new Set([
+        ...(baseRides || []).map((r) => String(r.id)),
+        ...currentImported.map((r) => String(r.id))
+      ]);
+
+      let added = 0;
+      for (const item of data.rides) {
+        const rId = String(item.rideId || '');
+        if (!rId || knownIds.has(rId) || !item.rawJson) continue;
+        try {
+          const parsedRide = parseRideLinkJson(item.rawJson, `ridelink-${rId}.json`);
+          parsedRide.id = rId;
+          currentImported.unshift(parsedRide);
+          knownIds.add(rId);
+          added++;
+        } catch (parseErr) {
+          console.warn('Cloud-Tour konnte nicht geparst werden:', rId, parseErr);
+        }
+      }
+
+      if (added > 0) {
+        saveImportedRides(currentImported);
+      }
+      return { added, rides: currentImported };
+    } catch (err) {
+      console.warn('Kurvenchronik Cloud-Sync nicht erreichbar:', err);
+      return { added: 0, rides: loadImportedRides() };
+    }
+  }
+
+  return { loadImportedRides, saveImportedRides, importFiles, syncFromCloud };
 })();

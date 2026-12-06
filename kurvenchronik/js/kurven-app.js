@@ -85,6 +85,16 @@
       applyFiltersAndRender();
       startAnimationLoop();
       handleAutoGpxFromUrl();
+
+      window.KurvenImport.syncFromCloud(state.dataset.rides).then((syncRes) => {
+        if (syncRes && syncRes.added > 0) {
+          state.importedRides = syncRes.rides;
+          rebuildAllRides();
+          populateFilterOptions();
+          applyFiltersAndRender();
+          showToast(`☁️ ${syncRes.added} neue Tour(en) aus dem Moppedtagebuch synchronisiert!`);
+        }
+      });
     } catch (err) {
       console.error('Fehler beim Laden des Kurven-Datensatzes:', err);
       const errTxt = 'Ladefehler – tippen zum Neu laden';
