@@ -1,5 +1,5 @@
 {
-  "version": "1.6.8",
+  "version": "1.6.9",
   "date": "2026-12-06",
-  "notes": "Wohin heute? (v1.1.7): Zeit-Schieberegler im Kurvenchronik-Stil (0,5–8 Std.) & strikte Einhaltung von Hin-/Rückweg-Zeitfenster, Laune und Trocken-Filter"
+  "notes": "Wohin heute? (v1.1.8): Klickbares Versions-Badge mit Live-Update-Check & seitlich aufklappbare Liste aller gefilterten Ziele"
 }
