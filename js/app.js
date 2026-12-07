@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.7.5';
+const APP_VERSION = '1.7.6';
 const APP_BUILD_DATE = '06.12.2026';
 
 const STORAGE = {
@@ -15,8 +15,11 @@ const STORAGE = {
   customApps: 'freizeit_board_custom_apps',
   overrides: 'freizeit_board_app_overrides',
   ideas: 'freizeit_board_ideas',
+  ideasUpdatedAt: 'freizeit_board_ideas_updated_at',
   weatherCity: 'freizeit_board_weather_city'
 };
+
+const IDEAS_CLOUD_BASE = 'https://script.google.com/macros/s/AKfycbyy7tpNK1lErlgQfKZr4NZSxN8WfpLfLBeLKdbkBL40LqCXMOrl83r1tgZZxWiVwoWPWA/exec?token=KC-QcYAktLGcnft8AN6bnxlKa8r3YcK';
 
 const DEFAULT_APPS = [
   {
@@ -370,12 +373,109 @@ async function loadAusflugsWetter() {
 }
 
 /* ==========================================================================
-   Ideas Merkliste Widget
+   Ideas Merkliste Widget (with 2-Way Google Apps Script Cloud Sync)
    ========================================================================== */
+let ideasSyncState = 'local'; // 'local' | 'syncing' | 'synced'
+let ideasSyncBusy = false;
+
+function ideasJsonp(url, timeoutMs = 12000) {
+  return new Promise((resolve, reject) => {
+    const cb = `__fzIdeasCb_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const script = document.createElement('script');
+    const cleanup = () => {
+      clearTimeout(timer);
+      delete window[cb];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    };
+    const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, timeoutMs);
+    window[cb] = (data) => { cleanup(); resolve(data); };
+    script.onerror = () => { cleanup(); reject(new Error('jsonp_error')); };
+    script.src = `${url}&callback=${encodeURIComponent(cb)}`;
+    document.head.appendChild(script);
+  });
+}
+
+async function ideasCloudCall(queryParams) {
+  const url = `${IDEAS_CLOUD_BASE}&${queryParams}&t=${Date.now()}`;
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (res.ok) return await res.json();
+  } catch (_) {}
+  try {
+    return await ideasJsonp(url);
+  } catch (_) {
+    return null;
+  }
+}
+
+async function pushIdeasToCloud(ts = Date.now()) {
+  localStorage.setItem(STORAGE.ideasUpdatedAt, String(ts));
+  ideasSyncState = 'syncing';
+  renderIdeasCount();
+  const payload = encodeURIComponent(JSON.stringify(state.ideas));
+  const data = await ideasCloudCall(`action=save_ideas&updatedAt=${ts}&payload=${payload}`);
+  if (data && data.ok) {
+    if (data.updatedAt) localStorage.setItem(STORAGE.ideasUpdatedAt, String(data.updatedAt));
+    ideasSyncState = 'synced';
+  } else {
+    ideasSyncState = 'local';
+  }
+  renderIdeasCount();
+}
+
+async function syncIdeasFromCloud(manual = false) {
+  if (ideasSyncBusy) return;
+  ideasSyncBusy = true;
+  ideasSyncState = 'syncing';
+  renderIdeasCount();
+  try {
+    const data = await ideasCloudCall('action=get_ideas');
+    if (!data || !data.ok || !Array.isArray(data.ideas)) {
+      ideasSyncState = 'local';
+      if (manual) showToast('Ideen-Sync noch nicht im Google Script aktiv');
+      return;
+    }
+    const cloudTs = Number(data.updatedAt || 0);
+    const localTs = Number(localStorage.getItem(STORAGE.ideasUpdatedAt) || 0);
+
+    if (cloudTs === 0 && data.ideas.length === 0 && state.ideas.length > 0) {
+      // First-time sync: upload existing local ideas (e.g. from Mac) to Cloud
+      await pushIdeasToCloud(Date.now());
+      if (manual) showToast('☁️ Ideen in die Cloud hochgeladen');
+      return;
+    }
+
+    if (cloudTs > localTs) {
+      state.ideas = data.ideas;
+      localStorage.setItem(STORAGE.ideas, JSON.stringify(state.ideas));
+      localStorage.setItem(STORAGE.ideasUpdatedAt, String(cloudTs));
+      ideasSyncState = 'synced';
+      renderIdeas();
+      if (manual) showToast('☁️ Ideen synchronisiert');
+    } else if (localTs > cloudTs) {
+      await pushIdeasToCloud(localTs);
+      if (manual) showToast('☁️ Lokale Ideen in die Cloud gesichert');
+    } else {
+      ideasSyncState = 'synced';
+      if (manual) showToast('☁️ Ideen sind aktuell');
+    }
+  } finally {
+    ideasSyncBusy = false;
+    renderIdeasCount();
+  }
+}
+
 function initIdeasWidget() {
   const form = document.getElementById('ideas-form');
   const input = document.getElementById('ideas-input');
+  const countEl = document.getElementById('ideas-count');
   renderIdeas();
+
+  if (countEl) {
+    countEl.style.cursor = 'pointer';
+    countEl.title = 'Tippen zum Synchronisieren mit der Cloud (Mac ↔ iPhone)';
+    countEl.addEventListener('click', () => syncIdeasFromCloud(true));
+  }
 
   form?.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -386,20 +486,31 @@ function initIdeasWidget() {
     if (input) input.value = '';
     renderIdeas();
   });
+
+  syncIdeasFromCloud(false);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncIdeasFromCloud(false);
+  });
 }
 
 function saveIdeas() {
   localStorage.setItem(STORAGE.ideas, JSON.stringify(state.ideas));
+  pushIdeasToCloud(Date.now());
+}
+
+function renderIdeasCount() {
+  const countEl = document.getElementById('ideas-count');
+  if (!countEl) return;
+  const openCount = state.ideas.filter((i) => !i.done).length;
+  const baseText = openCount === 0 ? 'Alles erledigt' : `${openCount} ${openCount === 1 ? 'Idee' : 'Ideen'} offen`;
+  const prefix = ideasSyncState === 'synced' ? '☁️ ' : ideasSyncState === 'syncing' ? '↻ ' : '';
+  countEl.textContent = `${prefix}${baseText}`;
 }
 
 function renderIdeas() {
   const wrap = document.getElementById('ideas-chips');
-  const countEl = document.getElementById('ideas-count');
   if (!wrap) return;
-  const openCount = state.ideas.filter((i) => !i.done).length;
-  if (countEl) {
-    countEl.textContent = openCount === 0 ? 'Alles erledigt' : `${openCount} ${openCount === 1 ? 'Idee' : 'Ideen'} offen`;
-  }
+  renderIdeasCount();
 
   if (state.ideas.length === 0) {
     wrap.innerHTML = '<span style="font-size:0.78rem;color:var(--text-muted);">Noch keine Ideen gemerkt – trag oben spontan etwas ein.</span>';
