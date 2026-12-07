@@ -505,7 +505,7 @@ window.Kurven3D = (() => {
         const loader = new window.THREE.GLTFLoader();
         loader.setCrossOrigin('anonymous');
         setGlbLoader('⏳ Lade Versys 1000 SE…', false);
-        loader.load('./models/versys-1000-se.glb?v=3', (gltf) => {
+        loader.load('./models/versys-1000-se.glb?v=4', (gltf) => {
           const glbModel = gltf.scene;
           // Scaniverse model already has front at +Z and rear panniers/topcase at -Z
           glbModel.rotation.y = 0;
@@ -706,20 +706,26 @@ window.Kurven3D = (() => {
       const hud = prep2dHud(this.hudCanvas, this.canvas);
       if (hud) {
         const { ctx, w: hw, h: hh } = hud;
-        ctx.font = '600 10.5px "JetBrains Mono", monospace';
+        const compact = hw < 460;
+        const yRow1 = compact ? hh - 88 : hh - 68;
+        const yRow2 = compact ? hh - 74 : hh - 52;
+        const col2 = compact ? 132 : 152;
+        ctx.font = compact ? '600 9.5px "JetBrains Mono", monospace' : '600 10.5px "JetBrains Mono", monospace';
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#10b981'; ctx.fillText('● F_G Schwerkraft', 14, hh - 68);
-        ctx.fillStyle = '#ff6b7a'; ctx.fillText('● F_Z Fliehkraft', 14, hh - 52);
-        ctx.fillStyle = '#f5b82e'; ctx.fillText('● F_R Resultierende', 152, hh - 68);
+        ctx.fillStyle = '#10b981'; ctx.fillText('● F_G Schwerkraft', 12, yRow1);
+        ctx.fillStyle = '#ff6b7a'; ctx.fillText('● F_Z Fliehkraft', 12, yRow2);
+        ctx.fillStyle = '#f5b82e'; ctx.fillText('● F_R Resultierende', col2, yRow1);
         ctx.fillStyle = '#cbd5e1';
         const rTxt = radiusM < 600 ? `R ≈ ${Math.round(radiusM)} m · Kamm ${(totalG / 0.95 * 100).toFixed(0)}%` : 'Gerade · Kamm 0%';
-        ctx.fillText(rTxt, 152, hh - 52);
+        ctx.fillText(rTxt, col2, yRow2);
 
-        // Subtle model tag top-right
-        ctx.textAlign = 'right';
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
-        ctx.font = '600 9.5px "JetBrains Mono", monospace';
-        ctx.fillText('Versys 1000 SE · 1520 mm · 257 kg', hw - 14, 24);
+        // Subtle model tag top-right (desktop/tablet only so it never overlaps iPhone HUD pills)
+        if (!compact) {
+          ctx.textAlign = 'right';
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+          ctx.font = '600 9.5px "JetBrains Mono", monospace';
+          ctx.fillText('Versys 1000 SE · 1520 mm · 257 kg', hw - 14, 24);
+        }
       }
     }
   }

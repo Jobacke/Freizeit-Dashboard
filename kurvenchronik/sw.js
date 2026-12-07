@@ -1,4 +1,4 @@
-const KC_CACHE_NAME = 'kurvenchronik-v1.6.17';
+const KC_CACHE_NAME = 'kurvenchronik-v1.6.18';
 const KC_ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const KC_ASSETS = [
   './js/kurven-import.js',
   './js/kurven-app.js',
   './data/kurven-dataset.json',
+  './models/versys-1000-se.glb?v=4',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
@@ -47,11 +48,32 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const isDataset = url.pathname.endsWith('kurven-dataset.json') || url.pathname.endsWith('.glb');
+  // Cache-First for immutable heavy assets (.glb 3D model & pinned Three.js CDN) -> instant iPhone load!
+  const isImmutableHeavy = url.pathname.endsWith('.glb') || isThreeCdn;
+  if (isImmutableHeavy) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request.url, {
+          cache: 'default',
+          credentials: isThreeCdn ? 'omit' : 'same-origin'
+        }).then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(KC_CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return response;
+        });
+      })
+    );
+    return;
+  }
+
+  const isDataset = url.pathname.endsWith('kurven-dataset.json');
   event.respondWith(
     fetch(event.request.url, {
-      cache: isDataset || isThreeCdn ? 'default' : 'no-cache',
-      credentials: isThreeCdn ? 'omit' : 'same-origin'
+      cache: isDataset ? 'default' : 'no-cache',
+      credentials: 'same-origin'
     })
       .then((response) => {
         if (response && response.status === 200) {
