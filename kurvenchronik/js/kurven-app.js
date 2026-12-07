@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.6.20';
+  const KC_VERSION = '1.7.0';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -262,6 +262,9 @@
       p.hidden = !on;
       p.classList.toggle('active', on);
     });
+    if (window.innerWidth <= 680) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     requestAnimationFrame(() => renderActiveTab());
   }
 
@@ -1029,6 +1032,7 @@
       state.m3d.trackView.resetCamera();
     });
 
+    const bikeCard = document.getElementById('m3d-bike-card');
     const manualBtn = document.getElementById('m3d-manual-toggle');
     manualBtn?.addEventListener('click', () => {
       state.m3d.manualMode = !state.m3d.manualMode;
@@ -1038,6 +1042,68 @@
       }
       manualBtn.classList.toggle('active', state.m3d.manualMode);
       manualBtn.setAttribute('aria-pressed', String(state.m3d.manualMode));
+      bikeCard?.classList.toggle('sim-open', state.m3d.manualMode);
+    });
+
+    // 3D Showroom Fullscreen Toggle (iPhone & Desktop presentation mode)
+    const fsBtn = document.getElementById('m3d-fullscreen-btn');
+    const fsExitBtn = document.getElementById('m3d-fs-exit-btn');
+    const setBikeFullscreen = (on) => {
+      if (!bikeCard) return;
+      bikeCard.classList.toggle('m3d-fullscreen', on);
+      document.body.style.overflow = on ? 'hidden' : '';
+      if (fsExitBtn) fsExitBtn.hidden = !on;
+      if (fsBtn) {
+        fsBtn.classList.toggle('active', on);
+        fsBtn.setAttribute('aria-pressed', String(on));
+      }
+      requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    };
+    fsBtn?.addEventListener('click', () => setBikeFullscreen(!bikeCard?.classList.contains('m3d-fullscreen')));
+    fsExitBtn?.addEventListener('click', () => setBikeFullscreen(false));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && bikeCard?.classList.contains('m3d-fullscreen')) setBikeFullscreen(false);
+    });
+
+    // 1-Tap Showroom Demo Presets with smooth banking animation
+    const PRESETS = {
+      straight: { lean: 0, speed: 80, accX: 0 },
+      left30: { lean: -30, speed: 86, accX: 0.05 },
+      right35: { lean: 35, speed: 94, accX: 0.08 },
+      trail: { lean: -28, speed: 64, accX: -0.38 }
+    };
+    let presetAnimId = null;
+    document.querySelectorAll('#m3d-presets-bar .m3d-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = PRESETS[btn.dataset.preset];
+        if (!target) return;
+        document.querySelectorAll('#m3d-presets-bar .m3d-preset-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        state.m3d.manualMode = true;
+        state.m3d.playing = false;
+        if (playBtn) playBtn.textContent = '▶ Replay starten';
+        manualBtn?.classList.add('active');
+        bikeCard?.classList.add('sim-open');
+
+        const sLean = parseFloat(document.getElementById('sim-lean-slider').value) || 0;
+        const sSpd = parseFloat(document.getElementById('sim-speed-slider').value) || 75;
+        const sAcc = parseFloat(document.getElementById('sim-accx-slider').value) || 0;
+        if (presetAnimId) cancelAnimationFrame(presetAnimId);
+        const startT = performance.now();
+        const dur = 420;
+        const step = (now) => {
+          const u = Math.min(1, (now - startT) / dur);
+          const ease = 1 - Math.pow(1 - u, 3);
+          const ln = sLean + (target.lean - sLean) * ease;
+          const sp = sSpd + (target.speed - sSpd) * ease;
+          const ax = sAcc + (target.accX - sAcc) * ease;
+          document.getElementById('sim-lean-slider').value = String(ln.toFixed(1));
+          document.getElementById('sim-speed-slider').value = String(Math.round(sp));
+          document.getElementById('sim-accx-slider').value = String(ax.toFixed(2));
+          applyBikePhysics(ln, sp, ax, null, null);
+          if (u < 1) presetAnimId = requestAnimationFrame(step);
+        };
+        presetAnimId = requestAnimationFrame(step);
+      });
     });
 
     // Manual simulator sliders

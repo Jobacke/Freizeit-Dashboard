@@ -694,10 +694,11 @@ window.Kurven3D = (() => {
       arrowGround.setVector(-latG * kammScale, 0, this.accX * kammScale);
 
       const sinPhi = Math.cos(this.camPitch);
+      const effDist = (camera.aspect && camera.aspect < 0.82) ? this.camDist * 1.28 : this.camDist;
       camera.position.set(
-        this.camDist * sinPhi * Math.sin(this.camYaw),
-        0.64 + this.camDist * Math.sin(this.camPitch),
-        this.camDist * sinPhi * Math.cos(this.camYaw)
+        effDist * sinPhi * Math.sin(this.camYaw),
+        0.64 + effDist * Math.sin(this.camPitch),
+        effDist * sinPhi * Math.cos(this.camYaw)
       );
       camera.lookAt(0, 0.68, 0);
 
@@ -707,15 +708,21 @@ window.Kurven3D = (() => {
       if (hud) {
         const { ctx, w: hw, h: hh } = hud;
         const compact = hw < 460;
-        const yRow1 = compact ? hh - 88 : hh - 68;
-        const yRow2 = compact ? hh - 74 : hh - 52;
-        const col2 = compact ? 132 : 152;
+        const yRow1 = compact ? hh - 64 : hh - 62;
+        const yRow2 = compact ? hh - 50 : hh - 46;
+        const col2 = compact ? 132 : 156;
+        const pillW = compact ? Math.min(hw - 16, 300) : 330;
+        ctx.fillStyle = 'rgba(7, 13, 11, 0.72)';
+        ctx.beginPath();
+        ctx.roundRect(8, yRow1 - 12, pillW, 34, 8);
+        ctx.fill();
+
         ctx.font = compact ? '600 9.5px "JetBrains Mono", monospace' : '600 10.5px "JetBrains Mono", monospace';
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#10b981'; ctx.fillText('● F_G Schwerkraft', 12, yRow1);
-        ctx.fillStyle = '#ff6b7a'; ctx.fillText('● F_Z Fliehkraft', 12, yRow2);
+        ctx.fillStyle = '#34d399'; ctx.fillText('● F_G Schwerkraft', 14, yRow1);
+        ctx.fillStyle = '#fb7185'; ctx.fillText('● F_Z Fliehkraft', 14, yRow2);
         ctx.fillStyle = '#f5b82e'; ctx.fillText('● F_R Resultierende', col2, yRow1);
-        ctx.fillStyle = '#cbd5e1';
+        ctx.fillStyle = '#e2e8f0';
         const rTxt = radiusM < 600 ? `R ≈ ${Math.round(radiusM)} m · Kamm ${(totalG / 0.95 * 100).toFixed(0)}%` : 'Gerade · Kamm 0%';
         ctx.fillText(rTxt, col2, yRow2);
 

@@ -647,6 +647,44 @@ html[data-theme="light"] .kc-3d-canvas-wrap {
 .m3d-hud-bottom strong { color: #f5b82e; font-family: var(--font-mono); }
 
 .kc-3d-cam-btns { display: flex; gap: 6px; }
+.m3d-presets-bar {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+}
+.m3d-preset-btn {
+  padding: 7px 6px; border-radius: 10px;
+  border: 1px solid var(--border-subtle); background: var(--bg-input);
+  color: var(--text-secondary); font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600;
+  cursor: pointer; transition: all 0.16s ease; text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.m3d-preset-btn:hover, .m3d-preset-btn.active {
+  border-color: rgba(245, 184, 46, 0.58); background: rgba(245, 184, 46, 0.16); color: var(--text-primary);
+}
+.m3d-preset-btn:active { transform: scale(0.96); }
+
+/* 3D Showroom Fullscreen Mode */
+.kc-3d-card.m3d-fullscreen {
+  position: fixed; inset: 0; z-index: 120;
+  border-radius: 0; border: none; margin: 0;
+  padding: calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));
+  background: #060b09;
+  display: flex; flex-direction: column; gap: 10px;
+  height: 100dvh; max-height: 100dvh; overflow: hidden;
+}
+.kc-3d-card.m3d-fullscreen .kc-card-head { display: none; }
+.kc-3d-card.m3d-fullscreen .kc-3d-canvas-wrap { flex: 1; height: auto !important; min-height: 0; }
+.kc-3d-card.m3d-fullscreen .m3d-sliders { display: grid !important; }
+.m3d-fs-exit-btn {
+  position: absolute; top: 10px; right: 10px; z-index: 12;
+  padding: 6px 12px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(7, 13, 11, 0.82); color: #f2f7f5;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  font-size: 0.78rem; font-weight: 700; cursor: pointer;
+}
+.m3d-fs-exit-btn[hidden] { display: none !important; }
+.kc-3d-card.m3d-fullscreen .m3d-hud-top { top: 48px; left: 8px; right: 8px; }
+
 .m3d-sliders { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .m3d-slider-row { display: flex; flex-direction: column; gap: 4px; }
 .m3d-slider-row label { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--text-secondary); }
@@ -968,19 +1006,101 @@ html[data-theme="light"] .kc-3d-canvas-wrap {
   .briefing-form { grid-template-columns: 1fr; }
 }
 @media (max-width: 680px) {
-  .kc-header-inner { padding: 8px 12px; gap: 8px; }
+  body {
+    padding-bottom: calc(86px + env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Prevent iOS Safari auto-zoom on input/select focus */
+  input[type="text"], input[type="search"], input[type="number"], select {
+    font-size: 16px !important;
+  }
+  .kc-rf-num-wrap input, .m3d-speed-num, .target-input-box input, .km-num-wrap input {
+    font-size: 14px !important;
+  }
+
+  /* Sleek Compact Mobile Header */
+  .kc-header-inner { padding: 8px 12px; gap: 6px; }
   .kc-subtitle { display: none; }
-  .kc-logo-wrap { width: 32px; height: 32px; border-radius: 9px; }
-  .kc-logo { width: 20px; height: 20px; }
-  .kc-title { font-size: 1.05rem; }
+  .kc-logo-wrap { width: 30px; height: 30px; border-radius: 9px; }
+  .kc-logo { width: 19px; height: 19px; }
+  .kc-title { font-size: 1.02rem; }
   .kc-back-pill { padding: 5px 9px; font-size: 0.76rem; }
-  .kc-header-actions { width: 100%; justify-content: space-between; }
-  .kc-pill-btn { padding: 6px 10px; font-size: 0.74rem; }
+  .kc-header-actions { width: 100%; justify-content: space-between; gap: 6px; }
+  .kc-import-quick { display: none !important; } /* Already in native bottom tab bar */
+  .kc-pill-btn { padding: 6px 10px; font-size: 0.73rem; }
   .kc-icon-btn { width: 32px; height: 32px; }
 
-  .kc-main { padding: 10px 10px 24px; gap: 12px; }
-  .kc-card { padding: 14px; border-radius: 16px; gap: 10px; }
-  .kc-card-head h2 { font-size: 0.96rem; }
+  .kc-main { padding: 10px 10px 16px; gap: 12px; }
+  .kc-card { padding: 13px; border-radius: 16px; gap: 10px; }
+  .kc-card-head h2 { font-size: 0.95rem; }
+  .kc-card-sub { font-size: 0.74rem; }
+
+  /* Native iOS Fixed Bottom Tab Bar (Thumb-Reachable Everywhere!) */
+  .kc-tabs {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 2px;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: var(--bg-elevated);
+    border-top: 1px solid var(--border-subtle);
+    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.38);
+    overflow: visible;
+  }
+  .kc-tab {
+    flex-direction: column; justify-content: center; align-items: center;
+    padding: 6px 2px; border-radius: 11px; border: 1px solid transparent;
+    background: transparent; font-size: 0.62rem; font-weight: 600; gap: 2px;
+    box-shadow: none;
+  }
+  .kc-tab .tab-ico { font-size: 1.12rem; line-height: 1.1; }
+  .kc-tab.active {
+    background: rgba(245, 184, 46, 0.16);
+    border-color: rgba(245, 184, 46, 0.42);
+    color: var(--accent-gold);
+    box-shadow: none;
+  }
+  .kc-tab:active { transform: scale(0.93); }
+
+  /* Position Toasts cleanly above Bottom Tab Bar */
+  .kc-toast-container {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    left: 12px; right: 12px;
+  }
+  .kc-toast { text-align: center; font-size: 0.8rem; }
+
+  /* 3D Showroom Mobile Optimization */
+  .kc-3d-toolbar { padding: 11px 12px; gap: 9px; }
+  .kc-3d-tour-select { min-width: 100%; }
+  .kc-3d-playback { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+  .kc-3d-playback .kc-btn-primary { width: 100%; padding: 10px 14px; font-size: 0.88rem; }
+  .m3d-speed-presets { display: none !important; }
+  .m3d-speed-control { width: 100%; justify-content: space-between; }
+  #m3d-color-seg { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+  #m3d-color-seg button { text-align: center; padding: 7px 4px; }
+
+  .kc-3d-canvas-wrap { height: 320px; }
+  .m3d-hud-top {
+    top: 8px; left: 8px; right: 8px;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+  }
+  .m3d-hud-pill { padding: 4px 5px; border-radius: 7px; text-align: center; }
+  .m3d-hud-pill .lbl { font-size: 0.54rem; }
+  .m3d-hud-pill strong { font-size: 0.74rem; }
+  .m3d-hud-bottom { font-size: 0.69rem; padding: 4px 8px; gap: 6px; }
+
+  /* Collapse manual sliders on mobile unless Simulator is toggled on */
+  .kc-3d-card:not(.sim-open):not(.m3d-fullscreen) .m3d-sliders { display: none; }
+  .kc-3d-card.m3d-fullscreen .m3d-sliders { gap: 6px; }
+  .kc-3d-card.m3d-fullscreen .m3d-slider-row:not(:first-child) { display: none; }
+
+  /* Coach Mission 2x2 Touch Action Grid on iPhone */
+  .mission-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mission-actions-row .mission-saved-hint { grid-column: 1 / -1; text-align: center; }
+  .mission-actions-row > button, .mission-actions-row > a {
+    text-align: center; justify-content: center; padding: 10px 8px; font-size: 0.8rem;
+  }
 
   /* Compact collapsible filter bar on iPhone (Desktop > 680px bleibt unverändert) */
   .kc-filter-bar { padding: 9px 11px; border-radius: 15px; }
@@ -1090,16 +1210,7 @@ html[data-theme="light"] .kc-3d-canvas-wrap {
   .kc-qf-chip { flex: 1 1 auto; text-align: center; padding: 6px 10px; font-size: 0.74rem; }
   .kc-qf-reset { margin-left: 0; flex: 1 0 100%; width: 100%; text-align: center; justify-content: center; }
 
-  /* 3x2 Tab Grid so all 6 views are immediately visible on iPhone */
-  .kc-tabs {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px; overflow: visible; padding-bottom: 0;
-  }
-  .kc-tab {
-    justify-content: center; padding: 8px 6px; border-radius: 12px;
-    font-size: 0.72rem; gap: 4px;
-  }
-  .kc-tab .tab-ico { font-size: 0.85rem; }
+  /* Mobile Tabs moved to Native iOS Bottom Tab Bar above */
 
   .kc-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .kc-kpi { padding: 11px 12px; gap: 3px; }
@@ -1111,7 +1222,6 @@ html[data-theme="light"] .kc-3d-canvas-wrap {
 
   .coach-drills-grid { grid-template-columns: 1fr; }
   .kc-coach-scores { grid-template-columns: repeat(2, 1fr); }
-  .kc-3d-canvas-wrap { height: 270px; }
   .reg-row { grid-template-columns: 110px 1fr 72px; font-size: 0.74rem; }
   .h-270, .h-260 { height: 220px; }
   .h-340 { height: 270px; }

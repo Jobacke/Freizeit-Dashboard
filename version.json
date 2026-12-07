@@ -1,5 +1,5 @@
 {
-  "version": "1.6.20",
+  "version": "1.7.0",
   "date": "2026-12-07",
-  "notes": "Neuer, ausführlicher 8K-Scan der Kawasaki Versys 1000 SE (2021) integriert – von 18,4 MB auf 1,0 MB optimiert (1536px Textur, 43.611 Dreiecke, Cache-First)"
+  "notes": "Kurvenchronik v1.7.0: Native iOS Bottom-Tab-Bar, 3D-Versys Vollbild-Showroom mit 1-Tipp-Schräglagen-Presets, 1-Zeilen-HUD, No-Zoom-Inputs & optimierte Mobile-Touch-UX"
 }

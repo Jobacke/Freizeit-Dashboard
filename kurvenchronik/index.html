@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="preload" href="./models/versys-1000-se.glb?v=5" as="fetch" crossorigin="anonymous" />
-  <link rel="stylesheet" href="css/kurven.css?v=13" />
+  <link rel="stylesheet" href="css/kurven.css?v=14" />
   <script>
     try {
       const savedTheme = localStorage.getItem('freizeit_board_theme') || 'dark';
@@ -47,7 +47,7 @@
         <div class="kc-brand-text">
           <div class="kc-title-row">
             <h1 class="kc-title">Kurvenchronik</h1>
-            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum Prüfen &amp; Laden neuer Versionen">v1.6.20</span>
+            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum Prüfen &amp; Laden neuer Versionen">v1.7.0</span>
           </div>
           <span class="kc-subtitle">RideLink Telemetrie · 3D-Modell · Trainingscoach</span>
         </div>
@@ -397,17 +397,21 @@
       <!-- Dual 3D Viewports -->
       <div class="kc-3d-grid">
         <!-- Left: 3D Motorcycle Lean & Physics Model -->
-        <article class="kc-card glass-panel kc-3d-card">
+        <article class="kc-card glass-panel kc-3d-card" id="m3d-bike-card">
           <div class="kc-card-head">
             <div>
               <h2>🏍️ 3D-Schräglagen- &amp; Kräfte-Modell</h2>
               <p class="kc-card-sub">Echtzeit-3D-Bike mit Fliehkraft-, Gewichts- &amp; Kamm-Vektoren</p>
             </div>
-            <button type="button" class="kc-chip kc-chip-btn" id="m3d-manual-toggle" aria-pressed="false">Freier Simulator</button>
+            <div class="kc-3d-cam-btns">
+              <button type="button" class="kc-chip kc-chip-btn" id="m3d-manual-toggle" aria-pressed="false">🎛️ Simulator</button>
+              <button type="button" class="kc-chip kc-chip-btn" id="m3d-fullscreen-btn" aria-pressed="false" title="3D-Versys im Vollbild-Showroom präsentieren">⛶ Vollbild</button>
+            </div>
           </div>
 
           <div class="kc-3d-canvas-wrap">
             <canvas id="canvas-3d-bike"></canvas>
+            <button type="button" class="m3d-fs-exit-btn" id="m3d-fs-exit-btn" hidden aria-label="Vollbild beenden">✕ Beenden</button>
             <div class="m3d-glb-loader" id="m3d-glb-loader">⏳ Lade Versys 1000 SE…</div>
             <div class="m3d-hud-top">
               <div class="m3d-hud-pill"><span class="lbl">Schräglage</span><strong id="hud-lean">0.0°</strong></div>
@@ -416,14 +420,22 @@
               <div class="m3d-hud-pill"><span class="lbl">Radius R</span><strong id="hud-radius">∞ m</strong></div>
             </div>
             <div class="m3d-hud-bottom">
-              <span>Haftungs-Reserve (Trocken 0.95g): <strong id="hud-grip-dry">100%</strong></span>
+              <span>Grip Trocken: <strong id="hud-grip-dry">100%</strong></span>
               <span>·</span>
-              <span>Nass (0.55g): <strong id="hud-grip-wet">100%</strong></span>
+              <span>Nass: <strong id="hud-grip-wet">100%</strong></span>
             </div>
           </div>
 
+          <!-- 1-Tap Showroom Demo Presets -->
+          <div class="m3d-presets-bar" id="m3d-presets-bar" aria-label="Showroom-Schnellwahl">
+            <button type="button" class="m3d-preset-btn" data-preset="straight">🛣️ 0°</button>
+            <button type="button" class="m3d-preset-btn" data-preset="left30">◀ −30°</button>
+            <button type="button" class="m3d-preset-btn" data-preset="right35">▶ +35°</button>
+            <button type="button" class="m3d-preset-btn" data-preset="trail">🛑 Trail-Brake</button>
+          </div>
+
           <!-- Manual Simulator Sliders -->
-          <div class="m3d-sliders">
+          <div class="m3d-sliders" id="m3d-sliders">
             <div class="m3d-slider-row">
               <label for="sim-lean-slider">Schräglage <span id="sim-lean-val">0°</span></label>
               <input type="range" id="sim-lean-slider" min="-48" max="48" step="0.5" value="0" />
@@ -788,7 +800,7 @@
     </section>
 
     <footer class="kc-footer">
-      <span>Kurvenchronik · <strong id="kc-footer-version" style="cursor:pointer" title="Tippen zum Prüfen &amp; Laden neuer Versionen">Version 1.6.20</strong></span>
+      <span>Kurvenchronik · <strong id="kc-footer-version" style="cursor:pointer" title="Tippen zum Prüfen &amp; Laden neuer Versionen">Version 1.7.0</strong></span>
       <span>·</span>
       <span>RideLink Telemetrie-Engine</span>
       <span>·</span>
@@ -845,9 +857,9 @@
   <script src="js/kurven-charts.js?v=2"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
-  <script src="js/kurven-3d.js?v=8"></script>
+  <script src="js/kurven-3d.js?v=9"></script>
   <script src="js/kurven-coach.js?v=17"></script>
   <script src="js/kurven-import.js?v=2"></script>
-  <script src="js/kurven-app.js?v=34"></script>
+  <script src="js/kurven-app.js?v=35"></script>
 </body>
 </html>
