@@ -1,5 +1,5 @@
 {
-  "version": "1.7.1",
+  "version": "1.7.2",
   "date": "2026-12-07",
-  "notes": "3D-Tour-Replay stoppt nach einmaligem Durchlauf sauber am Ziel (keine Endlosschleife) und startet bei erneutem Klick wieder bei 0%"
+  "notes": "Kurvenchronik 3D-Ansicht: Globaler Fokus-Modus (Alle / Schräglage / Tempo / Brems-Gas) für 3D-HUD, 3D-Strecke & Telemetrie-Verlauf plus direkte Streckenfarbe-Steuerung mit Legende im 3D-Streckenmodell"
 }

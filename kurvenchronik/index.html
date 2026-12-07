@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="preload" href="./models/versys-1000-se.glb?v=5" as="fetch" crossorigin="anonymous" />
-  <link rel="stylesheet" href="css/kurven.css?v=14" />
+  <link rel="stylesheet" href="css/kurven.css?v=15" />
   <script>
     try {
       const savedTheme = localStorage.getItem('freizeit_board_theme') || 'dark';
@@ -47,7 +47,7 @@
         <div class="kc-brand-text">
           <div class="kc-title-row">
             <h1 class="kc-title">Kurvenchronik</h1>
-            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum Prüfen &amp; Laden neuer Versionen">v1.7.1</span>
+            <span class="kc-version-badge" id="kc-version-badge" role="button" tabindex="0" title="Tippen zum Prüfen &amp; Laden neuer Versionen">v1.7.2</span>
           </div>
           <span class="kc-subtitle">RideLink Telemetrie · 3D-Modell · Trainingscoach</span>
         </div>
@@ -386,10 +386,14 @@
               <button type="button" class="active" data-spd="2.5">2.5×</button>
             </div>
           </div>
-          <div class="kc-mini-seg" id="m3d-color-seg" title="Einfärbung der 3D-Strecke">
-            <button type="button" class="active" data-mode="lean">Schräglage</button>
-            <button type="button" data-mode="speed">Tempo</button>
-            <button type="button" data-mode="gforce">Brems/Gas</button>
+          <div class="m3d-focus-control">
+            <span class="m3d-speed-label">Fokus</span>
+            <div class="kc-mini-seg" id="m3d-focus-seg" title="Fokus für 3D-Anzeige, 3D-Strecke &amp; Telemetrie-Verlauf">
+              <button type="button" class="active" data-focus="all">Alle</button>
+              <button type="button" data-focus="lean">Schräglage</button>
+              <button type="button" data-focus="speed">Tempo</button>
+              <button type="button" data-focus="gforce">Brems/Gas</button>
+            </div>
           </div>
         </div>
       </div>
@@ -413,11 +417,12 @@
             <canvas id="canvas-3d-bike"></canvas>
             <button type="button" class="m3d-fs-exit-btn" id="m3d-fs-exit-btn" hidden aria-label="Vollbild beenden">✕ Beenden</button>
             <div class="m3d-glb-loader" id="m3d-glb-loader">⏳ Lade Versys 1000 SE…</div>
-            <div class="m3d-hud-top">
-              <div class="m3d-hud-pill"><span class="lbl">Schräglage</span><strong id="hud-lean">0.0°</strong></div>
-              <div class="m3d-hud-pill"><span class="lbl">Tempo</span><strong id="hud-speed">0 km/h</strong></div>
-              <div class="m3d-hud-pill"><span class="lbl">Seitenkraft</span><strong id="hud-latg">0.00 G</strong></div>
-              <div class="m3d-hud-pill"><span class="lbl">Radius R</span><strong id="hud-radius">∞ m</strong></div>
+            <div class="m3d-hud-top" id="m3d-bike-hud" data-focus="all">
+              <div class="m3d-hud-pill" data-metric="lean"><span class="lbl">Schräglage</span><strong id="hud-lean">0.0°</strong></div>
+              <div class="m3d-hud-pill" data-metric="speed"><span class="lbl">Tempo</span><strong id="hud-speed">0 km/h</strong></div>
+              <div class="m3d-hud-pill" data-metric="latg"><span class="lbl">Seitenkraft</span><strong id="hud-latg">0.00 G</strong></div>
+              <div class="m3d-hud-pill" data-metric="radius"><span class="lbl">Radius R</span><strong id="hud-radius">∞ m</strong></div>
+              <div class="m3d-hud-pill m3d-hud-pill-gforce" data-metric="gforce"><span class="lbl">Brems / Gas</span><strong id="hud-bike-accx">0.00 G</strong></div>
             </div>
             <div class="m3d-hud-bottom">
               <span>Grip Trocken: <strong id="hud-grip-dry">100%</strong></span>
@@ -464,6 +469,16 @@
             </div>
           </div>
 
+          <div class="m3d-track-color-bar">
+            <span class="m3d-track-color-lbl">🎨 Streckenfarbe</span>
+            <div class="kc-mini-seg" id="m3d-color-seg" title="Farbcodierung der 3D-Streckenlinie">
+              <button type="button" class="active" data-mode="lean">Schräglage</button>
+              <button type="button" data-mode="speed">Tempo</button>
+              <button type="button" data-mode="gforce">Brems/Gas</button>
+            </div>
+            <span class="m3d-track-color-legend" id="m3d-track-color-legend">Cyan Links · Gold Rechts</span>
+          </div>
+
           <div class="kc-3d-canvas-wrap">
             <canvas id="canvas-3d-track"></canvas>
             <div class="m3d-hud-top">
@@ -486,7 +501,7 @@
         <div class="kc-card-head">
           <div>
             <h2>📉 Synchronisierter Telemetrie-Verlauf der Tour</h2>
-            <p class="kc-card-sub">Schräglage (Gold/Cyan), Geschwindigkeit (Smaragd) &amp; Höhenprofil (Fläche) · Klick springt direkt zur Stelle</p>
+            <p class="kc-card-sub" id="m3d-telemetry-sub">Schräglage (Gold/Cyan), Geschwindigkeit (Smaragd) &amp; Höhenprofil (Fläche) · Klick springt direkt zur Stelle</p>
           </div>
           <span class="kc-chip" id="m3d-tour-meta">—</span>
         </div>
@@ -800,7 +815,7 @@
     </section>
 
     <footer class="kc-footer">
-      <span>Kurvenchronik · <strong id="kc-footer-version" style="cursor:pointer" title="Tippen zum Prüfen &amp; Laden neuer Versionen">Version 1.7.1</strong></span>
+      <span>Kurvenchronik · <strong id="kc-footer-version" style="cursor:pointer" title="Tippen zum Prüfen &amp; Laden neuer Versionen">Version 1.7.2</strong></span>
       <span>·</span>
       <span>RideLink Telemetrie-Engine</span>
       <span>·</span>
@@ -854,12 +869,12 @@
 
   <div class="kc-toast-container" id="kc-toast-container" aria-live="polite"></div>
 
-  <script src="js/kurven-charts.js?v=2"></script>
+  <script src="js/kurven-charts.js?v=3"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="js/kurven-3d.js?v=9"></script>
   <script src="js/kurven-coach.js?v=17"></script>
   <script src="js/kurven-import.js?v=2"></script>
-  <script src="js/kurven-app.js?v=36"></script>
+  <script src="js/kurven-app.js?v=37"></script>
 </body>
 </html>

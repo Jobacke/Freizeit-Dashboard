@@ -491,13 +491,13 @@ window.KurvenCharts = (() => {
   /* ------------------------------------------------------------------------
      6. Synchronized 3D Tour Telemetry Strip (Lean + Speed + Elevation)
      ------------------------------------------------------------------------ */
-  function drawTourTelemetryStrip(canvas, track, activeIdx) {
+  function drawTourTelemetryStrip(canvas, track, activeIdx, focusMode = 'all') {
     const s = setupCanvas(canvas);
     if (!s || !track || track.length < 2) return;
     const { ctx, w, h } = s;
     const c = themeColors();
 
-    const pad = { top: 16, right: 14, bottom: 24, left: 42 };
+    const pad = { top: 16, right: 14, bottom: 24, left: 46 };
     const pw = w - pad.left - pad.right;
     const ph = h - pad.top - pad.bottom;
     const n = track.length;
@@ -507,7 +507,7 @@ window.KurvenCharts = (() => {
     const maxE = Math.max(minE + 50, ...elevs);
     const maxSpd = Math.max(100, ...track.map((p) => p[3]));
 
-    // Elevation area
+    // Elevation area (subtle background context)
     ctx.beginPath();
     track.forEach((p, i) => {
       const x = pad.left + (i / (n - 1)) * pw;
@@ -517,10 +517,10 @@ window.KurvenCharts = (() => {
     });
     ctx.lineTo(pad.left + pw, pad.top + ph);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(134, 162, 151, 0.16)';
+    ctx.fillStyle = focusMode === 'all' ? 'rgba(134, 162, 151, 0.16)' : 'rgba(134, 162, 151, 0.10)';
     ctx.fill();
 
-    // Zero lean midline
+    // Midline
     const midY = pad.top + ph * 0.5;
     ctx.strokeStyle = c.grid;
     ctx.beginPath();
@@ -528,28 +528,64 @@ window.KurvenCharts = (() => {
     ctx.stroke();
 
     // Speed line (Emerald)
-    ctx.beginPath();
-    track.forEach((p, i) => {
-      const x = pad.left + (i / (n - 1)) * pw;
-      const y = pad.top + ph - (p[3] / maxSpd) * ph;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    });
-    ctx.strokeStyle = 'rgba(16, 185, 129, 0.65)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    if (focusMode === 'all' || focusMode === 'speed') {
+      if (focusMode === 'speed') {
+        ctx.beginPath();
+        track.forEach((p, i) => {
+          const x = pad.left + (i / (n - 1)) * pw;
+          const y = pad.top + ph - (p[3] / maxSpd) * ph;
+          if (i === 0) ctx.moveTo(x, pad.top + ph);
+          ctx.lineTo(x, y);
+        });
+        ctx.lineTo(pad.left + pw, pad.top + ph);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+        ctx.fill();
+      }
+      ctx.beginPath();
+      track.forEach((p, i) => {
+        const x = pad.left + (i / (n - 1)) * pw;
+        const y = pad.top + ph - (p[3] / maxSpd) * ph;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = focusMode === 'speed' ? '#34d399' : 'rgba(16, 185, 129, 0.65)';
+      ctx.lineWidth = focusMode === 'speed' ? 2.4 : 1.5;
+      ctx.stroke();
+    }
 
     // Lean line (Gold right / Cyan left)
-    for (let i = 1; i < n; i++) {
-      const x0 = pad.left + ((i - 1) / (n - 1)) * pw;
-      const y0 = midY - (track[i - 1][4] / 42) * (ph * 0.48);
-      const x1 = pad.left + (i / (n - 1)) * pw;
-      const y1 = midY - (track[i][4] / 42) * (ph * 0.48);
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.strokeStyle = track[i][4] < 0 ? c.cyan : c.gold;
-      ctx.lineWidth = 2;
-      ctx.stroke();
+    if (focusMode === 'all' || focusMode === 'lean') {
+      for (let i = 1; i < n; i++) {
+        const x0 = pad.left + ((i - 1) / (n - 1)) * pw;
+        const y0 = midY - (track[i - 1][4] / 42) * (ph * 0.48);
+        const x1 = pad.left + (i / (n - 1)) * pw;
+        const y1 = midY - (track[i][4] / 42) * (ph * 0.48);
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.strokeStyle = track[i][4] < 0 ? c.cyan : c.gold;
+        ctx.lineWidth = focusMode === 'lean' ? 2.5 : 2;
+        ctx.stroke();
+      }
+    }
+
+    // Longitudinal G (Bremsen / Gas) line
+    if (focusMode === 'gforce') {
+      const maxG = 0.65;
+      for (let i = 1; i < n; i++) {
+        const g0 = Math.max(-maxG, Math.min(maxG, track[i - 1][5] || 0));
+        const g1 = Math.max(-maxG, Math.min(maxG, track[i][5] || 0));
+        const x0 = pad.left + ((i - 1) / (n - 1)) * pw;
+        const y0 = midY - (g0 / maxG) * (ph * 0.46);
+        const x1 = pad.left + (i / (n - 1)) * pw;
+        const y1 = midY - (g1 / maxG) * (ph * 0.46);
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.strokeStyle = g1 < -0.04 ? '#fb7185' : g1 > 0.04 ? '#34d399' : '#94a3b8';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      }
     }
 
     // Playhead cursor
@@ -565,9 +601,19 @@ window.KurvenCharts = (() => {
     ctx.fillStyle = c.muted;
     ctx.font = '9px "JetBrains Mono", monospace';
     ctx.textAlign = 'right';
-    ctx.fillText('+40° R', pad.left - 5, pad.top + 10);
-    ctx.fillText('0°', pad.left - 5, midY + 3);
-    ctx.fillText('-40° L', pad.left - 5, pad.top + ph - 2);
+    if (focusMode === 'speed') {
+      ctx.fillText(`${Math.round(maxSpd)} km/h`, pad.left - 5, pad.top + 10);
+      ctx.fillText(`${Math.round(maxSpd / 2)}`, pad.left - 5, midY + 3);
+      ctx.fillText('0 km/h', pad.left - 5, pad.top + ph - 2);
+    } else if (focusMode === 'gforce') {
+      ctx.fillText('+0.6 G', pad.left - 5, pad.top + 10);
+      ctx.fillText('0.0 G', pad.left - 5, midY + 3);
+      ctx.fillText('-0.6 G', pad.left - 5, pad.top + ph - 2);
+    } else {
+      ctx.fillText('+40° R', pad.left - 5, pad.top + 10);
+      ctx.fillText('0°', pad.left - 5, midY + 3);
+      ctx.fillText('-40° L', pad.left - 5, pad.top + ph - 2);
+    }
   }
 
   return {

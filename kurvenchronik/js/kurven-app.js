@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.7.1';
+  const KC_VERSION = '1.7.2';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -33,6 +33,7 @@
       ride: null,
       playing: false,
       manualMode: false,
+      focusMode: 'all',
       speedMult: 2.5,
       idxFloat: 0,
       bikeView: null,
@@ -1020,12 +1021,48 @@
       b.addEventListener('click', () => applyReplaySpeed(parseFloat(b.dataset.spd) || 2.5, true));
     });
 
-    document.querySelectorAll('#m3d-color-seg button').forEach((b) => {
-      b.addEventListener('click', () => {
-        document.querySelectorAll('#m3d-color-seg button').forEach((x) => x.classList.remove('active'));
-        b.classList.add('active');
-        state.m3d.trackView.colorMode = b.dataset.mode;
+    const setTrackColorMode = (mode) => {
+      document.querySelectorAll('#m3d-color-seg button').forEach((x) => {
+        x.classList.toggle('active', x.dataset.mode === mode);
       });
+      if (state.m3d.trackView) state.m3d.trackView.colorMode = mode;
+      const legendEl = document.getElementById('m3d-track-color-legend');
+      if (legendEl) {
+        legendEl.textContent = mode === 'speed'
+          ? 'Blau Langsam → Rot Schnell'
+          : mode === 'gforce'
+            ? 'Rot Bremsen · Grün Gas'
+            : 'Cyan Links · Gold Rechts';
+      }
+    };
+
+    const set3DFocusMode = (focus) => {
+      state.m3d.focusMode = focus;
+      document.querySelectorAll('#m3d-focus-seg button').forEach((x) => {
+        x.classList.toggle('active', x.dataset.focus === focus);
+      });
+      const bikeHud = document.getElementById('m3d-bike-hud');
+      if (bikeHud) bikeHud.setAttribute('data-focus', focus);
+      if (focus !== 'all') setTrackColorMode(focus);
+      const subEl = document.getElementById('m3d-telemetry-sub');
+      if (subEl) {
+        subEl.textContent = focus === 'lean'
+          ? 'Fokus Schräglage (Cyan Links / Gold Rechts) · Klick springt direkt zur Stelle'
+          : focus === 'speed'
+            ? 'Fokus Geschwindigkeit (Smaragd) · Klick springt direkt zur Stelle'
+            : focus === 'gforce'
+              ? 'Fokus Bremsen (Rot) & Gas (Grün) in G · Klick springt direkt zur Stelle'
+              : 'Schräglage (Gold/Cyan), Geschwindigkeit (Smaragd) & Höhenprofil (Fläche) · Klick springt direkt zur Stelle';
+      }
+      render3DTelemetryStrip();
+    };
+
+    document.querySelectorAll('#m3d-focus-seg button').forEach((b) => {
+      b.addEventListener('click', () => set3DFocusMode(b.dataset.focus || 'all'));
+    });
+
+    document.querySelectorAll('#m3d-color-seg button').forEach((b) => {
+      b.addEventListener('click', () => setTrackColorMode(b.dataset.mode || 'lean'));
     });
 
     document.getElementById('m3d-orbit-btn')?.addEventListener('click', (e) => {
@@ -1247,6 +1284,12 @@
     document.getElementById('hud-speed').textContent = `${Math.round(spd)} km/h`;
     document.getElementById('hud-latg').textContent = `${Math.abs(latG).toFixed(2)} G`;
     document.getElementById('hud-radius').textContent = radius ? `${radius} m` : '∞ m';
+    const bikeAccEl = document.getElementById('hud-bike-accx');
+    if (bikeAccEl) {
+      const tag = accX < -0.05 ? ' · Bremse' : accX > 0.05 ? ' · Gas' : '';
+      bikeAccEl.textContent = `${accX > 0.01 ? '+' : ''}${accX.toFixed(2)} G${tag}`;
+      bikeAccEl.style.color = accX < -0.05 ? '#fb7185' : accX > 0.05 ? '#34d399' : '#f2f7f5';
+    }
     document.getElementById('hud-grip-dry').textContent = `${dryRes}%`;
     document.getElementById('hud-grip-wet').textContent = `${wetRes}%`;
 
@@ -1260,7 +1303,8 @@
     window.KurvenCharts.drawTourTelemetryStrip(
       document.getElementById('chart-3d-telemetry'),
       state.m3d.ride.track,
-      Math.round(state.m3d.idxFloat)
+      Math.round(state.m3d.idxFloat),
+      state.m3d.focusMode
     );
   }
 
