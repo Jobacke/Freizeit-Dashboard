@@ -1,5 +1,5 @@
 {
-  "version": "1.7.4",
+  "version": "1.7.5",
   "date": "2026-12-07",
-  "notes": "Kurvenchronik Brems/Gas-Telemetrie: Automatische Längs-G-Berechnung aus GPS-Geschwindigkeit & Wegstrecke für Cloud-/Import-Touren ohne accX-Sensorstrom"
+  "notes": "Freizeit-Board Update-Banner für iPhone sauber zweizeilig & kompakt formatiert"
 }
