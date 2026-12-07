@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.7.0';
+  const KC_VERSION = '1.7.1';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -985,6 +985,11 @@
     playBtn?.addEventListener('click', () => {
       state.m3d.manualMode = false;
       document.getElementById('m3d-manual-toggle')?.classList.remove('active');
+      const maxI = state.m3d.ride?.track?.length ? state.m3d.ride.track.length - 1 : 0;
+      if (!state.m3d.playing && maxI > 0 && state.m3d.idxFloat >= maxI - 0.05) {
+        state.m3d.idxFloat = 0;
+        sync3DFromTrackIndex(0);
+      }
       state.m3d.playing = !state.m3d.playing;
       playBtn.textContent = state.m3d.playing ? '⏸ Pause' : '▶ Replay starten';
     });
@@ -2151,7 +2156,13 @@
         if (state.m3d.playing && state.m3d.ride && state.m3d.ride.track.length > 1) {
           const maxI = state.m3d.ride.track.length - 1;
           state.m3d.idxFloat += dt * 4.5 * state.m3d.speedMult;
-          if (state.m3d.idxFloat >= maxI) state.m3d.idxFloat = 0;
+          if (state.m3d.idxFloat >= maxI) {
+            state.m3d.idxFloat = maxI;
+            state.m3d.playing = false;
+            const playBtn = document.getElementById('m3d-play-btn');
+            if (playBtn) playBtn.textContent = '▶ Replay erneut starten';
+            showToast('🏁 Tour-Replay beendet');
+          }
           sync3DFromTrackIndex(state.m3d.idxFloat);
         }
         state.m3d.bikeView?.render(dt);
