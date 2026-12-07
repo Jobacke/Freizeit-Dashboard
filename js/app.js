@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.7.8';
+const APP_VERSION = '1.7.9';
 const APP_BUILD_DATE = '06.12.2026';
 
 const STORAGE = {
@@ -233,9 +233,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
   renderAll();
   loadAusflugsWetter();
-  document.getElementById('lage-open-entdecker')?.addEventListener('click', () => {
+  document.getElementById('lage-open-entdecker')?.addEventListener('click', (e) => {
+    e.stopPropagation();
     triggerAppLaunch('entdecker');
   });
+  const lageCard = document.getElementById('ausflugs-lage-card');
+  if (lageCard) {
+    lageCard.title = 'Klicken für ausführlichen 7-Tage-Ausflugs-Wetterbericht';
+    lageCard.addEventListener('click', (e) => {
+      if (e.target.closest('button, a, input, select')) return;
+      const city = state.weatherCity || DEFAULT_CITY;
+      const qs = `weather=1&lat=${encodeURIComponent(city.lat)}&lon=${encodeURIComponent(city.lon)}&city=${encodeURIComponent(city.name)}`;
+      triggerAppLaunch('entdecker', `./entdecker/?${qs}`);
+    });
+  }
   registerServiceWorker();
 
   /* Falls Strava OAuth ans Freizeit-Board zurückkehrt (#strava_auth=...), Token sichern & Analytics im Cockpit öffnen */
