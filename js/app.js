@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.7.6';
+const APP_VERSION = '1.7.7';
 const APP_BUILD_DATE = '06.12.2026';
 
 const STORAGE = {
@@ -423,15 +423,17 @@ async function pushIdeasToCloud(ts = Date.now()) {
   renderIdeasCount();
 }
 
-async function syncIdeasFromCloud(manual = false) {
+async function syncIdeasFromCloud(manual = false, silent = false) {
   if (ideasSyncBusy) return;
   ideasSyncBusy = true;
-  ideasSyncState = 'syncing';
-  renderIdeasCount();
+  if (!silent) {
+    ideasSyncState = 'syncing';
+    renderIdeasCount();
+  }
   try {
     const data = await ideasCloudCall('action=get_ideas');
     if (!data || !data.ok || !Array.isArray(data.ideas)) {
-      ideasSyncState = 'local';
+      if (!silent) ideasSyncState = 'local';
       if (manual) showToast('Ideen-Sync noch nicht im Google Script aktiv');
       return;
     }
@@ -473,8 +475,8 @@ function initIdeasWidget() {
 
   if (countEl) {
     countEl.style.cursor = 'pointer';
-    countEl.title = 'Tippen zum Synchronisieren mit der Cloud (Mac ↔ iPhone)';
-    countEl.addEventListener('click', () => syncIdeasFromCloud(true));
+    countEl.title = 'Automatischer Cloud-Sync (alle 20s) · Tippen für Sofort-Sync';
+    countEl.addEventListener('click', () => syncIdeasFromCloud(true, false));
   }
 
   form?.addEventListener('submit', (e) => {
@@ -487,10 +489,20 @@ function initIdeasWidget() {
     renderIdeas();
   });
 
-  syncIdeasFromCloud(false);
+  syncIdeasFromCloud(false, false);
+
+  // Fully automatic background sync: on focus, tab return, reconnect, and every 20s while visible
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) syncIdeasFromCloud(false);
+    if (!document.hidden) syncIdeasFromCloud(false, true);
   });
+  window.addEventListener('focus', () => syncIdeasFromCloud(false, true));
+  window.addEventListener('pageshow', () => syncIdeasFromCloud(false, true));
+  window.addEventListener('online', () => syncIdeasFromCloud(false, true));
+  setInterval(() => {
+    if (!document.hidden && navigator.onLine !== false) {
+      syncIdeasFromCloud(false, true);
+    }
+  }, 20000);
 }
 
 function saveIdeas() {
