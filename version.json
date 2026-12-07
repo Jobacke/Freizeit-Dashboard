@@ -1,5 +1,5 @@
 {
-  "version": "1.7.2",
+  "version": "1.7.3",
   "date": "2026-12-07",
-  "notes": "Kurvenchronik 3D-Ansicht: Globaler Fokus-Modus (Alle / Schräglage / Tempo / Brems-Gas) für 3D-HUD, 3D-Strecke & Telemetrie-Verlauf plus direkte Streckenfarbe-Steuerung mit Legende im 3D-Streckenmodell"
+  "notes": "Kurvenchronik 3D-Replay-Leiste kompakt & oben fixiert (sticky): Replay-Button neben Tempo-Regler, bleibt beim Scrollen zu 3D-Bike, 3D-Strecke & Telemetrie-Diagramm immer griffbereit"
 }

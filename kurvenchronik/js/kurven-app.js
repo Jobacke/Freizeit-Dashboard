@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.7.2';
+  const KC_VERSION = '1.7.3';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -969,7 +969,7 @@
   (idx) => {
     state.m3d.manualMode = false;
     state.m3d.playing = false;
-    document.getElementById('m3d-play-btn').textContent = '▶ Replay starten';
+    document.getElementById('m3d-play-btn').textContent = '▶ Replay';
     state.m3d.idxFloat = idx;
     sync3DFromTrackIndex(idx);
     state.m3d.trackView.focusOnIndex(idx);
@@ -992,7 +992,7 @@
         sync3DFromTrackIndex(0);
       }
       state.m3d.playing = !state.m3d.playing;
-      playBtn.textContent = state.m3d.playing ? '⏸ Pause' : '▶ Replay starten';
+      playBtn.textContent = state.m3d.playing ? '⏸ Pause' : '▶ Replay';
     });
 
     const speedSlider = document.getElementById('m3d-speed-slider');
@@ -1080,7 +1080,7 @@
       state.m3d.manualMode = !state.m3d.manualMode;
       if (state.m3d.manualMode) {
         state.m3d.playing = false;
-        playBtn.textContent = '▶ Replay starten';
+        playBtn.textContent = '▶ Replay';
       }
       manualBtn.classList.toggle('active', state.m3d.manualMode);
       manualBtn.setAttribute('aria-pressed', String(state.m3d.manualMode));
@@ -1122,7 +1122,7 @@
         document.querySelectorAll('#m3d-presets-bar .m3d-preset-btn').forEach((b) => b.classList.toggle('active', b === btn));
         state.m3d.manualMode = true;
         state.m3d.playing = false;
-        if (playBtn) playBtn.textContent = '▶ Replay starten';
+        if (playBtn) playBtn.textContent = '▶ Replay';
         manualBtn?.classList.add('active');
         bikeCard?.classList.add('sim-open');
 
@@ -1153,7 +1153,7 @@
       document.getElementById(id)?.addEventListener('input', () => {
         state.m3d.manualMode = true;
         state.m3d.playing = false;
-        playBtn.textContent = '▶ Replay starten';
+        playBtn.textContent = '▶ Replay';
         manualBtn.classList.add('active');
         updateManualBikeFromSliders();
       });
@@ -1218,7 +1218,7 @@
     const targetIdx = Number(btn.dataset.idx);
     state.m3d.manualMode = false;
     state.m3d.playing = false;
-    document.getElementById('m3d-play-btn').textContent = '▶ Replay starten';
+    document.getElementById('m3d-play-btn').textContent = '▶ Replay';
     state.m3d.idxFloat = targetIdx;
     sync3DFromTrackIndex(targetIdx);
     state.m3d.trackView.focusOnIndex(targetIdx);
@@ -2204,7 +2204,7 @@
             state.m3d.idxFloat = maxI;
             state.m3d.playing = false;
             const playBtn = document.getElementById('m3d-play-btn');
-            if (playBtn) playBtn.textContent = '▶ Replay erneut starten';
+            if (playBtn) playBtn.textContent = '↺ Nochmal';
             showToast('🏁 Tour-Replay beendet');
           }
           sync3DFromTrackIndex(state.m3d.idxFloat);
