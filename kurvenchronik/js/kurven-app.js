@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.6.18';
+  const KC_VERSION = '1.6.19';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -232,6 +232,7 @@
 
     document.getElementById('kc-update-banner')?.addEventListener('click', forceReloadLatest);
     document.getElementById('kc-version-badge')?.addEventListener('click', () => checkUpdate(true));
+    document.getElementById('kc-footer-version')?.addEventListener('click', () => checkUpdate(true));
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         checkUpdate(false);

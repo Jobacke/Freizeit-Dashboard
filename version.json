@@ -1,5 +1,5 @@
 {
-  "version": "1.6.18",
+  "version": "1.6.19",
   "date": "2026-12-07",
-  "notes": "Versys 1000 SE 3D-Modell um 90% komprimiert (6,6 MB → 719 KB, 7x weniger Dreiecke), Cache-First & Preload für blitzschnellen iPhone-Start + 3D-HUD-Überlappungen am iPhone behoben"
+  "notes": "Einheitliches Header-Versionsbadge (Freizeit-Board & Kurvenchronik) inkl. Auto-Update-Check & klickbarer Footer-Version"
 }

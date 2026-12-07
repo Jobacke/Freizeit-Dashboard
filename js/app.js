@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.6.18';
+const APP_VERSION = '1.6.19';
 const APP_BUILD_DATE = '06.12.2026';
 
 const STORAGE = {
@@ -1237,9 +1237,16 @@ function initVersionAndUpdateCheck() {
   }
 
   badge?.addEventListener('click', () => checkUpdate(true));
+  badge?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); checkUpdate(true); }
+  });
   footerVer?.addEventListener('click', () => checkUpdate(true));
   if (footerVer) { footerVer.style.cursor = 'pointer'; footerVer.title = 'Tippen zum Prüfen & Laden neuer Versionen'; }
   document.getElementById('footer-update-check')?.addEventListener('click', () => checkUpdate(true));
+  checkUpdate(false);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkUpdate(false);
+  });
 }
 
 function registerServiceWorker() {
