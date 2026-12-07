@@ -505,7 +505,7 @@ window.Kurven3D = (() => {
         const loader = new window.THREE.GLTFLoader();
         loader.setCrossOrigin('anonymous');
         setGlbLoader('⏳ Lade Versys 1000 SE…', false);
-        loader.load('./models/versys-1000-se.glb?v=4', (gltf) => {
+        loader.load('./models/versys-1000-se.glb?v=5', (gltf) => {
           const glbModel = gltf.scene;
           // Scaniverse model already has front at +Z and rear panniers/topcase at -Z
           glbModel.rotation.y = 0;

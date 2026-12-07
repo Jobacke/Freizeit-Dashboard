@@ -1,4 +1,4 @@
-const KC_CACHE_NAME = 'kurvenchronik-v1.6.19';
+const KC_CACHE_NAME = 'kurvenchronik-v1.6.20';
 const KC_ASSETS = [
   './',
   './index.html',
@@ -10,7 +10,7 @@ const KC_ASSETS = [
   './js/kurven-import.js',
   './js/kurven-app.js',
   './data/kurven-dataset.json',
-  './models/versys-1000-se.glb?v=4',
+  './models/versys-1000-se.glb?v=5',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
