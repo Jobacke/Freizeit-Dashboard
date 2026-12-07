@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.7.3';
+  const KC_VERSION = '1.7.4';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -1189,7 +1189,38 @@
     showToast(`3D-Modell geladen: ${r.title}`);
   }
 
+  function ensureTrackAccX(ride) {
+    if (!ride || !Array.isArray(ride.track) || ride.track.length < 3) return;
+    let maxAbs = 0;
+    for (let i = 0; i < ride.track.length; i++) {
+      maxAbs = Math.max(maxAbs, Math.abs(Number(ride.track[i][5] || 0)));
+    }
+    if (maxAbs >= 0.02) return;
+    const pts = ride.track;
+    const raw = new Array(pts.length).fill(0);
+    for (let i = 1; i < pts.length; i++) {
+      const p0 = pts[i - 1];
+      const p1 = pts[i];
+      const dLat = (p1[0] - p0[0]) * DEG;
+      const dLon = (p1[1] - p0[1]) * DEG;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(p0[0] * DEG) * Math.cos(p1[0] * DEG) * Math.sin(dLon / 2) ** 2;
+      const dm = 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      if (dm >= 3) {
+        const v0 = (Number(p0[3]) || 0) / 3.6;
+        const v1 = (Number(p1[3]) || 0) / 3.6;
+        raw[i] = Math.max(-0.85, Math.min(0.65, ((v1 * v1 - v0 * v0) / (2 * dm)) / 9.81));
+      }
+    }
+    for (let i = 0; i < pts.length; i++) {
+      const prev = raw[Math.max(0, i - 1)];
+      const cur = raw[i];
+      const next = raw[Math.min(pts.length - 1, i + 1)];
+      pts[i][5] = +(0.25 * prev + 0.5 * cur + 0.25 * next).toFixed(2);
+    }
+  }
+
   function loadRideInto3D(ride, jumpIdx = 0) {
+    ensureTrackAccX(ride);
     state.m3d.ride = ride;
     state.m3d.idxFloat = jumpIdx;
     state.m3d.manualMode = false;

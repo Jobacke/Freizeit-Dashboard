@@ -348,6 +348,30 @@ window.KurvenImport = (() => {
       hdg: Number(p.gpsTrueCourse || 0)
     }));
 
+    // Fallback: if RideLink JSON has no accX sensor stream (all ~0), derive longitudinal G from GPS speed delta
+    let maxAbsAcc = 0;
+    for (let i = 0; i < samples.length; i++) maxAbsAcc = Math.max(maxAbsAcc, Math.abs(samples[i].accX));
+    if (maxAbsAcc < 0.02 && samples.length > 2) {
+      const derived = new Array(samples.length).fill(0);
+      for (let i = 1; i < samples.length; i++) {
+        const dv = (samples[i].spd - samples[i - 1].spd) / 3.6;
+        const dt = samples[i].t > samples[i - 1].t ? (samples[i].t - samples[i - 1].t) : 1;
+        if (dt > 0 && dt <= 10) {
+          derived[i] = clamp(dv / (dt * 9.81), -0.85, 0.65);
+        } else {
+          const dm = haversineM(samples[i - 1].lat, samples[i - 1].lon, samples[i].lat, samples[i].lon);
+          if (dm >= 3) {
+            const v0 = samples[i - 1].spd / 3.6;
+            const v1 = samples[i].spd / 3.6;
+            derived[i] = clamp(((v1 * v1 - v0 * v0) / (2 * dm)) / 9.81, -0.85, 0.65);
+          }
+        }
+      }
+      for (let i = 1; i < samples.length - 1; i++) {
+        samples[i].accX = +(0.25 * derived[i - 1] + 0.5 * derived[i] + 0.25 * derived[i + 1]).toFixed(3);
+      }
+    }
+
     const country = r.startLocation?.country || 'Deutschland';
     const region = r.startLocation?.region || 'Unbekannt';
 

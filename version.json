@@ -1,5 +1,5 @@
 {
-  "version": "1.7.3",
+  "version": "1.7.4",
   "date": "2026-12-07",
-  "notes": "Kurvenchronik 3D-Replay-Leiste kompakt & oben fixiert (sticky): Replay-Button neben Tempo-Regler, bleibt beim Scrollen zu 3D-Bike, 3D-Strecke & Telemetrie-Diagramm immer griffbereit"
+  "notes": "Kurvenchronik Brems/Gas-Telemetrie: Automatische Längs-G-Berechnung aus GPS-Geschwindigkeit & Wegstrecke für Cloud-/Import-Touren ohne accX-Sensorstrom"
 }
