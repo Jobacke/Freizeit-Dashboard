@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.6.16';
+const APP_VERSION = '1.6.17';
 const APP_BUILD_DATE = '06.12.2026';
 
 const STORAGE = {
@@ -1193,6 +1193,22 @@ function initVersionAndUpdateCheck() {
   if (footerVer) footerVer.textContent = `Version ${APP_VERSION}`;
   if (footerDate) footerDate.textContent = `Stand ${APP_BUILD_DATE}`;
 
+  async function applyUpdateAndReload() {
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter((k) => !k.includes('gpx-dl')).map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update().catch(() => {})));
+      }
+    } catch {}
+    const u = new URL(window.location.href);
+    u.searchParams.set('_r', String(Date.now()));
+    window.location.replace(u.toString());
+  }
+
   async function checkUpdate(manual = false) {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -1206,7 +1222,11 @@ function initVersionAndUpdateCheck() {
         if (nEl) nEl.textContent = data.notes ? `(${data.notes})` : '';
         if (banner) {
           banner.hidden = false;
-          banner.onclick = () => window.location.reload();
+          banner.onclick = applyUpdateAndReload;
+        }
+        if (manual) {
+          showToast(`Neue Version v${data.version} gefunden – wird geladen…`);
+          setTimeout(applyUpdateAndReload, 500);
         }
       } else if (manual) {
         showToast(`Freizeit-Board v${APP_VERSION} ist aktuell!`);
@@ -1217,6 +1237,8 @@ function initVersionAndUpdateCheck() {
   }
 
   badge?.addEventListener('click', () => checkUpdate(true));
+  footerVer?.addEventListener('click', () => checkUpdate(true));
+  if (footerVer) { footerVer.style.cursor = 'pointer'; footerVer.title = 'Tippen zum Prüfen & Laden neuer Versionen'; }
   document.getElementById('footer-update-check')?.addEventListener('click', () => checkUpdate(true));
 }
 

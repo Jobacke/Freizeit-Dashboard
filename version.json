@@ -1,5 +1,5 @@
 {
-  "version": "1.6.16",
-  "date": "2026-12-06",
-  "notes": "Wohin heute? (v1.2.5): Fix für macOS Web-App GPX-Export-Dialog (erkennt macOS WebKit zuverlässig analog zur Kurvenchronik)"
+  "version": "1.6.17",
+  "date": "2026-12-07",
+  "notes": "Klick auf die Versionsnummer prüft und übernimmt eine neuere Version sofort"
 }
