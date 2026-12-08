@@ -1,5 +1,5 @@
 {
-  "version": "1.8.1",
-  "date": "2026-12-08",
-  "notes": "Personal-TV (tv.vjbackhaus.de) als neue App-Kachel im Freizeit-Board integriert"
+  "version": "1.8.2",
+  "date": "2026-12-09",
+  "notes": "Kurvenchronik Update-Mechanismus gefixt (eigene version.json & Service-Worker-Update auf v1.8.2)"
 }

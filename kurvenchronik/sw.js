@@ -1,4 +1,4 @@
-const KC_CACHE_NAME = 'kurvenchronik-v1.8.0';
+const KC_CACHE_NAME = 'kurvenchronik-v1.8.2';
 const KC_ASSETS = [
   './',
   './index.html',
@@ -31,6 +31,12 @@ self.addEventListener('activate', (event) => {
       Promise.all(keys.filter((k) => k.startsWith('kurvenchronik-') && k !== KC_CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'skipWaiting') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('fetch', (event) => {

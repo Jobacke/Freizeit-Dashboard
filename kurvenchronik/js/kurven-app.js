@@ -4,7 +4,7 @@
    ========================================================================== */
 
 (() => {
-  const KC_VERSION = '1.8.0';
+  const KC_VERSION = '1.8.2';
   const DEG = Math.PI / 180;
 
   const state = {
@@ -191,7 +191,7 @@
 
   function initPwaInstall() {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=16').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=17').then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
@@ -204,7 +204,12 @@
         }
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map((r) => r.update().catch(() => {})));
+          await Promise.all(regs.map(async (r) => {
+            await r.update().catch(() => {});
+            if (r.waiting) {
+              try { r.waiting.postMessage('skipWaiting'); } catch {}
+            }
+          }));
         }
       } catch {}
       const u = new URL(window.location.href);
@@ -214,7 +219,7 @@
 
     const checkUpdate = async (manual = false) => {
       try {
-        const res = await fetch(`../version.json?t=${Date.now()}`, { cache: 'no-store' });
+        const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return;
         const info = await res.json();
         if (info && info.version && info.version !== KC_VERSION) {
