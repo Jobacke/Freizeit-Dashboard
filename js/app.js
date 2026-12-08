@@ -3,8 +3,8 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.8.0';
-const APP_BUILD_DATE = '06.12.2026';
+const APP_VERSION = '1.8.1';
+const APP_BUILD_DATE = '08.12.2026';
 
 const STORAGE = {
   theme: 'freizeit_board_theme',
@@ -95,6 +95,20 @@ const DEFAULT_APPS = [
       { label: '🏍️ 3D-Modell', url: './kurvenchronik/?tab=model3d' },
       { label: '🎯 Coach', url: './kurvenchronik/?tab=coach' }
     ]
+  },
+  {
+    id: 'personal-tv',
+    title: 'Personal-TV',
+    domain: 'tv.vjbackhaus.de',
+    url: 'https://tv.vjbackhaus.de/',
+    icon: 'icons/personal-tv.png',
+    category: 'sport',
+    categoryLabel: 'TV · Fußball & Netflix',
+    accent: '#f59e0b',
+    glow: 'rgba(245, 158, 11, 0.24)',
+    border: 'rgba(245, 158, 11, 0.5)',
+    description: 'Persönlicher 14-Tage TV-Kurator mit Stichwort-Radar, Free-TV, Sky Bundesliga, Champions League, Amazon Prime Fußball & Netflix Top 10.',
+    telemetry: 'tv.vjbackhaus.de · 14 Tage EPG · Fußball & Netflix'
   }
 ];
 

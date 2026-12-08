@@ -1,5 +1,5 @@
 {
-  "version": "1.8.0",
-  "date": "2026-12-07",
-  "notes": "Freizeit-Board Ausflugs-Lage: Klick irgendwo auf die Kachel öffnet direkt den ausführlichen 7-Tage-Ausflugs-Wetterbericht"
+  "version": "1.8.1",
+  "date": "2026-12-08",
+  "notes": "Personal-TV (tv.vjbackhaus.de) als neue App-Kachel im Freizeit-Board integriert"
 }
