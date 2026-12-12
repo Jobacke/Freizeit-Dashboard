@@ -1,5 +1,5 @@
 {
-  "version": "1.8.2",
-  "date": "2026-12-09",
-  "notes": "Kurvenchronik Update-Mechanismus gefixt (eigene version.json & Service-Worker-Update auf v1.8.2)"
+  "version": "1.8.3",
+  "date": "2026-12-12",
+  "notes": "SmartHome Dashboard (smarthome.vjbackhaus.de) mit passendem Metallic-Icon im Freizeit-Board ergänzt"
 }

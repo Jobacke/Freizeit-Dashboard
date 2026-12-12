@@ -3,8 +3,8 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.8.2';
-const APP_BUILD_DATE = '09.12.2026';
+const APP_VERSION = '1.8.3';
+const APP_BUILD_DATE = '12.12.2026';
 
 const STORAGE = {
   theme: 'freizeit_board_theme',
@@ -109,6 +109,20 @@ const DEFAULT_APPS = [
     border: 'rgba(245, 158, 11, 0.5)',
     description: 'Persönlicher 14-Tage TV-Kurator mit Stichwort-Radar, Free-TV, Sky Bundesliga, Champions League, Amazon Prime Fußball & Netflix Top 10.',
     telemetry: 'tv.vjbackhaus.de · 14 Tage EPG · Fußball & Netflix'
+  },
+  {
+    id: 'smarthome',
+    title: 'SmartHome',
+    domain: 'smarthome.vjbackhaus.de',
+    url: 'https://smarthome.vjbackhaus.de/',
+    icon: 'icons/smarthome.png',
+    category: 'freizeit',
+    categoryLabel: 'Alexa · SwitchBot & Räume',
+    accent: '#38bdf8',
+    glow: 'rgba(56, 189, 248, 0.24)',
+    border: 'rgba(56, 189, 248, 0.5)',
+    description: 'Übersicht aller 77 Alexa-Sprachbefehle, SwitchBot Hub 2 & Hub Mini Szenen und 9 IR-Fernbedienungen nach Räumen – inkl. kompakter Listenansicht.',
+    telemetry: 'smarthome.vjbackhaus.de · 77 Routinen · 9 Fernbedienungen'
   }
 ];
 
