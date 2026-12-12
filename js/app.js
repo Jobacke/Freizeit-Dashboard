@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.8.3';
+const APP_VERSION = '1.8.4';
 const APP_BUILD_DATE = '12.12.2026';
 
 const STORAGE = {
@@ -113,8 +113,8 @@ const DEFAULT_APPS = [
   {
     id: 'smarthome',
     title: 'SmartHome',
-    domain: 'smarthome.vjbackhaus.de',
-    url: 'https://smarthome.vjbackhaus.de/',
+    domain: 'freizeit.vjbackhaus.de/smarthome',
+    url: './smarthome/',
     icon: 'icons/smarthome.png',
     category: 'freizeit',
     categoryLabel: 'Alexa · SwitchBot & Räume',
@@ -122,7 +122,7 @@ const DEFAULT_APPS = [
     glow: 'rgba(56, 189, 248, 0.24)',
     border: 'rgba(56, 189, 248, 0.5)',
     description: 'Übersicht aller 77 Alexa-Sprachbefehle, SwitchBot Hub 2 & Hub Mini Szenen und 9 IR-Fernbedienungen nach Räumen – inkl. kompakter Listenansicht.',
-    telemetry: 'smarthome.vjbackhaus.de · 77 Routinen · 9 Fernbedienungen'
+    telemetry: 'freizeit.vjbackhaus.de/smarthome · 77 Routinen · 9 Fernbedienungen'
   }
 ];
 

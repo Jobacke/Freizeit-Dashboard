@@ -1,5 +1,5 @@
 {
-  "version": "1.8.3",
+  "version": "1.8.4",
   "date": "2026-12-12",
-  "notes": "SmartHome Dashboard (smarthome.vjbackhaus.de) mit passendem Metallic-Icon im Freizeit-Board ergänzt"
+  "notes": "SmartHome Dashboard als Same-Origin-App (./smarthome/) eingebunden – öffnet jetzt nativ direkt im Freizeit-Board auf Mac & iPhone"
 }

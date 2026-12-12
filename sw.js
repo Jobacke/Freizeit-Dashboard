@@ -1,4 +1,4 @@
-const CACHE_NAME = 'freizeit-dashboard-v1.8.3';
+const CACHE_NAME = 'freizeit-dashboard-v1.8.4';
 const ASSETS = [
   './',
   './index.html',
@@ -32,7 +32,9 @@ const ASSETS = [
   './kurvenchronik/js/kurven-app.js',
   './kurvenchronik/data/kurven-dataset.json',
   './entdecker/index.html',
-  './entdecker/manifest.json'
+  './entdecker/manifest.json',
+  './smarthome/index.html',
+  './smarthome/manifest.json'
 ];
 
 self.addEventListener('install', (event) => {

@@ -1,0 +1,6 @@
+{
+  "version": "1.0.8",
+  "updated": "2026-12-12",
+  "app": "smarthome-dashboard",
+  "notes": "Tab 'Alle Räume' entfernt, 'Wohnung insgesamt' zu 'Wohnung' vereinfacht und Raum 'Flur' ergänzt (Suche durchsucht weiterhin alle Räume)"
+}

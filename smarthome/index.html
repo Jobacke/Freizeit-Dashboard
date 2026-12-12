@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#07090f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SmartHome" />
+  <title>SmartHome Dashboard</title>
+  <link rel="manifest" href="./manifest.json?v=108" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=108" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png?v=108" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=108" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=108" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <img src="./icons/icon-192.png?v=108" alt="SmartHome Icon" class="brand-icon" />
+        <div>
+          <div class="brand-title-row">
+            <h1>SmartHome Dashboard</h1>
+            <span class="version-badge" id="header-version" role="button" tabindex="0" title="Klicken zum Prüfen &amp; Laden neuer Versionen">v1.0.8</span>
+          </div>
+          <p class="brand-subtitle">Alexa-Sprachbefehle &amp; SwitchBot-Fernbedienungen</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <a href="../" class="icon-btn" title="Zurück zum Freizeit-Board" style="text-decoration:none;">← Board</a>
+        <button class="icon-btn" id="btn-backup" title="Backup Export / Import" aria-label="Backup">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="btn-label">Backup</span>
+        </button>
+        <button class="icon-btn" id="btn-theme" title="Hell / Dunkel wechseln" aria-label="Theme wechseln">
+          <span id="theme-icon">☀️</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Top Stats & Search -->
+    <section class="controls-bar">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" id="search-input" placeholder="Suche nach Sprachbefehl, Raum, Fernbedienung oder Hub…" autocomplete="off" />
+      </div>
+
+      <div class="add-actions">
+        <button class="primary-btn" id="btn-add-command">
+          <span>+ Sprachbefehl</span>
+        </button>
+        <button class="secondary-btn" id="btn-bulk-import" title="Mehrere Alexa-Befehle auf einmal einfügen">
+          <span>📥 Liste einfügen</span>
+        </button>
+        <button class="secondary-btn" id="btn-add-remote">
+          <span>+ Fernbedienung</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- View & Hub Filter Row -->
+    <section class="filter-row">
+      <div class="filter-left">
+        <div class="segmented" role="tablist" aria-label="Inhalt wählen">
+          <button class="seg-btn active" data-view="all">Alles</button>
+          <button class="seg-btn" data-view="commands">🗣️ Sprachbefehle</button>
+          <button class="seg-btn" data-view="remotes">📱 Fernbedienungen</button>
+        </div>
+
+        <div class="segmented" role="tablist" aria-label="Darstellung wählen">
+          <button class="layout-btn active" data-layout="cards" title="Kachelansicht">▦ Kacheln</button>
+          <button class="layout-btn" data-layout="list" title="Kompakte Listenansicht">☰ Liste</button>
+        </div>
+      </div>
+
+      <div class="hub-filter" id="hub-filter">
+        <button class="chip active" data-hub="all">Alle Quellen</button>
+        <button class="chip" data-hub="SwitchBot Hub 2">Hub 2</button>
+        <button class="chip" data-hub="SwitchBot Hub Mini">Hub Mini</button>
+        <button class="chip" data-hub="Direkt Alexa">Direkt Alexa</button>
+      </div>
+    </section>
+
+    <!-- Room Pills -->
+    <nav class="room-bar" id="room-bar" aria-label="Räume filtern"></nav>
+
+    <!-- Main Dynamic Content -->
+    <section id="dashboard-content" class="dashboard-content"></section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <span>SmartHome Dashboard · <strong id="footer-version" role="button" tabindex="0" title="Klicken zum Prüfen &amp; Laden neuer Versionen">v1.0.8</strong></span>
+      <span>Alle Änderungen werden lokal gespeichert · Backup jederzeit per Export/Import</span>
+    </div>
+  </footer>
+
+  <!-- Modal: Add / Edit Command -->
+  <div class="modal-backdrop hidden" id="modal-command" role="dialog" aria-modal="true" aria-labelledby="modal-command-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-command-title">Sprachbefehl hinzufügen</h2>
+        <button class="close-btn" data-close="modal-command" aria-label="Schließen">&times;</button>
+      </div>
+      <form id="form-command" class="modal-body">
+        <input type="hidden" id="cmd-id" />
+
+        <label class="field">
+          <span>Alexa-Sprachbefehl *</span>
+          <input type="text" id="cmd-phrase" placeholder='z. B. "Alexa, Apple TV an"' required />
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span>Raum *</span>
+            <select id="cmd-room" required></select>
+          </label>
+
+          <label class="field">
+            <span>Hub / Quelle *</span>
+            <select id="cmd-hub" required>
+              <option value="SwitchBot Hub 2">SwitchBot Hub 2</option>
+              <option value="SwitchBot Hub Mini">SwitchBot Hub Mini</option>
+              <option value="Direkt Alexa">Direkt Alexa</option>
+              <option value="Sonstiges">Sonstiges</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>SwitchBot-Szene / Routine-Name</span>
+          <input type="text" id="cmd-scene" placeholder="z. B. Apple TV an" />
+        </label>
+
+        <label class="field">
+          <span>Ablauf / Was passiert?</span>
+          <textarea id="cmd-steps" rows="2" placeholder="z. B. Apple TV an → LG an → 8 Sek. → 2× Quelle"></textarea>
+        </label>
+
+        <div class="field">
+          <span>Beteiligte Fernbedienungen (anklicken zum Zuordnen)</span>
+          <div id="cmd-remotes-picker" class="remote-picker"></div>
+          <input type="text" id="cmd-remotes" placeholder="Optional weitere (kommagetrennt)" />
+        </div>
+
+        <label class="field">
+          <span>Notiz (optional)</span>
+          <input type="text" id="cmd-note" placeholder="z. B. Soundbar geht automatisch mit an" />
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" class="danger-btn hidden" id="btn-delete-command">Löschen</button>
+          <div class="modal-footer-right">
+            <button type="button" class="ghost-btn" data-close="modal-command">Abbrechen</button>
+            <button type="submit" class="primary-btn">Speichern</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Remote -->
+  <div class="modal-backdrop hidden" id="modal-remote" role="dialog" aria-modal="true" aria-labelledby="modal-remote-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-remote-title">Fernbedienung hinzufügen</h2>
+        <button class="close-btn" data-close="modal-remote" aria-label="Schließen">&times;</button>
+      </div>
+      <form id="form-remote" class="modal-body">
+        <input type="hidden" id="rem-id" />
+
+        <label class="field">
+          <span>Name der Fernbedienung *</span>
+          <input type="text" id="rem-name" placeholder="z. B. PEAQ TV" required />
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span>Raum *</span>
+            <select id="rem-room" required></select>
+          </label>
+
+          <label class="field">
+            <span>Hinterlegt in *</span>
+            <select id="rem-hub" required>
+              <option value="SwitchBot Hub 2">SwitchBot Hub 2</option>
+              <option value="SwitchBot Hub Mini">SwitchBot Hub Mini</option>
+              <option value="Original / Direkt">Original / Direkt</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Gerätetyp / Technik</span>
+          <input type="text" id="rem-type" placeholder="z. B. Infrarot (manuell angelernt) / HDMI-CEC" />
+        </label>
+
+        <label class="field">
+          <span>Wichtige Tasten (kommagetrennt)</span>
+          <input type="text" id="rem-buttons" placeholder="z. B. Ein/Aus, Quelle, 50 %, 100 %" />
+        </label>
+
+        <label class="field">
+          <span>Notiz (optional)</span>
+          <input type="text" id="rem-note" placeholder="z. B. Parkt nach Apple TV immer auf Mac-Eingang" />
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" class="danger-btn hidden" id="btn-delete-remote">Löschen</button>
+          <div class="modal-footer-right">
+            <button type="button" class="ghost-btn" data-close="modal-remote">Abbrechen</button>
+            <button type="submit" class="primary-btn">Speichern</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Backup & Sync -->
+  <div class="modal-backdrop hidden" id="modal-backup" role="dialog" aria-modal="true" aria-labelledby="modal-backup-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-backup-title">Backup &amp; Sync (Mac ↔ iPhone)</h2>
+        <button class="close-btn" data-close="modal-backup" aria-label="Schließen">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="backup-hint">
+          Deine Sprachbefehle und Fernbedienungen werden direkt im Browser gespeichert. Über Export/Import kannst du deinen Stand jederzeit sichern oder zwischen Mac und iPhone übertragen.
+        </p>
+
+        <div class="backup-actions">
+          <button type="button" class="primary-btn" id="btn-export-json">⬇️ JSON-Backup herunterladen</button>
+          <label class="secondary-btn file-btn">
+            ⬆️ JSON-Backup importieren
+            <input type="file" id="input-import-json" accept="application/json" hidden />
+          </label>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="backup-reset">
+          <button type="button" class="danger-btn" id="btn-reset-defaults">Auf Standarddaten zurücksetzen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Bulk Import Alexa Commands -->
+  <div class="modal-backdrop hidden" id="modal-bulk" role="dialog" aria-modal="true" aria-labelledby="modal-bulk-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-bulk-title">📥 Alexa-Sprachbefehle schnell einfügen</h2>
+        <button class="close-btn" data-close="modal-bulk" aria-label="Schließen">&times;</button>
+      </div>
+      <form id="form-bulk" class="modal-body">
+        <p class="backup-hint">
+          Füge einfach deine Alexa-Sprachbefehle ein (<strong>ein Befehl pro Zeile</strong>). Danach kannst du jeden Befehl direkt auf seiner Karte per Dropdown dem passenden Raum &amp; Hub zuordnen.
+        </p>
+
+        <label class="field">
+          <span>Sprachbefehle (1 pro Zeile) *</span>
+          <textarea id="bulk-lines" rows="7" placeholder="Alexa, Licht Küche an&#10;Alexa, Licht Bad aus&#10;Alexa, Gute Nacht&#10;Alexa, Radio an" required></textarea>
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span>Zunächst ablegen in</span>
+            <select id="bulk-room"></select>
+          </label>
+          <label class="field">
+            <span>Standard-Quelle</span>
+            <select id="bulk-hub">
+              <option value="Direkt Alexa">Direkt Alexa</option>
+              <option value="SwitchBot Hub 2">SwitchBot Hub 2</option>
+              <option value="SwitchBot Hub Mini">SwitchBot Hub Mini</option>
+              <option value="Sonstiges">Sonstiges</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" class="ghost-btn" data-close="modal-bulk">Abbrechen</button>
+            <button type="submit" class="primary-btn">Alle importieren</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js?v=108"></script>
+</body>
+</html>
