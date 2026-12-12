@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Mein Sonntags-Kiosk">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e4b3b"/>
+      <stop offset="55%" stop-color="#122c23"/>
+      <stop offset="100%" stop-color="#0a1914"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff0a8"/>
+      <stop offset="50%" stop-color="#f5b82e"/>
+      <stop offset="100%" stop-color="#b4690e"/>
+    </linearGradient>
+    <linearGradient id="emerald" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6ee7b7"/>
+      <stop offset="55%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="terra" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffba93"/>
+      <stop offset="50%" stop-color="#ea7a45"/>
+      <stop offset="100%" stop-color="#9a3412"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+  </defs>
+
+  <!-- Full-bleed Obsidian-Emerald background (1:1 wie Entdecker / Freizeit-Board) -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="204" fill="none" stroke="url(#gold)" stroke-width="10" stroke-dasharray="14 10" opacity="0.45"/>
+
+  <!-- Luminous Sunday Kiosk Emblem Card -->
+  <rect x="108" y="108" width="296" height="296" rx="44" fill="#0d1e18" stroke="url(#gold)" stroke-width="12"/>
+
+  <!-- Masthead Gold Bar -->
+  <rect x="140" y="142" width="232" height="40" rx="12" fill="url(#gold)"/>
+  <circle cx="164" cy="162" r="8" fill="#0d1e18"/>
+  <rect x="184" y="155" width="144" height="14" rx="7" fill="#0d1e18"/>
+  <circle cx="348" cy="162" r="8" fill="#0d1e18"/>
+
+  <!-- Top-Left: Wordle Emerald Tile -->
+  <rect x="140" y="202" width="106" height="82" rx="18" fill="#10b981" filter="url(#glow)" opacity="0.45"/>
+  <rect x="140" y="202" width="106" height="82" rx="18" fill="url(#emerald)"/>
+  <text x="193" y="261" text-anchor="middle" font-family="Outfit, -apple-system, sans-serif" font-weight="800" font-size="54" fill="#071a13">K</text>
+
+  <!-- Top-Right: Map Pin Terracotta -->
+  <rect x="262" y="202" width="110" height="82" rx="18" fill="#132b23" stroke="url(#gold)" stroke-opacity="0.45" stroke-width="4"/>
+  <path d="M317 216c-13.5 0-24 10.6-24 23.8 0 17.5 24 34.2 24 34.2s24-16.7 24-34.2c0-13.2-10.5-23.8-24-23.8z" fill="#ea7a45" filter="url(#glow)" opacity="0.6"/>
+  <path d="M317 216c-13.5 0-24 10.6-24 23.8 0 17.5 24 34.2 24 34.2s24-16.7 24-34.2c0-13.2-10.5-23.8-24-23.8z" fill="url(#terra)"/>
+  <circle cx="317" cy="239" r="8.5" fill="#fef3c7"/>
+
+  <!-- Bottom: Golden Timeline Bar -->
+  <rect x="140" y="302" width="232" height="68" rx="18" fill="#132b23" stroke="url(#gold)" stroke-opacity="0.45" stroke-width="4"/>
+  <line x1="168" y1="336" x2="344" y2="336" stroke="#2c5345" stroke-width="10" stroke-linecap="round"/>
+  <line x1="168" y1="336" x2="278" y2="336" stroke="url(#gold)" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="278" cy="336" r="15" fill="url(#gold)" stroke="#0d1e18" stroke-width="5"/>
+</svg>

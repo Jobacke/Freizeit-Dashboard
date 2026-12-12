@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.8.8';
+const APP_VERSION = '1.8.9';
 const APP_BUILD_DATE = '12.12.2026';
 
 const STORAGE = {
@@ -127,8 +127,8 @@ const DEFAULT_APPS = [
   {
     id: 'sonntags-kiosk',
     title: 'Mein Sonntags-Kiosk',
-    domain: 'kiosk.vjbackhaus.de',
-    url: 'https://kiosk.vjbackhaus.de/',
+    domain: 'freizeit.vjbackhaus.de/kiosk',
+    url: './kiosk/',
     icon: 'icons/sonntags-kiosk.svg',
     category: 'freizeit',
     categoryLabel: 'Rätsel · Kopf-Fit & Fun',
@@ -136,11 +136,11 @@ const DEFAULT_APPS = [
     glow: 'rgba(245, 184, 46, 0.24)',
     border: 'rgba(245, 184, 46, 0.5)',
     description: 'Werbefreies Rätsel- & Kopf-Fit-Pult: „Wo liegt das?“-Karte, „Wann war das?“, Tages-Worträtsel & WhatsApp-Herausforderungs-Link („Schlag meine Punkte!“).',
-    telemetry: 'kiosk.vjbackhaus.de · 3 Tages-Rätsel · WhatsApp-Duell & Cloud-Sync',
+    telemetry: 'freizeit.vjbackhaus.de/kiosk · 3 Tages-Rätsel · WhatsApp-Duell',
     quickActions: [
-      { label: '🗺️ Wo liegt das?', url: 'https://kiosk.vjbackhaus.de/?tab=map' },
-      { label: '⏳ Wann war das?', url: 'https://kiosk.vjbackhaus.de/?tab=timeline' },
-      { label: '🔤 Worträtsel', url: 'https://kiosk.vjbackhaus.de/?tab=word' }
+      { label: '🗺️ Wo liegt das?', url: './kiosk/?tab=map' },
+      { label: '⏳ Wann war das?', url: './kiosk/?tab=timeline' },
+      { label: '🔤 Worträtsel', url: './kiosk/?tab=word' }
     ]
   }
 ];

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'freizeit-dashboard-v1.8.8';
+const CACHE_NAME = 'freizeit-dashboard-v1.8.9';
 const ASSETS = [
   './',
   './index.html',
@@ -35,7 +35,9 @@ const ASSETS = [
   './entdecker/index.html',
   './entdecker/manifest.json',
   './smarthome/index.html',
-  './smarthome/manifest.json'
+  './smarthome/manifest.json',
+  './kiosk/index.html',
+  './kiosk/manifest.webmanifest'
 ];
 
 self.addEventListener('install', (event) => {

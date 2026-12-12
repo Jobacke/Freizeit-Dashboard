@@ -1,0 +1,32 @@
+{
+  "name": "Mein Sonntags-Kiosk",
+  "short_name": "Sonntags-Kiosk",
+  "description": "Werbefreies Rätsel- & Kopf-Fit-Pult: Wo liegt das?, Wann war das?, Tages-Worträtsel & WhatsApp-Challenge.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#070d0b",
+  "theme_color": "#070d0b",
+  "lang": "de",
+  "categories": ["games", "education", "entertainment"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

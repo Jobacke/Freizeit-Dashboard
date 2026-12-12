@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Mein Sonntags-Kiosk · Werbefreies Rätsel-Pult</title>
+  <meta name="description" content="Werbefreies Rätsel- & Kopf-Fit-Pult: Wo liegt das?-Karte, Wann war das?, Tages-Worträtsel & WhatsApp-Herausforderungs-Link." />
+  <meta name="theme-color" content="#070d0b" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sonntags-Kiosk" />
+
+  <link rel="manifest" href="manifest.webmanifest?v=1" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+
+  <!-- Editorial & UI Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet for "Wo liegt das?" Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <link rel="stylesheet" href="css/style.css?v=1.0.2" />
+  <script>
+    try {
+      const savedTheme = localStorage.getItem('sonntags_kiosk_theme') || 'dark';
+      document.documentElement.dataset.theme = savedTheme;
+      document.getElementById('meta-theme-color')?.setAttribute('content', savedTheme === 'light' ? '#f2f6f3' : '#070d0b');
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <!-- Ambient Obsidian, Emerald & Gold Background Mesh (1:1 wie Freizeit-Board) -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <!-- Top Header (Clean 2-row iPhone-friendly layout) -->
+  <header class="kiosk-header">
+    <div class="header-inner">
+      <div class="header-row-top">
+        <div class="brand">
+          <img src="icons/icon.svg" alt="Mein Sonntags-Kiosk" class="brand-logo" />
+          <div class="brand-text">
+            <div class="brand-title-row">
+              <h1 class="brand-title">Mein Sonntags<span class="brand-title-suffix">-Kiosk</span></h1>
+              <button type="button" class="version-badge" id="version-badge" title="Tippen zum Prüfen &amp; Laden neuer Versionen">v1.0.2</button>
+            </div>
+            <div class="brand-meta" id="edition-subtitle">Sonntags-Ausgabe · Werbefrei</div>
+          </div>
+        </div>
+
+        <div class="header-quick-icons">
+          <a href="https://freizeit.vjbackhaus.de/" class="icon-pill board-link" id="board-back-link" title="Zurück zum Freizeit-Board" aria-label="Freizeit-Board">
+            <span aria-hidden="true">🧭</span>
+            <span class="hide-xs">Board</span>
+          </a>
+          <button type="button" class="icon-btn" id="theme-toggle" title="Design wechseln (Dunkel / Zeitung)" aria-label="Design wechseln">
+            <span class="theme-icon-sun" aria-hidden="true">☀️</span>
+            <span class="theme-icon-moon" aria-hidden="true">🌙</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="header-row-status">
+        <div class="status-pills-left">
+          <div class="stat-pill score-pill" id="header-score-pill" title="Heutige Gesamtpunktzahl">
+            <span>🏆</span>
+            <strong id="header-total-score">0</strong>
+            <span class="stat-muted">/ 3.000</span>
+          </div>
+          <div class="stat-pill streak-pill" id="header-streak-pill" title="Aktuelle Serie">
+            <span>🔥</span>
+            <strong id="header-streak">0</strong>
+            <span class="stat-muted">Tage</span>
+          </div>
+        </div>
+
+        <div class="status-pills-right">
+          <button type="button" class="sync-pill" id="btn-cloud-sync" title="Cloud-Sync & Bestenliste">
+            <span class="sync-dot" id="sync-dot"></span>
+            <span id="sync-label">Lokal</span>
+          </button>
+          <button type="button" class="challenge-pill" id="btn-open-share" title="WhatsApp-Herausforderung teilen">
+            <span>⚔️</span>
+            <span>Duell</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Desktop Navigation Tabs -->
+    <nav class="desktop-nav" aria-label="Hauptnavigation">
+      <button type="button" class="nav-tab active" data-view="home">🗞️ Kiosk</button>
+      <button type="button" class="nav-tab" data-view="map">🗺️ Wo liegt das?</button>
+      <button type="button" class="nav-tab" data-view="timeline">⏳ Wann war das?</button>
+      <button type="button" class="nav-tab" data-view="word">🔤 Worträtsel</button>
+    </nav>
+  </header>
+
+  <!-- Update Available Banner -->
+  <button type="button" class="update-banner" id="update-banner" hidden>
+    🔄 Neue Version <strong id="update-version-label"></strong> verfügbar · <u>Jetzt aktualisieren</u>
+  </button>
+
+  <!-- Main Workspace -->
+  <main class="kiosk-main">
+
+    <!-- ==================== VIEW 1: KIOSK HOME ==================== -->
+    <section class="view active" id="view-home" aria-label="Kiosk Übersicht">
+      <!-- Incoming Challenge Banner (visible when ?c=... is present) -->
+      <div class="challenge-banner" id="incoming-challenge-banner" hidden>
+        <div class="challenge-banner-top">
+          <span class="challenge-badge">⚔️ HERZLICHE HERAUSFORDERUNG</span>
+          <button type="button" class="challenge-dismiss" id="btn-clear-challenge" title="Herausforderung beenden">✕</button>
+        </div>
+        <h2 class="challenge-headline" id="challenge-headline">Johannes fordert dich heraus!</h2>
+        <p class="challenge-sub" id="challenge-sub">Schlage seine Punkte in der Ausgabe vom 12.12.2026.</p>
+        <div class="challenge-scoreboard" id="challenge-scoreboard"></div>
+      </div>
+
+      <!-- Daily Edition Masthead Card -->
+      <article class="masthead-card glass-card">
+        <div class="masthead-left">
+          <div class="masthead-kicker">HEUTIGE AUSGABE · KOPF-FIT &amp; FUN</div>
+          <h2 class="masthead-title" id="masthead-date-title">Sonntags-Pult</h2>
+          <p class="masthead-desc">Drei handverlesene Rätsel pro Tag, komplett werbefrei. Hol dir die volle Punktzahl oder fordere Freunde &amp; Familie per WhatsApp heraus.</p>
+          <div class="masthead-actions">
+            <button type="button" class="btn-primary" id="btn-quick-play">▶️ Nächstes Rätsel starten</button>
+            <button type="button" class="btn-whatsapp" id="btn-home-whatsapp">💬 WhatsApp-Duell teilen</button>
+          </div>
+        </div>
+        <div class="masthead-right">
+          <div class="score-ring-wrap">
+            <svg class="score-ring" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="ring-bg" cx="60" cy="60" r="50" />
+              <circle class="ring-fg" id="home-score-ring" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+            </svg>
+            <div class="score-ring-text">
+              <strong id="home-ring-score">0</strong>
+              <span>von 3.000</span>
+            </div>
+          </div>
+          <div class="masthead-progress-label" id="home-completed-count">0 von 3 Rätseln gelöst</div>
+        </div>
+      </article>
+
+      <!-- 3 Game Cards Grid -->
+      <div class="games-grid">
+        <article class="game-card glass-card" data-launch="map">
+          <div class="game-card-head">
+            <span class="game-icon icon-map">🗺️</span>
+            <span class="game-status-badge" id="badge-status-map">Offen</span>
+          </div>
+          <h3>Wo liegt das?</h3>
+          <p>5 ikonische Orte aus Bayern, Europa &amp; der Welt auf der stummen Karte punktgenau treffen.</p>
+          <div class="game-card-foot">
+            <div class="game-score-mini">
+              <span class="label">Heute</span>
+              <strong id="card-score-map">— / 1.000</strong>
+            </div>
+            <button type="button" class="btn-card-play" data-goto="map">Spielen →</button>
+          </div>
+        </article>
+
+        <article class="game-card glass-card" data-launch="timeline">
+          <div class="game-card-head">
+            <span class="game-icon icon-time">⏳</span>
+            <span class="game-status-badge" id="badge-status-timeline">Offen</span>
+          </div>
+          <h3>Wann war das?</h3>
+          <p>5 Meilensteine aus Geschichte, Sport, Technik &amp; Kultur auf dem Zeitstrahl präzise einordnen.</p>
+          <div class="game-card-foot">
+            <div class="game-score-mini">
+              <span class="label">Heute</span>
+              <strong id="card-score-timeline">— / 1.000</strong>
+            </div>
+            <button type="button" class="btn-card-play" data-goto="timeline">Spielen →</button>
+          </div>
+        </article>
+
+        <article class="game-card glass-card" data-launch="word">
+          <div class="game-card-head">
+            <span class="game-icon icon-word">🔤</span>
+            <span class="game-status-badge" id="badge-status-word">Offen</span>
+          </div>
+          <h3>Tages-Worträtsel</h3>
+          <p>Knacke das gesuchte deutsche 5-Buchstaben-Wort des Tages in maximal 6 Versuchen.</p>
+          <div class="game-card-foot">
+            <div class="game-score-mini">
+              <span class="label">Heute</span>
+              <strong id="card-score-word">— / 1.000</strong>
+            </div>
+            <button type="button" class="btn-card-play" data-goto="word">Spielen →</button>
+          </div>
+        </article>
+      </div>
+
+      <!-- Profile, Stats & Cloud Leaderboard Row -->
+      <div class="home-bottom-grid">
+        <article class="glass-card stats-card">
+          <div class="card-section-head">
+            <h3>📊 Deine Kiosk-Bilanz</h3>
+            <div class="player-name-inline">
+              <label for="player-name-input">Name:</label>
+              <input type="text" id="player-name-input" maxlength="20" placeholder="Johannes" />
+            </div>
+          </div>
+          <div class="stats-kpi-grid">
+            <div class="kpi-box">
+              <strong id="stat-days-played">0</strong>
+              <span>Ausgaben</span>
+            </div>
+            <div class="kpi-box">
+              <strong id="stat-best-score">0</strong>
+              <span>Bestwert</span>
+            </div>
+            <div class="kpi-box">
+              <strong id="stat-best-streak">0</strong>
+              <span>Best-Serie</span>
+            </div>
+            <div class="kpi-box">
+              <strong id="stat-avg-score">0</strong>
+              <span>Ø Punkte</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="glass-card leaderboard-card">
+          <div class="card-section-head">
+            <h3>🏅 Cloud-Bestenliste</h3>
+            <button type="button" class="btn-text-sm" id="btn-leaderboard-sync">Cloud einrichten</button>
+          </div>
+          <div id="leaderboard-list" class="leaderboard-list">
+            <div class="empty-hint">Verbinde Google Apps Script über „Cloud-Sync“, um Punkte zwischen Mac &amp; iPhone zu synchronisieren und die Familien-Bestenliste zu aktivieren.</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: WO LIEGT DAS? ==================== -->
+    <section class="view" id="view-map" aria-label="Wo liegt das? Kartenspiel">
+      <div class="game-topbar">
+        <div class="game-topbar-left">
+          <span class="game-kicker">🗺️ WO LIEGT DAS?</span>
+          <div class="mode-switch" role="group" aria-label="Spielmodus">
+            <button type="button" class="mode-btn active" data-map-mode="daily">Tages-Ausgabe</button>
+            <button type="button" class="mode-btn" data-map-mode="endless">Freies Training</button>
+          </div>
+        </div>
+        <div class="game-topbar-right">
+          <span class="round-pill" id="map-round-pill">Runde 1 / 5</span>
+          <span class="points-pill" id="map-points-pill">0 Pkt</span>
+        </div>
+      </div>
+
+      <div class="prompt-banner glass-card" id="map-prompt-card">
+        <div class="prompt-meta">
+          <span class="region-tag" id="map-region-tag">Region</span>
+          <span class="prompt-hint" id="map-hint-text">Tippe auf die Karte, um deinen Pin zu setzen.</span>
+        </div>
+        <h2 class="prompt-target" id="map-target-name">Lade Ort…</h2>
+      </div>
+
+      <div class="map-stage glass-card">
+        <div id="kiosk-leaflet-map" class="leaflet-container-box"></div>
+        <div class="map-floating-controls">
+          <button type="button" class="btn-primary btn-map-action" id="btn-map-submit" disabled>📍 Tipp abgeben</button>
+          <button type="button" class="btn-primary btn-map-action" id="btn-map-next" hidden>Nächster Ort →</button>
+        </div>
+      </div>
+
+      <div class="result-strip glass-card" id="map-result-strip" hidden>
+        <div class="result-strip-main">
+          <span class="result-badge" id="map-result-badge">+200 Pkt</span>
+          <div>
+            <strong id="map-result-dist">12 km daneben</strong>
+            <p id="map-result-fact"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-card glass-card" id="map-summary-card" hidden>
+        <div class="summary-trophy">🗺️</div>
+        <h2>„Wo liegt das?“ abgeschlossen!</h2>
+        <div class="summary-big-score" id="map-summary-score">0 / 1.000 Pkt</div>
+        <div class="summary-breakdown" id="map-summary-list"></div>
+        <div class="summary-actions">
+          <button type="button" class="btn-primary" data-goto="timeline">Weiter zu „Wann war das?“ →</button>
+          <button type="button" class="btn-secondary" id="btn-map-endless">🔄 Freies Training</button>
+          <button type="button" class="btn-whatsapp" data-open-share>💬 Punkte teilen</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: WANN WAR DAS? ==================== -->
+    <section class="view" id="view-timeline" aria-label="Wann war das? Zeitstrahl">
+      <div class="game-topbar">
+        <div class="game-topbar-left">
+          <span class="game-kicker">⏳ WANN WAR DAS?</span>
+          <div class="mode-switch" role="group" aria-label="Spielmodus">
+            <button type="button" class="mode-btn active" data-time-mode="daily">Tages-Ausgabe</button>
+            <button type="button" class="mode-btn" data-time-mode="endless">Freies Training</button>
+          </div>
+        </div>
+        <div class="game-topbar-right">
+          <span class="round-pill" id="time-round-pill">Runde 1 / 5</span>
+          <span class="points-pill" id="time-points-pill">0 Pkt</span>
+        </div>
+      </div>
+
+      <article class="timeline-stage glass-card" id="time-play-card">
+        <span class="region-tag" id="time-cat-tag">Geschichte</span>
+        <h2 class="timeline-question" id="time-question-title">Lade Ereignis…</h2>
+
+        <div class="year-display-box">
+          <span class="year-label">Dein Tipp</span>
+          <div class="year-value" id="time-guess-value">1965</div>
+        </div>
+
+        <div class="timeline-slider-wrap">
+          <div class="slider-bounds">
+            <span id="time-min-label">1900</span>
+            <span id="time-max-label">2025</span>
+          </div>
+          <input type="range" id="time-slider" min="1900" max="2025" value="1965" class="year-slider" />
+          <div class="fine-tune-row">
+            <button type="button" class="tune-btn" data-delta="-10">−10</button>
+            <button type="button" class="tune-btn" data-delta="-1">−1</button>
+            <button type="button" class="tune-btn" data-delta="1">+1</button>
+            <button type="button" class="tune-btn" data-delta="10">+10</button>
+          </div>
+        </div>
+
+        <!-- Feedback after guess -->
+        <div class="timeline-feedback" id="time-feedback" hidden>
+          <div class="timeline-bar-visual">
+            <div class="tl-track">
+              <div class="tl-marker tl-actual" id="tl-marker-actual">
+                <span class="tl-pin-label" id="tl-label-actual">1989</span>
+              </div>
+              <div class="tl-marker tl-guess" id="tl-marker-guess">
+                <span class="tl-pin-label" id="tl-label-guess">1986</span>
+              </div>
+            </div>
+          </div>
+          <div class="result-strip-main">
+            <span class="result-badge" id="time-result-badge">+180 Pkt</span>
+            <div>
+              <strong id="time-result-diff">Nur 3 Jahre daneben! (Exakt: 1989)</strong>
+              <p id="time-result-detail"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-actions">
+          <button type="button" class="btn-primary btn-full" id="btn-time-submit">⏳ Jahr einloggen</button>
+          <button type="button" class="btn-primary btn-full" id="btn-time-next" hidden>Nächstes Ereignis →</button>
+        </div>
+      </article>
+
+      <div class="summary-card glass-card" id="time-summary-card" hidden>
+        <div class="summary-trophy">⏳</div>
+        <h2>„Wann war das?“ abgeschlossen!</h2>
+        <div class="summary-big-score" id="time-summary-score">0 / 1.000 Pkt</div>
+        <div class="summary-breakdown" id="time-summary-list"></div>
+        <div class="summary-actions">
+          <button type="button" class="btn-primary" data-goto="word">Weiter zum Tages-Worträtsel →</button>
+          <button type="button" class="btn-secondary" id="btn-time-endless">🔄 Freies Training</button>
+          <button type="button" class="btn-whatsapp" data-open-share>💬 Punkte teilen</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: TAGES-WORTRÄTSEL ==================== -->
+    <section class="view" id="view-word" aria-label="Tages-Worträtsel">
+      <div class="game-topbar">
+        <div class="game-topbar-left">
+          <span class="game-kicker">🔤 TAGES-WORTRÄTSEL</span>
+          <div class="mode-switch" role="group" aria-label="Spielmodus">
+            <button type="button" class="mode-btn active" data-word-mode="daily">Wort des Tages</button>
+            <button type="button" class="mode-btn" data-word-mode="endless">Freies Training</button>
+          </div>
+        </div>
+        <div class="game-topbar-right">
+          <span class="points-pill" id="word-points-pill">Max. 1.000 Pkt</span>
+        </div>
+      </div>
+
+      <div class="word-stage glass-card">
+        <div class="word-toast" id="word-toast" aria-live="polite"></div>
+        <div class="word-grid" id="word-grid" aria-label="Worträtsel Raster"></div>
+
+        <div class="word-end-banner" id="word-end-banner" hidden>
+          <strong id="word-end-title">Gelöst!</strong>
+          <p id="word-end-sub"></p>
+          <div class="word-end-actions">
+            <button type="button" class="btn-whatsapp" data-open-share>💬 Ergebnis per WhatsApp teilen</button>
+            <button type="button" class="btn-secondary" id="btn-word-new-training">🔄 Neues Trainingswort</button>
+            <button type="button" class="btn-primary" data-goto="home">🗞️ Zur Kiosk-Übersicht</button>
+          </div>
+        </div>
+
+        <div class="word-keyboard" id="word-keyboard" aria-label="Tastatur"></div>
+      </div>
+    </section>
+
+    <!-- Footer with visible Version -->
+    <footer class="kiosk-footer">
+      <span>Mein Sonntags-Kiosk · <strong id="footer-version" style="cursor:pointer" title="Tippen zum Prüfen &amp; Laden neuer Versionen">v1.0.2</strong></span>
+      <span>·</span>
+      <span>kiosk.vjbackhaus.de</span>
+      <span>·</span>
+      <button type="button" class="footer-link-btn" id="btn-footer-update">Update prüfen</button>
+    </footer>
+  </main>
+
+  <!-- Mobile Bottom Tab Bar -->
+  <nav class="mobile-tabbar" aria-label="Mobile Navigation">
+    <button type="button" class="tabbar-btn active" data-view="home">
+      <span class="tab-ico">🗞️</span>
+      <span class="tab-lbl">Kiosk</span>
+    </button>
+    <button type="button" class="tabbar-btn" data-view="map">
+      <span class="tab-ico">🗺️</span>
+      <span class="tab-lbl">Karte</span>
+    </button>
+    <button type="button" class="tabbar-btn" data-view="timeline">
+      <span class="tab-ico">⏳</span>
+      <span class="tab-lbl">Wann?</span>
+    </button>
+    <button type="button" class="tabbar-btn" data-view="word">
+      <span class="tab-ico">🔤</span>
+      <span class="tab-lbl">Wort</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODAL: WHATSAPP CHALLENGE SHARE ==================== -->
+  <div class="modal-backdrop" id="modal-share" hidden role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="modal-card glass-card">
+      <div class="modal-header">
+        <h3 id="share-modal-title">⚔️ WhatsApp-Herausforderung</h3>
+        <button type="button" class="modal-close" data-close-modal>&times;</button>
+      </div>
+      <p class="modal-desc">Teile deine heutige Punktzahl als Challenge-Link. Freunde &amp; Familie spielen exakt dieselben 3 Rätsel – direkt im Browser, ohne App-Download und werbefrei.</p>
+
+      <div class="form-group">
+        <label for="share-name-input">Dein Name auf der Herausforderung</label>
+        <input type="text" id="share-name-input" maxlength="20" placeholder="Johannes" />
+      </div>
+
+      <div class="share-preview-box">
+        <pre id="share-message-preview"></pre>
+      </div>
+
+      <div class="modal-actions-stack">
+        <a href="#" target="_blank" rel="noopener" class="btn-whatsapp btn-full" id="btn-send-whatsapp">💬 Direkt in WhatsApp teilen</a>
+        <div class="modal-actions-row">
+          <button type="button" class="btn-primary" id="btn-copy-challenge-link">🔗 Challenge-Link kopieren</button>
+          <button type="button" class="btn-secondary" id="btn-native-share">📤 Teilen…</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CLOUD SYNC & BACKUP ==================== -->
+  <div class="modal-backdrop" id="modal-cloud" hidden role="dialog" aria-modal="true" aria-labelledby="cloud-modal-title">
+    <div class="modal-card glass-card">
+      <div class="modal-header">
+        <h3 id="cloud-modal-title">☁️ Cloud-Sync &amp; Bestenliste</h3>
+        <button type="button" class="modal-close" data-close-modal>&times;</button>
+      </div>
+
+      <div class="cloud-status-box" id="cloud-status-box">
+        <span class="sync-dot" id="modal-sync-dot"></span>
+        <span id="modal-sync-text">Lokal gespeichert · Cloud-Sync optional aktivierbar</span>
+      </div>
+
+      <p class="modal-desc">Synchronisiere deine Serien, Punkte und die Familien-Bestenliste automatisch zwischen Mac, Freizeit-Board und iPhone über dein eigenes kostenloses Google Apps Script.</p>
+
+      <div class="form-group">
+        <label for="cloud-url-input">Google Apps Script Web-App-URL</label>
+        <input type="url" id="cloud-url-input" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
+      </div>
+
+      <div class="form-group">
+        <label for="cloud-token-input">Sync-Token</label>
+        <input type="text" id="cloud-token-input" placeholder="KIOSK-2026-VJBACKHAUS" autocomplete="off" />
+      </div>
+
+      <div class="modal-actions-row">
+        <button type="button" class="btn-primary" id="btn-save-cloud">💾 Speichern &amp; Sync</button>
+        <button type="button" class="btn-secondary" id="btn-sync-now">🔄 Jetzt laden</button>
+      </div>
+
+      <details class="setup-accordion">
+        <summary>📖 60-Sekunden-Anleitung für Google Apps Script</summary>
+        <ol class="setup-steps">
+          <li>Öffne <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> und klicke auf <strong>Neues Projekt</strong>.</li>
+          <li>Klicke unten auf <strong>Skript kopieren</strong> und füge es im Editor ein.</li>
+          <li>Klicke rechts oben auf <strong>Bereitstellen → Neue Bereitstellung → Web-App</strong> (Ausführen als: <em>Ich</em>, Zugriff: <em>Jeder</em>).</li>
+          <li>Kopiere die Web-App-URL hier oben hinein und klicke auf <strong>Speichern &amp; Sync</strong>.</li>
+        </ol>
+        <button type="button" class="btn-secondary btn-full" id="btn-copy-gas">📋 Google Apps Script Code kopieren</button>
+      </details>
+
+      <div class="backup-divider">
+        <span>Lokales Backup</span>
+      </div>
+      <div class="modal-actions-row">
+        <button type="button" class="btn-secondary" id="btn-export-json">⬇️ JSON exportieren</button>
+        <label class="btn-secondary file-btn-label">
+          ⬆️ JSON importieren
+          <input type="file" id="input-import-json" accept="application/json" hidden />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Toast -->
+  <div class="global-toast" id="global-toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js?v=1.0.2"></script>
+</body>
+</html>
