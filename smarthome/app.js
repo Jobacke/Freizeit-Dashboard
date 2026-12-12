@@ -1,6 +1,10 @@
-const APP_VERSION_NUM = '1.0.8';
+const APP_VERSION_NUM = '1.1.0';
 const APP_VERSION = `v${APP_VERSION_NUM}`;
 const STORAGE_KEY = 'smarthome_dashboard_data_v2';
+const UPDATED_AT_KEY = 'smarthome_dashboard_updated_at';
+const CLOUD_URL_KEY = 'smarthome_dashboard_cloud_url';
+const DEFAULT_CLOUD_URL = '';
+const CLOUD_SYNC_TOKEN = 'SH-2026-VJBACKHAUS';
 const THEME_KEY = 'smarthome_dashboard_theme';
 const LAYOUT_KEY = 'smarthome_dashboard_layout';
 
@@ -924,8 +928,122 @@ function loadData() {
   }
 }
 
+let cloudSyncBusy = false;
+let cloudSyncStatus = 'local'; // 'local' | 'syncing' | 'synced' | 'error'
+
+function getCloudUrl() {
+  return (localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_CLOUD_URL || '').trim();
+}
+
+function updateSyncBadge(status, detailText = '') {
+  cloudSyncStatus = status;
+  const pill = document.getElementById('btn-sync');
+  const icon = document.getElementById('sync-icon');
+  const label = document.getElementById('sync-label');
+  const statusEl = document.getElementById('cloud-status-text');
+  if (!pill) return;
+
+  pill.classList.remove('synced', 'syncing', 'error');
+  if (status === 'synced') {
+    pill.classList.add('synced');
+    icon.textContent = '☁️';
+    label.textContent = 'Synchron';
+    if (statusEl) statusEl.textContent = detailText || 'Status: Mit Cloud synchronisiert (Mac ↔ Freizeit-Board ↔ iPhone).';
+  } else if (status === 'syncing') {
+    pill.classList.add('syncing');
+    icon.textContent = '🔄';
+    label.textContent = 'Sync…';
+    if (statusEl) statusEl.textContent = 'Status: Synchronisiere mit Cloud…';
+  } else if (status === 'error') {
+    pill.classList.add('error');
+    icon.textContent = '⚠️';
+    label.textContent = 'Sync-Fehler';
+    if (statusEl) statusEl.textContent = detailText || 'Status: Cloud nicht erreichbar (lokal gespeichert).';
+  } else {
+    icon.textContent = '☁️';
+    label.textContent = 'Lokal';
+    if (statusEl) statusEl.textContent = 'Status: Noch keine Cloud-Sync-URL eingetragen (nur lokal gespeichert).';
+  }
+}
+
+async function pushToCloud(ts) {
+  const baseUrl = getCloudUrl();
+  if (!baseUrl) {
+    updateSyncBadge('local');
+    return;
+  }
+  updateSyncBadge('syncing');
+  try {
+    const url = `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}token=${encodeURIComponent(CLOUD_SYNC_TOKEN)}&t=${Date.now()}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        updatedAt: ts,
+        commands: state.commands,
+        remotes: state.remotes
+      })
+    });
+    const data = await res.json();
+    if (!data || !data.ok) throw new Error(data?.error || 'push_failed');
+    localStorage.setItem(UPDATED_AT_KEY, String(data.updatedAt || ts));
+    updateSyncBadge('synced', `Status: Synchronisiert (${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr).`);
+  } catch {
+    updateSyncBadge('error');
+  }
+}
+
+async function syncFromCloud(manual = false) {
+  const baseUrl = getCloudUrl();
+  if (!baseUrl) {
+    updateSyncBadge('local');
+    if (manual) openModal('modal-backup');
+    return;
+  }
+  if (cloudSyncBusy) return;
+  cloudSyncBusy = true;
+  updateSyncBadge('syncing');
+  try {
+    const url = `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}token=${encodeURIComponent(CLOUD_SYNC_TOKEN)}&t=${Date.now()}`;
+    const res = await fetch(url, { cache: 'no-store' });
+    const data = await res.json();
+    if (!data || !data.ok) throw new Error(data?.error || 'fetch_failed');
+
+    const cloudTs = Number(data.updatedAt || 0);
+    const localTs = Number(localStorage.getItem(UPDATED_AT_KEY) || 0);
+    const hasCloudData = Array.isArray(data.commands) && Array.isArray(data.remotes);
+
+    if (hasCloudData && cloudTs > localTs) {
+      state = { commands: data.commands, remotes: data.remotes };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(UPDATED_AT_KEY, String(cloudTs));
+      renderDashboard();
+      updateSyncBadge('synced', `Status: Aus Cloud aktualisiert (${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr).`);
+      if (manual) showToast('☁️ Aus Cloud aktualisiert');
+    } else if (!hasCloudData || localTs > cloudTs) {
+      const ts = localTs || Date.now();
+      localStorage.setItem(UPDATED_AT_KEY, String(ts));
+      cloudSyncBusy = false;
+      await pushToCloud(ts);
+      if (manual) showToast('☁️ Stand in die Cloud gespeichert');
+      return;
+    } else {
+      updateSyncBadge('synced', `Status: Bereits aktuell (${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr).`);
+      if (manual) showToast('☁️ Bereits auf dem neuesten Stand');
+    }
+  } catch {
+    updateSyncBadge('error');
+    if (manual) showToast('⚠️ Cloud-Sync fehlgeschlagen');
+  } finally {
+    cloudSyncBusy = false;
+  }
+}
+
 function saveData() {
+  const ts = Date.now();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  localStorage.setItem(UPDATED_AT_KEY, String(ts));
+  pushToCloud(ts);
 }
 
 function showToast(msg) {
@@ -1292,7 +1410,33 @@ function bindEvents() {
     applyTheme(next);
   });
 
-  document.getElementById('btn-backup').addEventListener('click', () => openModal('modal-backup'));
+  document.getElementById('btn-sync').addEventListener('click', () => syncFromCloud(true));
+  document.getElementById('btn-backup').addEventListener('click', () => {
+    document.getElementById('cloud-url-input').value = getCloudUrl();
+    openModal('modal-backup');
+  });
+
+  document.getElementById('form-cloud-sync').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const url = document.getElementById('cloud-url-input').value.trim();
+    if (url) {
+      localStorage.setItem(CLOUD_URL_KEY, url);
+      await syncFromCloud(true);
+    } else {
+      localStorage.removeItem(CLOUD_URL_KEY);
+      updateSyncBadge('local');
+      showToast('Cloud-Sync getrennt');
+    }
+  });
+
+  document.getElementById('btn-sync-now').addEventListener('click', () => syncFromCloud(true));
+
+  window.addEventListener('focus', () => {
+    if (getCloudUrl()) syncFromCloud(false);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && getCloudUrl()) syncFromCloud(false);
+  });
   document.getElementById('btn-add-command').addEventListener('click', () => openCommandModal());
   document.getElementById('btn-bulk-import').addEventListener('click', () => {
     document.getElementById('form-bulk').reset();
@@ -1645,4 +1789,6 @@ initTheme();
 populateRoomSelects();
 bindEvents();
 renderDashboard();
+updateSyncBadge(getCloudUrl() ? 'syncing' : 'local');
+if (getCloudUrl()) syncFromCloud(false);
 setTimeout(() => checkForUpdate(false), 2500);
