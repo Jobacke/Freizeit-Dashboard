@@ -1,6 +1,6 @@
 {
-  "version": "1.1.1",
+  "version": "1.1.2",
   "updated": "2026-12-12",
   "app": "smarthome-dashboard",
-  "notes": "Google Apps Script Cloud-Sync-URL fest vorkonfiguriert – automatischer Live-Sync zwischen Safari, Freizeit-Board und iPhone"
+  "notes": "Leuchtender grüner Sync-Status-Punkt an der Cloud-Taste (auch auf dem iPhone sofort sichtbar) + aufgeräumte 2-Zeilen-Kopfzeile fürs iPhone"
 }

@@ -8,24 +8,24 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SmartHome" />
   <title>SmartHome Dashboard</title>
-  <link rel="manifest" href="./manifest.json?v=111" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=111" />
-  <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png?v=111" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=111" />
+  <link rel="manifest" href="./manifest.json?v=112" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=112" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png?v=112" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=112" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=111" />
+  <link rel="stylesheet" href="./styles.css?v=112" />
 </head>
 <body>
   <header class="app-header">
     <div class="header-inner">
       <div class="brand">
-        <img src="./icons/icon-192.png?v=111" alt="SmartHome Icon" class="brand-icon" />
+        <img src="./icons/icon-192.png?v=112" alt="SmartHome Icon" class="brand-icon" />
         <div>
           <div class="brand-title-row">
             <h1>SmartHome Dashboard</h1>
-            <span class="version-badge" id="header-version" role="button" tabindex="0" title="Klicken zum Prüfen &amp; Laden neuer Versionen">v1.1.1</span>
+            <span class="version-badge" id="header-version" role="button" tabindex="0" title="Klicken zum Prüfen &amp; Laden neuer Versionen">v1.1.2</span>
           </div>
           <p class="brand-subtitle">Alexa-Sprachbefehle &amp; SwitchBot-Fernbedienungen</p>
         </div>
@@ -34,6 +34,7 @@
       <div class="header-actions">
         <a href="../" class="icon-btn" title="Zurück zum Freizeit-Board" style="text-decoration:none;">← Board</a>
         <button class="icon-btn sync-pill" id="btn-sync" title="Cloud-Sync Status / Jetzt synchronisieren" aria-label="Cloud-Sync">
+          <span class="sync-dot" id="sync-dot" aria-hidden="true"></span>
           <span id="sync-icon">☁️</span>
           <span class="btn-label" id="sync-label">Lokal</span>
         </button>
@@ -101,7 +102,7 @@
 
   <footer class="app-footer">
     <div class="footer-inner">
-      <span>SmartHome Dashboard · <strong id="footer-version" role="button" tabindex="0" title="Klicken zum Prüfen &amp; Laden neuer Versionen">v1.1.1</strong></span>
+      <span>SmartHome Dashboard · <strong id="footer-version" role="button" tabindex="0" title="Klicken zum Prüfen &amp; Laden neuer Versionen">v1.1.2</strong></span>
       <span>Alle Änderungen werden lokal gespeichert · Backup jederzeit per Export/Import</span>
     </div>
   </footer>
@@ -316,6 +317,6 @@
   <!-- Toast -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=111"></script>
+  <script src="./app.js?v=112"></script>
 </body>
 </html>

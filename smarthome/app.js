@@ -1,4 +1,4 @@
-const APP_VERSION_NUM = '1.1.1';
+const APP_VERSION_NUM = '1.1.2';
 const APP_VERSION = `v${APP_VERSION_NUM}`;
 const STORAGE_KEY = 'smarthome_dashboard_data_v2';
 const UPDATED_AT_KEY = 'smarthome_dashboard_updated_at';

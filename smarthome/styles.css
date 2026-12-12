@@ -177,22 +177,52 @@ html, body {
   border-color: var(--border-strong);
 }
 
+.sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
 .sync-pill.synced {
-  border-color: color-mix(in srgb, var(--green) 45%, transparent);
+  border-color: color-mix(in srgb, var(--green) 50%, transparent);
   background: var(--green-soft);
   color: var(--green);
 }
 
+.sync-pill.synced .sync-dot {
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.85);
+}
+
 .sync-pill.syncing {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
   background: var(--accent-soft);
   color: var(--accent);
 }
 
+.sync-pill.syncing .sync-dot {
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.85);
+  animation: syncPulse 1s ease-in-out infinite;
+}
+
 .sync-pill.error {
-  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 50%, transparent);
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+.sync-pill.error .sync-dot {
+  background: var(--danger);
+  box-shadow: 0 0 8px rgba(255, 42, 92, 0.85);
+}
+
+@keyframes syncPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
 }
 
 .cloud-sync-box {
@@ -972,6 +1002,19 @@ html, body {
 }
 
 @media (max-width: 640px) {
+  .header-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .header-actions {
+    justify-content: flex-end;
+  }
+  .brand-subtitle {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .btn-label { display: none; }
   .field-row { grid-template-columns: 1fr; }
   .cards-grid { grid-template-columns: 1fr; }
