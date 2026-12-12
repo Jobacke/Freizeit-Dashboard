@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.8.7';
+const APP_VERSION = '1.8.8';
 const APP_BUILD_DATE = '12.12.2026';
 
 const STORAGE = {
@@ -123,6 +123,25 @@ const DEFAULT_APPS = [
     border: 'rgba(56, 189, 248, 0.5)',
     description: 'Übersicht aller 77 Alexa-Sprachbefehle, SwitchBot Hub 2 & Hub Mini Szenen und 9 IR-Fernbedienungen nach Räumen – inkl. kompakter Listenansicht.',
     telemetry: 'freizeit.vjbackhaus.de/smarthome · 77 Routinen · 9 Fernbedienungen'
+  },
+  {
+    id: 'sonntags-kiosk',
+    title: 'Mein Sonntags-Kiosk',
+    domain: 'kiosk.vjbackhaus.de',
+    url: 'https://kiosk.vjbackhaus.de/',
+    icon: 'icons/sonntags-kiosk.svg',
+    category: 'freizeit',
+    categoryLabel: 'Rätsel · Kopf-Fit & Fun',
+    accent: '#f5b82e',
+    glow: 'rgba(245, 184, 46, 0.24)',
+    border: 'rgba(245, 184, 46, 0.5)',
+    description: 'Werbefreies Rätsel- & Kopf-Fit-Pult: „Wo liegt das?“-Karte, „Wann war das?“, Tages-Worträtsel & WhatsApp-Herausforderungs-Link („Schlag meine Punkte!“).',
+    telemetry: 'kiosk.vjbackhaus.de · 3 Tages-Rätsel · WhatsApp-Duell & Cloud-Sync',
+    quickActions: [
+      { label: '🗺️ Wo liegt das?', url: 'https://kiosk.vjbackhaus.de/?tab=map' },
+      { label: '⏳ Wann war das?', url: 'https://kiosk.vjbackhaus.de/?tab=timeline' },
+      { label: '🔤 Worträtsel', url: 'https://kiosk.vjbackhaus.de/?tab=word' }
+    ]
   }
 ];
 

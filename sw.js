@@ -1,4 +1,4 @@
-const CACHE_NAME = 'freizeit-dashboard-v1.8.7';
+const CACHE_NAME = 'freizeit-dashboard-v1.8.8';
 const ASSETS = [
   './',
   './index.html',
@@ -21,6 +21,7 @@ const ASSETS = [
   './icons/kurvenchronik.svg',
   './icons/personal-tv.png',
   './icons/smarthome.png',
+  './icons/sonntags-kiosk.svg',
   './icons/custom-app.svg',
   './kurvenchronik/index.html',
   './kurvenchronik/manifest.webmanifest',
