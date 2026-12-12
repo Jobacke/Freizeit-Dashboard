@@ -1,5 +1,5 @@
 {
-  "version": "1.8.5",
+  "version": "1.8.6",
   "date": "2026-12-12",
-  "notes": "SmartHome Dashboard auf v1.1.0 mit echtem Cloud-Sync aktualisiert"
+  "notes": "SmartHome Cloud-Sync-URL fest hinterlegt (v1.1.1)"
 }
