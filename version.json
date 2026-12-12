@@ -1,5 +1,5 @@
 {
-  "version": "1.8.9",
+  "version": "1.8.10",
   "date": "2026-12-12",
-  "notes": "Mein Sonntags-Kiosk (v1.0.2) jetzt Same-Origin (/kiosk/) für nativen PWA-Vollbild-Start ohne Safari-Sprung + einheitliches Emerald-Gold-Icon"
+  "notes": "Mein Sonntags-Kiosk v1.0.3: Google Apps Script Cloud-Sync & Familien-Bestenliste fest vorkonfiguriert"
 }

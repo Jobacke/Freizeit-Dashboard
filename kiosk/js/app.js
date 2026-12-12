@@ -12,7 +12,7 @@ import {
   APPS_SCRIPT_TEMPLATE
 } from './cloud.js';
 
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.0.3';
 const STORAGE_KEY = 'sonntags_kiosk_state_v1';
 const THEME_KEY = 'sonntags_kiosk_theme';
 

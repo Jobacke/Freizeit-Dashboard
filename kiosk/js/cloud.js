@@ -4,16 +4,17 @@
 
 const CLOUD_STORAGE_URL_KEY = 'sonntags_kiosk_cloud_url_v1';
 const CLOUD_STORAGE_TOKEN_KEY = 'sonntags_kiosk_cloud_token_v1';
+const DEFAULT_CLOUD_URL = 'https://script.google.com/macros/s/AKfycbxF7FufxNnlPkMmABKLsTbpl3bB3wDP6D5OfSfaZ5H-sr7AobgINBpFqcH4f_lRWZZV/exec';
 const DEFAULT_CLOUD_TOKEN = 'KIOSK-2026-VJBACKHAUS';
 const PUBLIC_BASE_URL = 'https://kiosk.vjbackhaus.de/';
 
 export const KioskCloud = {
   status: 'local', // 'local' | 'syncing' | 'synced' | 'error'
-  lastSyncText: 'Lokal gespeichert (kein Cloud-Endpoint hinterlegt)',
+  lastSyncText: 'Verbinde mit Cloud-Sync…',
   leaderboard: [],
 
   getUrl() {
-    return (localStorage.getItem(CLOUD_STORAGE_URL_KEY) || '').trim();
+    return (localStorage.getItem(CLOUD_STORAGE_URL_KEY) || DEFAULT_CLOUD_URL || '').trim();
   },
 
   getToken() {
