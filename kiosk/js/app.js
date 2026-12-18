@@ -12,7 +12,7 @@ import {
   APPS_SCRIPT_TEMPLATE
 } from './cloud.js';
 
-const APP_VERSION = '1.0.3';
+const APP_VERSION = '1.0.4';
 const STORAGE_KEY = 'sonntags_kiosk_state_v1';
 const THEME_KEY = 'sonntags_kiosk_theme';
 
@@ -1294,8 +1294,23 @@ function bindEvents() {
 function init() {
   // Stay Same-Origin when launched inside Freizeit-Board (/kiosk/)
   const boardLink = document.getElementById('board-back-link');
-  if (boardLink && window.location.pathname.includes('/kiosk')) {
-    boardLink.setAttribute('href', '../');
+  if (boardLink) {
+    if (window.location.pathname.includes('/kiosk')) {
+      boardLink.setAttribute('href', '../');
+    }
+    if (window.self !== window.top) {
+      boardLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        try {
+          const targetOrigin = window.location.pathname.includes('/kiosk')
+            ? window.location.origin
+            : 'https://freizeit.vjbackhaus.de';
+          window.parent.postMessage({ type: 'board-close-cockpit' }, targetOrigin);
+        } catch {
+          window.top.location.href = boardLink.href;
+        }
+      });
+    }
   }
 
   bindEvents();

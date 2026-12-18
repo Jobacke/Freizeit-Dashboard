@@ -1,5 +1,5 @@
 {
-  "version": "1.8.10",
-  "date": "2026-12-12",
-  "notes": "Mein Sonntags-Kiosk v1.0.3: Google Apps Script Cloud-Sync & Familien-Bestenliste fest vorkonfiguriert"
+  "version": "1.8.11",
+  "date": "2026-12-18",
+  "notes": "Mein Sonntags-Kiosk v1.0.4: Einheitlicher „‹ Freizeit“-Zurück-Button im Header (inkl. Cockpit-Drawer-Rücksprung)"
 }

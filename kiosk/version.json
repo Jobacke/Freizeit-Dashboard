@@ -1,5 +1,5 @@
 {
-  "version": "1.0.3",
-  "date": "2026-12-12",
-  "notes": "Google Apps Script Cloud-Sync & Familien-Bestenliste fest vorkonfiguriert (Mac ↔ Freizeit-Board ↔ iPhone sofort synchron)."
+  "version": "1.0.4",
+  "date": "2026-12-18",
+  "notes": "Zurück-Button im Header einheitlich als „‹ Freizeit“ (inkl. Cockpit-Drawer-Support & iPhone-Sichtbarkeit)."
 }

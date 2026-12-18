@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.8.10';
+const APP_VERSION = '1.8.11';
 const APP_BUILD_DATE = '12.12.2026';
 
 const STORAGE = {
@@ -967,7 +967,8 @@ function initCockpitControls() {
     'https://analytics.vjbackhaus.de',
     'https://tagebuch.vjbackhaus.de',
     'https://entdeckung.vjbackhaus.de',
-    'https://kurven.vjbackhaus.de'
+    'https://kurven.vjbackhaus.de',
+    'https://kiosk.vjbackhaus.de'
   ]);
   window.addEventListener('message', (e) => {
     if (!TRUSTED_ORIGINS.has(e.origin)) return;
