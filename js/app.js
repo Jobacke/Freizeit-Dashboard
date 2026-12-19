@@ -3,8 +3,8 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.8.11';
-const APP_BUILD_DATE = '12.12.2026';
+const APP_VERSION = '1.8.12';
+const APP_BUILD_DATE = '19.12.2026';
 
 const STORAGE = {
   theme: 'freizeit_board_theme',
@@ -75,6 +75,20 @@ const DEFAULT_APPS = [
     quickActions: [
       { label: '🌬️ KICKR Headwind', url: 'https://analytics.vjbackhaus.de/?headwind=1' }
     ]
+  },
+  {
+    id: 'rennrad-chronik',
+    title: 'Rennrad-Chronik',
+    domain: 'zwift.vjbackhaus.de',
+    url: 'https://zwift.vjbackhaus.de/',
+    icon: 'icons/rennrad-chronik.png',
+    category: 'sport',
+    categoryLabel: 'Sport · Parameter & Kadenz',
+    accent: '#22d3ee',
+    glow: 'rgba(34, 211, 238, 0.24)',
+    border: 'rgba(34, 211, 238, 0.48)',
+    description: 'Parameter- & Statistik-Chronik für alle Strava-Rennrad- & Zwift-Fahrten: Kurbelumdrehungen (pro Training/Woche/Monat/Jahr), Kadenz, Watt, Drehmoment, Puls, Bestwerte & CSV-Export.',
+    telemetry: 'zwift.vjbackhaus.de · Umdrehungen · Watt · Puls · Tempo'
   },
   {
     id: 'kurvenchronik',
@@ -965,6 +979,7 @@ function initCockpitControls() {
     window.location.origin,
     'https://freizeit.vjbackhaus.de',
     'https://analytics.vjbackhaus.de',
+    'https://zwift.vjbackhaus.de',
     'https://tagebuch.vjbackhaus.de',
     'https://entdeckung.vjbackhaus.de',
     'https://kurven.vjbackhaus.de',
