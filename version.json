@@ -1,5 +1,5 @@
 {
-  "version": "1.8.13",
+  "version": "1.8.14",
   "date": "2026-12-19",
-  "notes": "Rennrad-Chronik v1.0.3 als native Same-Origin-PWA (/rennrad-chronik/) mit ‹ Freizeit-Zurück-Button & automatischer Strava-Vault-Übernahme integriert"
+  "notes": "Rennrad-Chronik v1.0.4: Verschlüsselter Cloud-Tresor (AES-256-GCM + Firestore) für geräteübergreifende Strava-Verknüpfung (Mac ↔ iPhone)"
 }
