@@ -1,5 +1,5 @@
 {
-  "version": "1.8.12",
+  "version": "1.8.13",
   "date": "2026-12-19",
-  "notes": "Rennrad-Chronik (zwift.vjbackhaus.de) als neue Sport-App inkl. einheitlichem Anthrazit-Kupfer-Icon eingebunden"
+  "notes": "Rennrad-Chronik v1.0.3 als native Same-Origin-PWA (/rennrad-chronik/) mit ‹ Freizeit-Zurück-Button & automatischer Strava-Vault-Übernahme integriert"
 }

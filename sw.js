@@ -1,4 +1,4 @@
-const CACHE_NAME = 'freizeit-dashboard-v1.8.12';
+const CACHE_NAME = 'freizeit-dashboard-v1.8.13';
 const ASSETS = [
   './',
   './index.html',
@@ -38,7 +38,9 @@ const ASSETS = [
   './smarthome/index.html',
   './smarthome/manifest.json',
   './kiosk/index.html',
-  './kiosk/manifest.webmanifest'
+  './kiosk/manifest.webmanifest',
+  './rennrad-chronik/index.html',
+  './rennrad-chronik/manifest.json'
 ];
 
 self.addEventListener('install', (event) => {

@@ -1,0 +1,22 @@
+{
+  "name": "Rennrad-Chronik · Parameter-Auswertung",
+  "short_name": "Rennrad-Chronik",
+  "description": "Kurvenchronik-inspirierte Parameter- und Statistik-Auswertung für Rennrad- & Zwift-Einheiten auf Basis von Strava-Daten.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#05070d",
+  "theme_color": "#05070d",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png?v=1.0.3",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png?v=1.0.3",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

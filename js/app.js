@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.8.12';
+const APP_VERSION = '1.8.13';
 const APP_BUILD_DATE = '19.12.2026';
 
 const STORAGE = {
@@ -79,8 +79,8 @@ const DEFAULT_APPS = [
   {
     id: 'rennrad-chronik',
     title: 'Rennrad-Chronik',
-    domain: 'zwift.vjbackhaus.de',
-    url: 'https://zwift.vjbackhaus.de/',
+    domain: 'freizeit.vjbackhaus.de/rennrad-chronik',
+    url: './rennrad-chronik/',
     icon: 'icons/rennrad-chronik.png',
     category: 'sport',
     categoryLabel: 'Sport · Parameter & Kadenz',
@@ -88,7 +88,7 @@ const DEFAULT_APPS = [
     glow: 'rgba(34, 211, 238, 0.24)',
     border: 'rgba(34, 211, 238, 0.48)',
     description: 'Parameter- & Statistik-Chronik für alle Strava-Rennrad- & Zwift-Fahrten: Kurbelumdrehungen (pro Training/Woche/Monat/Jahr), Kadenz, Watt, Drehmoment, Puls, Bestwerte & CSV-Export.',
-    telemetry: 'zwift.vjbackhaus.de · Umdrehungen · Watt · Puls · Tempo'
+    telemetry: 'freizeit.vjbackhaus.de/rennrad-chronik · Umdrehungen · Watt · Puls'
   },
   {
     id: 'kurvenchronik',
