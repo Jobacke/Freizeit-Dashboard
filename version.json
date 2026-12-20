@@ -1,5 +1,5 @@
 {
-  "version": "1.8.16",
+  "version": "1.8.17",
   "date": "2026-12-20",
-  "notes": "Rennrad-Chronik v1.0.6: Dauerhafte Strava-Anmeldung in Freizeit-Dashboard PWA (Safari→App-Übergabe, IndexedDB-Backup, Board-Tresor-Sync & Selbstheilung)"
+  "notes": "Dauerhafter Strava-Login im Freizeit-Board: gemeinsamer Tresor (localStorage + IndexedDB-Backup + Persistent Storage), Sync mit Rennrad-Chronik & Token-Übergabe in Cockpit- und Tab-Modus"
 }

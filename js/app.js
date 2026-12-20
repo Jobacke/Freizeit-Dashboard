@@ -3,8 +3,193 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.8.16';
-const APP_BUILD_DATE = '19.12.2026';
+const APP_VERSION = '1.8.17';
+const APP_BUILD_DATE = '20.12.2026';
+
+const STRAVA_VAULT_KEY = 'board_vault_strava_pulse_auth';
+const STRAVA_CHRONIK_KEY = 'zwift_chronik_strava_auth_v1';
+const STRAVA_IDB_NAME = 'zwift_chronik_vault_v1';
+const STRAVA_IDB_STORE = 'kv';
+const STRAVA_IDB_KEY = 'strava_auth';
+
+function parseStravaAuthJson(raw) {
+  if (!raw) return null;
+  try {
+    const obj = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (obj && typeof obj === 'object' && obj.accessToken) return obj;
+  } catch {}
+  return null;
+}
+
+function pickBestStravaAuth(a, b) {
+  if (a && !b) return a;
+  if (!a && b) return b;
+  if (!a || !b) return null;
+  const aComplete = Boolean(a.refreshToken && a.clientSecret);
+  const bComplete = Boolean(b.refreshToken && b.clientSecret);
+  if (aComplete !== bComplete) return aComplete ? a : b;
+  return (b.expiresAt || 0) > (a.expiresAt || 0) ? b : a;
+}
+
+function openStravaVaultDb() {
+  return new Promise((resolve) => {
+    try {
+      if (typeof indexedDB === 'undefined') {
+        resolve(null);
+        return;
+      }
+      const req = indexedDB.open(STRAVA_IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STRAVA_IDB_STORE)) {
+          db.createObjectStore(STRAVA_IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function idbSaveStravaAuth(authObj) {
+  const db = await openStravaVaultDb();
+  if (!db) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STRAVA_IDB_STORE, 'readwrite');
+      tx.objectStore(STRAVA_IDB_STORE).put(authObj, STRAVA_IDB_KEY);
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { db.close(); resolve(); };
+    } catch {
+      db.close();
+      resolve();
+    }
+  });
+}
+
+async function idbLoadStravaAuth() {
+  const db = await openStravaVaultDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STRAVA_IDB_STORE, 'readonly');
+      const req = tx.objectStore(STRAVA_IDB_STORE).get(STRAVA_IDB_KEY);
+      req.onsuccess = () => {
+        const val = parseStravaAuthJson(req.result);
+        db.close();
+        resolve(val);
+      };
+      req.onerror = () => { db.close(); resolve(null); };
+    } catch {
+      db.close();
+      resolve(null);
+    }
+  });
+}
+
+async function idbClearStravaAuth() {
+  const db = await openStravaVaultDb();
+  if (!db) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STRAVA_IDB_STORE, 'readwrite');
+      tx.objectStore(STRAVA_IDB_STORE).delete(STRAVA_IDB_KEY);
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { db.close(); resolve(); };
+    } catch {
+      db.close();
+      resolve();
+    }
+  });
+}
+
+function requestPersistentBoardStorage() {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.persist === 'function') {
+      void navigator.storage.persist().catch(() => {});
+    }
+  } catch {}
+}
+
+function getBestStravaVaultRawSync() {
+  try {
+    const a = parseStravaAuthJson(localStorage.getItem(STRAVA_VAULT_KEY));
+    const b = parseStravaAuthJson(localStorage.getItem(STRAVA_CHRONIK_KEY));
+    const best = pickBestStravaAuth(a, b);
+    if (!best) return null;
+    const raw = JSON.stringify(best);
+    if (best !== a) {
+      try { localStorage.setItem(STRAVA_VAULT_KEY, raw); } catch {}
+    }
+    return raw;
+  } catch {
+    return null;
+  }
+}
+
+function saveStravaVault(rawOrObj) {
+  const parsed = parseStravaAuthJson(rawOrObj);
+  if (!parsed) return false;
+  const raw = JSON.stringify(parsed);
+  try {
+    localStorage.setItem(STRAVA_VAULT_KEY, raw);
+    localStorage.setItem(STRAVA_CHRONIK_KEY, raw);
+  } catch {}
+  void idbSaveStravaAuth(parsed);
+  requestPersistentBoardStorage();
+  return true;
+}
+
+function clearStravaVault() {
+  try {
+    localStorage.removeItem(STRAVA_VAULT_KEY);
+    localStorage.removeItem(STRAVA_CHRONIK_KEY);
+  } catch {}
+  void idbClearStravaAuth();
+}
+
+async function restoreStravaVaultOnStartup() {
+  requestPersistentBoardStorage();
+  try {
+    const lsVault = parseStravaAuthJson(localStorage.getItem(STRAVA_VAULT_KEY));
+    const lsChronik = parseStravaAuthJson(localStorage.getItem(STRAVA_CHRONIK_KEY));
+    const idbAuth = await idbLoadStravaAuth();
+    const best = pickBestStravaAuth(pickBestStravaAuth(lsVault, lsChronik), idbAuth);
+    if (best) {
+      const raw = JSON.stringify(best);
+      try {
+        if (!lsVault || (best.expiresAt || 0) > (lsVault.expiresAt || 0)) {
+          localStorage.setItem(STRAVA_VAULT_KEY, raw);
+        }
+        if (!lsChronik || (best.expiresAt || 0) > (lsChronik.expiresAt || 0)) {
+          localStorage.setItem(STRAVA_CHRONIK_KEY, raw);
+        }
+      } catch {}
+      if (!idbAuth || (best.expiresAt || 0) > (idbAuth.expiresAt || 0)) {
+        void idbSaveStravaAuth(best);
+      }
+    }
+  } catch {}
+}
+
+function appendBoardStravaHash(url, { includeStandalone = false } = {}) {
+  let finalUrl = url;
+  try {
+    if (!finalUrl.includes('board_strava=')) {
+      const stravaRaw = getBestStravaVaultRawSync();
+      if (stravaRaw) {
+        const b64 = btoa(unescape(encodeURIComponent(stravaRaw)));
+        finalUrl += (finalUrl.includes('#') ? '&' : '#') + 'board_strava=' + encodeURIComponent(b64);
+      }
+    }
+    if (includeStandalone && isStandalonePWA() && !finalUrl.includes('board_standalone=')) {
+      finalUrl += (finalUrl.includes('#') ? '&' : '#') + 'board_standalone=1';
+    }
+  } catch {}
+  return finalUrl;
+}
 
 const STORAGE = {
   theme: 'freizeit_board_theme',
@@ -312,20 +497,21 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   registerServiceWorker();
+  void restoreStravaVaultOnStartup();
 
-  /* Falls Strava OAuth ans Freizeit-Board zurückkehrt (#strava_auth=...), Token sichern & Analytics im Cockpit öffnen */
+  /* Falls Strava OAuth ans Freizeit-Board zurückkehrt (#strava_auth=...), Token dauerhaft im Tresor + IndexedDB sichern & Analytics im Cockpit öffnen */
   try {
     if (window.location.hash && window.location.hash.includes('strava_auth=')) {
       const m = window.location.hash.match(/strava_auth=([^&]+)/);
       if (m && m[1]) {
         const rawJson = decodeURIComponent(escape(atob(decodeURIComponent(m[1]))));
-        localStorage.setItem('board_vault_strava_pulse_auth', rawJson);
+        saveStravaVault(rawJson);
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
         setTimeout(() => {
           const analyticsApp = getOrderedApps().find((a) => a.id === 'analytics');
           if (analyticsApp) {
             openCockpit(analyticsApp, analyticsApp.url);
-            showToast('Strava erfolgreich mit Analytics im Freizeit-Board verbunden!');
+            showToast('Strava dauerhaft mit Analytics im Freizeit-Board verbunden!');
           }
         }, 120);
       }
@@ -897,11 +1083,12 @@ function triggerAppLaunch(appId, customUrl) {
   if (state.launchMode === 'cockpit') {
     openCockpit(app, url);
   } else if (app.id === 'kurvenchronik' || app.id === 'entdecker' || url.startsWith('./') || url.startsWith('/')) {
-    // Integrierte Same-Origin-Apps (Kurvenchronik, Wohin heute?): direkt im App-Fenster öffnen
+    // Integrierte Same-Origin-Apps (Kurvenchronik, Wohin heute?, Rennrad-Chronik): direkt im App-Fenster öffnen
     // (funktioniert nahtlos in Freizeit-Board.app, Freizeit.app, iPhone-PWA & Desktop ohne Safari-Overlay)
     window.location.href = url;
   } else {
-    window.open(url, '_blank', 'noopener');
+    const launchUrl = app.id === 'analytics' ? appendBoardStravaHash(url) : url;
+    window.open(launchUrl, '_blank', 'noopener');
   }
 }
 
@@ -923,21 +1110,9 @@ function openCockpit(app, url) {
   const iconEl = document.getElementById('cockpit-icon');
   const extBtn = document.getElementById('cockpit-open-external');
 
-  let finalUrl = url;
-  try {
-    if (app.id === 'analytics') {
-      if (!finalUrl.includes('board_strava=')) {
-        const stravaRaw = localStorage.getItem('board_vault_strava_pulse_auth');
-        if (stravaRaw) {
-          const b64 = btoa(unescape(encodeURIComponent(stravaRaw)));
-          finalUrl += (finalUrl.includes('#') ? '&' : '#') + 'board_strava=' + encodeURIComponent(b64);
-        }
-      }
-      if (isStandalonePWA() && !finalUrl.includes('board_standalone=')) {
-        finalUrl += (finalUrl.includes('#') ? '&' : '#') + 'board_standalone=1';
-      }
-    }
-  } catch {}
+  const finalUrl = app.id === 'analytics'
+    ? appendBoardStravaHash(url, { includeStandalone: true })
+    : url;
 
   state.activeCockpitAppId = app.id;
   if (titleEl) titleEl.textContent = app.title;
@@ -997,17 +1172,45 @@ function initCockpitControls() {
       closeCockpit();
     } else if (e.data.type === 'board-storage-set' && e.data.key && e.data.value !== undefined) {
       try {
-        localStorage.setItem('board_vault_' + e.data.key, String(e.data.value));
+        if (e.data.key === 'strava_pulse_auth') {
+          saveStravaVault(String(e.data.value));
+        } else {
+          localStorage.setItem('board_vault_' + e.data.key, String(e.data.value));
+        }
       } catch {}
     } else if (e.data.type === 'board-storage-remove' && e.data.key) {
       try {
-        localStorage.removeItem('board_vault_' + e.data.key);
+        if (e.data.key === 'strava_pulse_auth') {
+          clearStravaVault();
+        } else {
+          localStorage.removeItem('board_vault_' + e.data.key);
+        }
       } catch {}
     } else if (e.data.type === 'board-storage-get' && e.data.key) {
       try {
-        const val = localStorage.getItem('board_vault_' + e.data.key);
-        if (val && e.source && typeof e.source.postMessage === 'function') {
-          e.source.postMessage({ type: 'board-storage-value', key: e.data.key, value: val }, e.origin);
+        const replySource = e.source;
+        const replyOrigin = e.origin;
+        if (e.data.key === 'strava_pulse_auth') {
+          const syncVal = getBestStravaVaultRawSync();
+          if (syncVal && replySource && typeof replySource.postMessage === 'function') {
+            replySource.postMessage({ type: 'board-storage-value', key: e.data.key, value: syncVal }, replyOrigin);
+          } else {
+            void idbLoadStravaAuth().then((idbVal) => {
+              if (!idbVal) return;
+              saveStravaVault(idbVal);
+              if (replySource && typeof replySource.postMessage === 'function') {
+                replySource.postMessage(
+                  { type: 'board-storage-value', key: e.data.key, value: JSON.stringify(idbVal) },
+                  replyOrigin
+                );
+              }
+            });
+          }
+        } else {
+          const val = localStorage.getItem('board_vault_' + e.data.key);
+          if (val && replySource && typeof replySource.postMessage === 'function') {
+            replySource.postMessage({ type: 'board-storage-value', key: e.data.key, value: val }, replyOrigin);
+          }
         }
       } catch {}
     }
