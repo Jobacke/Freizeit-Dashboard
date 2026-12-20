@@ -3,7 +3,7 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.8.15';
+const APP_VERSION = '1.8.16';
 const APP_BUILD_DATE = '19.12.2026';
 
 const STORAGE = {
@@ -214,8 +214,11 @@ function getAllApps() {
     const ov = state.overrides[a.id];
     if (!ov) return a;
     let mergedUrl = typeof ov.url === 'string' ? ov.url.trim() : a.url;
-    // Alte externe Entdecker-URL automatisch auf die integrierte Same-Origin-Web-App migrieren
+    // Alte externe Entdecker- & Rennrad-Chronik-URLs automatisch auf die integrierten Same-Origin-Web-Apps migrieren
     if (a.id === 'entdecker' && /^https?:\/\/entdeckung\.vjbackhaus\.de\/?$/i.test(mergedUrl)) {
+      mergedUrl = a.url;
+    }
+    if (a.id === 'rennrad-chronik' && /^https?:\/\/zwift\.vjbackhaus\.de\/?$/i.test(mergedUrl)) {
       mergedUrl = a.url;
     }
     return {
