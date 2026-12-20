@@ -1,5 +1,5 @@
 {
-  "version": "1.8.17",
+  "version": "1.8.18",
   "date": "2026-12-20",
-  "notes": "Dauerhafter Strava-Login im Freizeit-Board: gemeinsamer Tresor (localStorage + IndexedDB-Backup + Persistent Storage), Sync mit Rennrad-Chronik & Token-Übergabe in Cockpit- und Tab-Modus"
+  "notes": "Rennrad-Chronik v1.1.0: Neue Bike-Komponenten-Chronik (Steckbriefe, Sensor- & Hardware-Duelle, Headwind-Effekt, Monats-Verlauf, Setup-Zeitleiste & Wartungs-Radar)"
 }
