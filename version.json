@@ -1,5 +1,5 @@
 {
-  "version": "1.8.18",
-  "date": "2026-12-20",
-  "notes": "Rennrad-Chronik v1.1.0: Neue Bike-Komponenten-Chronik (Steckbriefe, Sensor- & Hardware-Duelle, Headwind-Effekt, Monats-Verlauf, Setup-Zeitleiste & Wartungs-Radar)"
+  "version": "1.8.19",
+  "date": "2026-12-21",
+  "notes": "Rennrad-Chronik v1.1.1: Strava OAuth-Callback automatisch einlösen statt doppeltes Anmeldefenster bei bestehender Verbindung"
 }
