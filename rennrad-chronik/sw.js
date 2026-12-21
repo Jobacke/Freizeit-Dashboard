@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zwift-chronik-v1.1.2';
+const CACHE_NAME = 'zwift-chronik-v1.1.3';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
