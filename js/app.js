@@ -3,8 +3,8 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.8.19';
-const APP_BUILD_DATE = '20.12.2026';
+const APP_VERSION = '1.8.20';
+const APP_BUILD_DATE = '21.12.2026';
 
 const STRAVA_VAULT_KEY = 'board_vault_strava_pulse_auth';
 const STRAVA_CHRONIK_KEY = 'zwift_chronik_strava_auth_v1';
@@ -1604,7 +1604,7 @@ function initVersionAndUpdateCheck() {
       }
       if ('serviceWorker' in navigator) {
         const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.update().catch(() => {})));
+        await Promise.all(regs.map((r) => r.unregister().catch(() => {})));
       }
     } catch {}
     const u = new URL(window.location.href);

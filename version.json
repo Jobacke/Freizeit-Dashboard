@@ -1,5 +1,5 @@
 {
-  "version": "1.8.19",
+  "version": "1.8.20",
   "date": "2026-12-21",
-  "notes": "Rennrad-Chronik v1.1.1: Strava OAuth-Callback automatisch einlösen statt doppeltes Anmeldefenster bei bestehender Verbindung"
+  "notes": "Fix: Update-Reload-Endlosschleife behoben (Cache-Busting für app.js & sauberes Service-Worker-Update)"
 }
