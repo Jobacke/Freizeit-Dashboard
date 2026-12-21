@@ -1,5 +1,5 @@
 {
-  "version": "1.8.20",
+  "version": "1.8.21",
   "date": "2026-12-21",
-  "notes": "Fix: Update-Reload-Endlosschleife behoben (Cache-Busting für app.js & sauberes Service-Worker-Update)"
+  "notes": "Rennrad-Chronik v1.1.2: Automatisches Retry bei Safari/WebKit 'Load failed' während Strava-Sync"
 }
