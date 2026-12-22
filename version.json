@@ -1,5 +1,5 @@
 {
-  "version": "1.8.30",
+  "version": "1.8.31",
   "date": "2026-12-22",
-  "notes": "ApexRoute v1.1.8: iPhone-PWA Fix (Safe-Area-Top/Bottom, Planer-Sidebar über Leaflet-Karte, kompakter Mobil-HUD & Footer)"
+  "notes": "ApexRoute v1.1.9: Doppelte Straße bei Heimatadresse & Geocoding-Treffern bereinigt"
 }
