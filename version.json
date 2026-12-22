@@ -1,5 +1,5 @@
 {
-  "version": "1.8.24",
+  "version": "1.8.25",
   "date": "2026-12-22",
-  "notes": "ApexRoute v1.1.3 im Freizeit-Dashboard aktualisiert: Dauerhafte Heimatadresse als Standard-Startort inkl. Firebase Cloud-Sync"
+  "notes": "ApexRoute v1.1.4: Fix für Firebase Google-Login (Safari/macOS [DEFAULT] App-Initialisierung & synchroner Popup-Aufruf)"
 }
