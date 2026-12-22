@@ -1,5 +1,5 @@
 {
-  "version": "1.8.29",
+  "version": "1.8.30",
   "date": "2026-12-22",
-  "notes": "ApexRoute v1.1.7: Popup-freier E-Mail/Passwort-Login für macOS Freizeit-Board Dock-App & iPhone-PWA + browserPopupRedirectResolver"
+  "notes": "ApexRoute v1.1.8: iPhone-PWA Fix (Safe-Area-Top/Bottom, Planer-Sidebar über Leaflet-Karte, kompakter Mobil-HUD & Footer)"
 }
