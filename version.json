@@ -1,5 +1,5 @@
 {
-  "version": "1.8.38",
+  "version": "1.8.39",
   "date": "2026-12-22",
-  "notes": "ApexRoute v1.1.16: 1-Klick-Workflow „GPX laden & TomTom öffnen“ im Export-Menü"
+  "notes": "ApexRoute v1.1.17: Fix für macOS Freizeit-Board.app WKWebView-Downloads (automatische Safari-Übergabe statt blob:-Fehler)"
 }
