@@ -1,5 +1,5 @@
 {
-  "version": "1.8.37",
+  "version": "1.8.38",
   "date": "2026-12-22",
-  "notes": "ApexRoute v1.1.15: Echte Autobahn-, Maut-, Fähren- & Schotter-Vermeidung über BRouter-Profilparameter (0% Autobahn bei „Ohne Autobahn“)"
+  "notes": "ApexRoute v1.1.16: 1-Klick-Workflow „GPX laden & TomTom öffnen“ im Export-Menü"
 }
