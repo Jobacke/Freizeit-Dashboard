@@ -1,5 +1,5 @@
 {
-  "version": "1.8.26",
+  "version": "1.8.27",
   "date": "2026-12-22",
-  "notes": "Fix Update-Banner-Endlosschleife: Cache-Buster für js/app.js (?v=1.8.26) & Footer-Version synchronisiert"
+  "notes": "ApexRoute v1.1.5: Sichtbare Google-Login-Diagnose im Einstellungs-Modal + Weiterleitungs-Login für Safari/PWA"
 }
