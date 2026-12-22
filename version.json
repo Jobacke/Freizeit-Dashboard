@@ -1,5 +1,5 @@
 {
-  "version": "1.8.36",
+  "version": "1.8.37",
   "date": "2026-12-22",
-  "notes": "ApexRoute v1.1.14: Echter Datei-Download in macOS Web-App & iPhone-PWA, TomTom (.itn + Plan.TomTom.com) & Waze ergänzt, Kurviger entfernt"
+  "notes": "ApexRoute v1.1.15: Echte Autobahn-, Maut-, Fähren- & Schotter-Vermeidung über BRouter-Profilparameter (0% Autobahn bei „Ohne Autobahn“)"
 }
