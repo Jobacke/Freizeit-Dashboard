@@ -3,8 +3,8 @@
    Analog zum 1. App-Dashboard (Board), mit eigenem localStorage-Namespace
    ========================================================================== */
 
-const APP_VERSION = '1.8.22';
-const APP_BUILD_DATE = '21.12.2026';
+const APP_VERSION = '1.8.23';
+const APP_BUILD_DATE = '22.12.2026';
 
 const STRAVA_VAULT_KEY = 'board_vault_strava_pulse_auth';
 const STRAVA_CHRONIK_KEY = 'zwift_chronik_strava_auth_v1';
@@ -274,6 +274,25 @@ const DEFAULT_APPS = [
     border: 'rgba(34, 211, 238, 0.48)',
     description: 'Parameter- & Statistik-Chronik für alle Strava-Rennrad- & Zwift-Fahrten: Kurbelumdrehungen (pro Training/Woche/Monat/Jahr), Kadenz, Watt, Drehmoment, Puls, Bestwerte & CSV-Export.',
     telemetry: 'freizeit.vjbackhaus.de/rennrad-chronik · Umdrehungen · Watt · Puls'
+  },
+  {
+    id: 'apexroute',
+    title: 'ApexRoute · Routenplaner',
+    domain: 'freizeit.vjbackhaus.de/routing',
+    url: './routing/',
+    icon: 'icons/apexroute.png',
+    category: 'unterwegs',
+    categoryLabel: 'Rennrad · Motorrad · Auto',
+    accent: '#f97316',
+    glow: 'rgba(249, 115, 22, 0.24)',
+    border: 'rgba(249, 115, 22, 0.5)',
+    description: 'Präzise Routenplanung für Rennrad, Motorrad & Auto mit Baustellen-/Sperrungs-Check, 1-Klick-Umleitungen, Höhenprofil, GPX/TCX/FIT & Wahoo ELEMNT Sync sowie Firebase Cloud-Sync.',
+    telemetry: 'freizeit.vjbackhaus.de/routing · GPX/FIT · Wahoo · Baustellen',
+    quickActions: [
+      { label: '🚴 Rennrad', url: './routing/?mode=roadbike' },
+      { label: '🏍️ Motorrad', url: './routing/?mode=motorcycle' },
+      { label: '🚗 Auto', url: './routing/?mode=car' }
+    ]
   },
   {
     id: 'kurvenchronik',
