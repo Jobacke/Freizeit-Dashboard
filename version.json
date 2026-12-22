@@ -1,5 +1,5 @@
 {
-  "version": "1.8.25",
+  "version": "1.8.26",
   "date": "2026-12-22",
-  "notes": "ApexRoute v1.1.4: Fix für Firebase Google-Login (Safari/macOS [DEFAULT] App-Initialisierung & synchroner Popup-Aufruf)"
+  "notes": "Fix Update-Banner-Endlosschleife: Cache-Buster für js/app.js (?v=1.8.26) & Footer-Version synchronisiert"
 }
