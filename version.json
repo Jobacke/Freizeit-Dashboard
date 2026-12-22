@@ -1,5 +1,5 @@
 {
-  "version": "1.8.31",
+  "version": "1.8.32",
   "date": "2026-12-22",
-  "notes": "ApexRoute v1.1.9: Doppelte Straße bei Heimatadresse & Geocoding-Treffern bereinigt"
+  "notes": "ApexRoute v1.1.10: Ort wird bei Wegpunkten & gespeicherter Heimatadresse automatisch mit angezeigt"
 }
