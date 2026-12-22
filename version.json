@@ -1,5 +1,5 @@
 {
-  "version": "1.8.39",
+  "version": "1.8.40",
   "date": "2026-12-22",
-  "notes": "ApexRoute v1.1.17: Fix für macOS Freizeit-Board.app WKWebView-Downloads (automatische Safari-Übergabe statt blob:-Fehler)"
+  "notes": "ApexRoute v1.1.18: Waze entfernt & Apple Maps auf Multi-Stop-Routenübergabe (+to:) mit allen Zwischenzielen erweitert"
 }
