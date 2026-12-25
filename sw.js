@@ -1,4 +1,4 @@
-const CACHE_NAME = 'freizeit-dashboard-v1.8.44';
+const CACHE_NAME = 'freizeit-dashboard-v1.8.45';
 const ASSETS = [
   './',
   './index.html',
