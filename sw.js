@@ -1,4 +1,4 @@
-const CACHE_NAME = 'freizeit-dashboard-v1.8.45';
+const CACHE_NAME = 'freizeit-dashboard-v1.8.46';
 const ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const ASSETS = [
   './icons/icon-512.png',
   './icons/freizeit-board.svg',
   './icons/aufgaben-board.svg',
+  './icons/welt-board.svg',
   './icons/entdecker.svg',
   './icons/mopped.png',
   './icons/analytics.png',
