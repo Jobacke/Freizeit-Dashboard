@@ -174,9 +174,15 @@ html[data-theme="light"] .ambient-orb {
   max-width: 1440px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr auto auto;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+}
+
+.board-switch-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
 
 .brand {
@@ -1781,7 +1787,22 @@ html[data-theme="light"] .lage-ampel.rain {
 @media (max-width: 1180px) {
   .top-bar-inner {
     grid-template-columns: 1fr auto;
-    row-gap: 10px;
+    row-gap: 8px;
+  }
+  .board-switch-group {
+    grid-column: 1 / -1;
+    order: 2;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+  .board-switch-group .aufgaben-switch-pill,
+  .board-switch-group .welt-switch-pill {
+    justify-content: center;
+    width: 100%;
+    height: 34px;
+    padding: 0 12px;
   }
   .header-clock-card {
     grid-column: 1 / -1;
